@@ -383,6 +383,7 @@ ${Object.entries(HIGHLIGHT_PRESETS)
 }
 
 .sliders-entity-art > img,
+.sliders-entity-art > video,
 .sliders-entity-art > .sliders-placeholder {
 	position: absolute;
 	inset: 0;
@@ -406,6 +407,18 @@ ${Object.entries(HIGHLIGHT_PRESETS)
 	image-rendering: auto;
 	user-select: none;
 	-webkit-user-drag: none;
+}
+
+/* A video entity: fills its box like a picture, letterboxed. Takes the pointer only with
+   controls: true, so its bar is usable; otherwise a click goes through to the stage. */
+.sliders-entity-art > video {
+	object-fit: contain;
+	background: transparent;
+	pointer-events: none;
+}
+
+.sliders-entity-art > video[data-controls] {
+	pointer-events: auto;
 }
 
 /* stretch: — the squeeze is the point, so the picture fills the stretched box. */

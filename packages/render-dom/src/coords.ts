@@ -274,11 +274,12 @@ export function sortByZ<T extends {id: string; at: Vec2; z?: number; order?: num
 }
 
 /**
- * The entity's own `scale`, made safe. Zero, negative or NaN would make the sprite vanish or
- * turn inside out; the parser rejects those, but a stage can also be built by hand.
+ * The entity's own `scale`, made safe. Negative or NaN would turn the sprite inside out; the
+ * parser rejects those, but a stage can also be built by hand. Zero is kept: not drawn, the
+ * start of a zoom in.
  */
 export function safeScale(scale: number | undefined): number {
-	return Number.isFinite(scale) && (scale as number) > 0 ? (scale as number) : 1;
+	return Number.isFinite(scale) && (scale as number) >= 0 ? (scale as number) : 1;
 }
 
 /**

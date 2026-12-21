@@ -1,0 +1,65 @@
+import {emptyStage, type Stage, type StageEntity} from '@sliders/scene-types';
+import {soleWayOut} from '../sole-way-out';
+
+function stageWith(links: Record<string, StageEntity['link']>): Stage {
+	const stage = emptyStage();
+
+	for (const [id, link] of Object.entries(links)) {
+		stage.entities[id] = {
+			at: {x: 0, y: 0},
+			flip: false,
+			id,
+			kind: 'prop',
+			opacity: 1,
+			ref: id,
+			scale: 1,
+			z: 0,
+			link
+		} as StageEntity;
+	}
+
+	return stage;
+}
+
+describe('soleWayOut', () => {
+	it('one links: entry = that entry', () => {
+		expect(soleWayOut({next: 'Slide 02'}, emptyStage())).toEqual({
+			name: 'next'
+		});
+	});
+
+	it('none = nothing', () => {
+		expect(soleWayOut({}, emptyStage())).toBeUndefined();
+	});
+
+	it('two targets = a choice, nothing', () => {
+		expect(soleWayOut({a: 'A', b: 'B'}, emptyStage())).toBeUndefined();
+	});
+
+	it('a door and an entry to the same passage are one way out', () => {
+		expect(
+			soleWayOut({next: 'Street'}, stageWith({door: {to: 'street'}}), name =>
+				name.toLowerCase() === 'street' ? 'Street' : name
+			)
+		).toEqual({name: 'next'});
+	});
+
+	it('an entity link alone counts, by passage', () => {
+		expect(soleWayOut({}, stageWith({door: {to: 'Cellar'}}))).toEqual({
+			name: 'Cellar',
+			to: 'Cellar'
+		});
+	});
+
+	it('a named entity link whose entry was gated out is no way out', () => {
+		expect(
+			soleWayOut({}, stageWith({gate: {name: 'escape', to: 'Alley'}}))
+		).toBeUndefined();
+	});
+
+	it('an entity link to another passage makes it a choice', () => {
+		expect(
+			soleWayOut({next: 'A'}, stageWith({door: {to: 'B'}}))
+		).toBeUndefined();
+	});
+});

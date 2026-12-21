@@ -192,8 +192,17 @@ describe('parseScene', () => {
 			expect((scene.beats[0] as SayBeat).patch).toEqual({scale: 2});
 		});
 
-		it('rejects zero and negative — a vanished or inverted sprite reads as a bug', () => {
-			for (const bad of ['0', '-1']) {
+		it('accepts zero — not drawn, the start of a zoom in', () => {
+			const {errors, scene} = parseScene(
+				'props:\n  logo: {scale: 0}\nbeats:\n  - logo: {scale: 1, dur: 2}\n'
+			);
+
+			expect(errors).toEqual([]);
+			expect(scene.entities.logo).toMatchObject({scale: 0});
+		});
+
+		it('rejects negative — an inverted sprite reads as a bug', () => {
+			for (const bad of ['-1', '-0.5']) {
 				const {errors, scene} = parseScene(`cast:\n  mira: {scale: ${bad}}\n`);
 
 				expect(codes(errors)).toEqual(['bad-value']);

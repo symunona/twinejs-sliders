@@ -166,6 +166,10 @@ export const SceneStage: React.FC<SceneStageProps> = ({
 		// editor's affordance is the Open button in the selection row. A link in bubble
 		// TEXT has no such conflict and keeps its ctrl-click.
 		const renderer = new DomRenderer();
+
+		// A video holds its first frame here: scrubbing beats back and forth must not start
+		// a film with sound. Test play (the real player) plays it.
+		renderer.setVideoPlayback(false);
 		const dialogue = new DialogueLayer({
 			onLink: (name, target, event) => onLinkRef.current?.(name, target, event)
 		});

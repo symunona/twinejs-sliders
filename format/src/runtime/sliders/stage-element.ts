@@ -44,6 +44,7 @@ import {enterCinema, leaveCinema} from './cinema';
 import {
 	STAGE_VAR,
 	autoAdvanceMs,
+	clickCueOn,
 	fullScreenScenes,
 	muted,
 	storyBubbleDefaults
@@ -56,6 +57,7 @@ import {autoplayAllowed, navigateWhenReady, whenRevealed} from './preload';
 import {stageFrom} from './scene-graph';
 import {takeStartBeat} from './start-beat';
 import {setLinkTransition} from './transitions';
+import {soleWayOut, type WayOut} from './sole-way-out';
 
 const {warn} = createLoggers('scene');
 
@@ -183,11 +185,36 @@ export class SlidersStage extends CustomElement {
 		// entity carrying `link:`). Tapping anywhere ELSE still advances, which is what lets
 		// a clickable door coexist with tap-to-read.
 		if (
-			!(event.target as HTMLElement | null)?.closest('a, [data-sliders-link]')
+			(event.target as HTMLElement | null)?.closest(
+				'a, [data-sliders-link], video[data-controls]'
+			)
 		) {
-			void this.play();
+			return;
 		}
+
+		// Beats done, nothing moving, and the scene leaves exactly one way out: a click
+		// anywhere on the stage takes it, the way a slide deck goes on. Two or more ways
+		// out is a choice, and the stage cannot guess which.
+		if (!this.canAdvance() && this.movingUntil <= performance.now()) {
+			const out = this.soleWayOut();
+
+			if (out) {
+				this.followLink(out.name, out.to);
+				return;
+			}
+		}
+
+		void this.play();
 	};
+
+	/** See `sole-way-out.ts`. Read at click time: `if:` filtering is already done. */
+	private soleWayOut(): WayOut | undefined {
+		return soleWayOut(
+			this.links,
+			this.states[this.states.length - 1],
+			to => passageNamed(to)?.name ?? to
+		);
+	}
 
 	/**
 	 * Follow a link, from a bubble or from a clickable entity.
@@ -674,7 +701,7 @@ export class SlidersStage extends CustomElement {
 	 */
 	private waitForClick() {
 		this.setAttribute('data-waiting', 'click');
-		this.renderer?.setWaitingForClick?.(true);
+		this.renderer?.setWaitingForClick?.(clickCueOn());
 	}
 
 	/**

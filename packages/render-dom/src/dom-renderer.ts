@@ -68,6 +68,22 @@ import {effectIsIdle} from './effects';
 import {ParticleHost, type ParticleAnchor} from './particle-host';
 import {GRADE_PX_VAR, holdGrade, type GradeHandle} from './grade';
 
+/** Pause and unload an entity's <video>, if it has one. Detached, it would play on. */
+function stopVideo(rec: {img?: HTMLImageElement | HTMLVideoElement}): void {
+	const el = rec.img;
+
+	if (el && el.tagName === 'VIDEO') {
+		(el as HTMLVideoElement).pause();
+		el.removeAttribute('src');
+		(el as HTMLVideoElement).load?.();
+	}
+}
+
+/** A video asset: by kind, or by mime for one stored before the kind existed. */
+export function isVideoAsset(meta: AssetMeta | undefined): boolean {
+	return meta?.kind === 'video' || (meta?.mime ?? '').startsWith('video/');
+}
+
 /** How far, as a fraction of stage height, an entering entity rises into place. */
 export const ENTER_RISE = 0.03;
 
@@ -151,7 +167,8 @@ interface EntityRecord {
 	res?: ResolvedEntity;
 	/** The running steps, if the entity has any. */
 	anim?: AnimState;
-	img?: HTMLImageElement;
+	/** The art element: a picture, or a `<video>` when the asset is a video. */
+	img?: HTMLImageElement | HTMLVideoElement;
 	/**
 	 * The effect overlay, when this entity's asset carries one.
 	 *
@@ -292,6 +309,10 @@ export class DomRenderer implements Renderer {
 	/** The "click to go on" cue — see `setWaitingForClick`. Laid over the stage box. */
 	private waitCueEl?: HTMLDivElement;
 	private waitingForClick = false;
+	/** Video entities play (player). The editor turns it off — see `setVideoPlayback`. */
+	private videoPlayback = true;
+	/** Muted with the rest of the sound (`setMuted`). */
+	private videoMuted = false;
 	/** Two containers, drawn in order: the backdrop, then every entity in one z space. */
 	private bgLayerEl?: HTMLDivElement;
 	private entityLayerEl?: HTMLDivElement;
@@ -605,6 +626,10 @@ export class DomRenderer implements Renderer {
 
 	destroy(): void {
 		this.applyGen++;
+		// A removed <video> keeps playing its sound; stop every one first.
+		for (const rec of this.entities.values()) {
+			stopVideo(rec);
+		}
 		// Before anything else: a stage that is going away must not be heard from again, and
 		// an <audio> element is not attached to the DOM this tears down, so removing the
 		// root would not stop it.
@@ -1182,6 +1207,7 @@ export class DomRenderer implements Renderer {
 		rec.res = res;
 		this.setContent(rec, res);
 		this.applyPoseFit(rec, res);
+		this.syncVideo(rec, res);
 		this.applyEffect(rec, res);
 		// Snapped: the enter fade is the arrival, and a grade fading in under it would read
 		// as the sprite changing colour on its way in.
@@ -1338,6 +1364,7 @@ export class DomRenderer implements Renderer {
 			durations.ease('pose', rec.id)
 		);
 		this.applyPoseFit(rec, res);
+		this.syncVideo(rec, res);
 		this.applyEffect(rec, res);
 		this.applyParticles(rec, res);
 		this.layout(rec, duration, undefined, ease);
@@ -1496,6 +1523,7 @@ export class DomRenderer implements Renderer {
 			}
 
 			rec.el.remove();
+			stopVideo(rec);
 			this.entities.delete(rec.id);
 			this.dropGrade(rec);
 			this.dropParticles(rec);
@@ -1547,15 +1575,17 @@ export class DomRenderer implements Renderer {
 
 		const previous = rec.img;
 
+		if (previous?.tagName === 'VIDEO') {
+			(previous as HTMLVideoElement).pause();
+		}
+
 		rec.placeholderLabel = undefined;
 		rec.placeholderId = undefined;
 
-		const img = this.doc!.createElement('img');
+		const img = isVideoAsset(res.meta)
+			? this.makeVideo(res.url!)
+			: this.makeImage(res.url!);
 
-		img.alt = '';
-		img.draggable = false;
-		img.decoding = 'async';
-		img.src = res.url!;
 		rec.art.replaceChildren();
 
 		// Cross-fade pose swaps: the outgoing image rides along on top, fading out.
@@ -1575,6 +1605,106 @@ export class DomRenderer implements Renderer {
 		rec.img = img;
 		rec.assetId = res.assetId;
 		rec.url = res.url;
+	}
+
+	private makeImage(url: string): HTMLImageElement {
+		const img = this.doc!.createElement('img');
+
+		img.alt = '';
+		img.draggable = false;
+		img.decoding = 'async';
+		img.src = url;
+
+		return img;
+	}
+
+	/**
+	 * A video asset's element. Starts paused and muted-off; `syncVideo` applies the entity's
+	 * `video:` settings on every apply, so a beat's `video: {play: true}` reaches it.
+	 */
+	private makeVideo(url: string): HTMLVideoElement {
+		const video = this.doc!.createElement('video');
+
+		video.playsInline = true;
+		video.preload = 'auto';
+		video.disablePictureInPicture = true;
+		video.setAttribute('playsinline', '');
+		video.src = url;
+
+		return video;
+	}
+
+	/**
+	 * The entity's `video:` settings onto its `<video>`. Defaults: autoplay on, controls,
+	 * muted and loop off. `play` absent = `autoplay`.
+	 *
+	 * A browser that refuses sound before a gesture rejects `play()`; then it plays muted
+	 * (`data-video-muted="policy"`) rather than not at all — a frozen first frame reads as
+	 * a broken player. The editor (`setVideoPlayback(false)`) never plays: it shows the
+	 * first frame, the way it shows a pose list's first step.
+	 */
+	private syncVideo(rec: EntityRecord, res: ResolvedEntity): void {
+		const video = rec.img;
+
+		if (!video || video.tagName !== 'VIDEO') {
+			return;
+		}
+
+		const el = video as HTMLVideoElement;
+		const v = res.entity.video ?? {};
+		const controls = v.controls === true;
+		const loop = v.loop === true;
+		const wantMuted = v.muted === true || this.videoMuted;
+		const play = this.videoPlayback && (v.play ?? v.autoplay ?? true);
+
+		el.controls = controls;
+		el.loop = loop;
+		el.dataset.play = play ? 'true' : 'false';
+
+		if (controls) {
+			el.dataset.controls = 'true';
+		} else {
+			delete el.dataset.controls;
+		}
+
+		if (el.dataset.videoMuted !== 'policy') {
+			el.muted = wantMuted;
+		}
+
+		if (!play) {
+			if (!el.paused) {
+				el.pause();
+			}
+
+			return;
+		}
+
+		if (!el.paused || el.ended) {
+			return;
+		}
+
+		const attempt = el.play();
+
+		attempt?.catch?.(() => {
+			if (el.muted || el.dataset.play !== 'true') {
+				return;
+			}
+
+			el.muted = true;
+			el.dataset.videoMuted = 'policy';
+			void el.play()?.catch?.(() => undefined);
+		});
+	}
+
+	/** Whether video entities may play (player) or hold their first frame (editor). */
+	setVideoPlayback(on: boolean): void {
+		this.videoPlayback = on;
+
+		for (const rec of this.entities.values()) {
+			if (rec.res) {
+				this.syncVideo(rec, rec.res);
+			}
+		}
 	}
 
 	/**
@@ -2461,6 +2591,13 @@ export class DomRenderer implements Renderer {
 
 	setMuted(muted: boolean): void {
 		this.mutedWanted = muted;
+		this.videoMuted = muted;
+
+		for (const rec of this.entities.values()) {
+			if (rec.res) {
+				this.syncVideo(rec, rec.res);
+			}
+		}
 
 		// On the root so it is visible from outside, like `data-music`. A story that wants
 		// to draw "tap for sound" has nothing else to hang it on — the autoplay refusal

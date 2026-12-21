@@ -13,6 +13,9 @@ export function assetFragment(meta: AssetMeta): string {
 		case 'object':
 			return `${entityKey(meta.name)}: {at: 0}`;
 
+		case 'video':
+			return `${entityKey(meta.name)}: {at: 0, video: {play: true}}`;
+
 		case 'fx':
 			return `fx: [{id: ${entityKey(meta.name)}, amount: 1}]`;
 

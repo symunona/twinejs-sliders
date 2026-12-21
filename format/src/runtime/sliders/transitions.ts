@@ -21,7 +21,6 @@ import {
 	defaultTransitionEase,
 	parseSceneTransition,
 	reverseSceneTransition,
-	SCENE_TRANSITION_MAX_DUR,
 	EASES,
 	transitionEaseValue,
 	type SceneTransitionKind
@@ -100,10 +99,7 @@ function finish(
 	dur: number | undefined,
 	ease: string | undefined
 ): ResolvedTransition {
-	const seconds = Math.min(
-		SCENE_TRANSITION_MAX_DUR,
-		Math.max(0, dur ?? storySeconds() ?? 0.3)
-	);
+	const seconds = Math.max(0, dur ?? storySeconds() ?? 0.3);
 
 	return {
 		dur: seconds,

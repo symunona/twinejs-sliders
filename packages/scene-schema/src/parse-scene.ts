@@ -30,6 +30,8 @@ import {
 	EMIT_BLENDS,
 	EMIT_KEYS,
 	EMIT_RANGES,
+	VIDEO_KEYS,
+	type EntityVideo,
 	clampEmitValue,
 	normalizeHex,
 	type EmitNumberKey,
@@ -127,6 +129,7 @@ export const ENTITY_KEYS = [
 	'opacity',
 	'grade',
 	'emit',
+	'video',
 	'motion',
 	'locked',
 	'ref',
@@ -1702,13 +1705,13 @@ function parseSceneSteps(
 					const scale = asNumber(ctx, pair.value, 'scale');
 
 					if (scale !== undefined) {
-						if (scale <= 0) {
+						if (scale < 0) {
 							addError(
 								ctx,
 								'bad-value',
 								`scale of ${scale} is not a size.`,
 								pair.value,
-								{hint: 'scale multiplies the natural size. 1 is normal.'}
+								{hint: 'scale multiplies the natural size. 1 is normal, 0 is gone.'}
 							);
 							break;
 						}
@@ -1869,15 +1872,16 @@ function parseEntityBody(
 				const scale = asNumber(ctx, pair.value, 'scale');
 
 				if (scale !== undefined) {
-					// Zero or negative is an error, not a warning: the sprite vanishes or turns
-					// inside out, which reads as a broken renderer rather than as bad input.
-					if (scale <= 0) {
+					// Negative is an error, not a warning: the sprite turns inside out, which reads
+					// as a broken renderer rather than as bad input. Zero is legal: not drawn, the
+					// start of a zoom in (`scale: 0` → `scale: 1`).
+					if (scale < 0) {
 						addError(
 							ctx,
 							'bad-value',
 							`scale of ${scale} is not a size.`,
 							pair.value,
-							{hint: 'scale multiplies the natural size. 1 is normal, 0.5 is half.'}
+							{hint: 'scale multiplies the natural size. 1 is normal, 0.5 is half, 0 is gone.'}
 						);
 						break;
 					}
@@ -2072,6 +2076,22 @@ function parseEntityBody(
 
 				if (grade) {
 					body.patch.grade = grade;
+				}
+
+				break;
+			}
+
+			case 'video': {
+				// Like `emit:`: a map merged per key, `video: ~` back to the defaults.
+				if (isNullNode(pair.value)) {
+					body.patch.video = null;
+					break;
+				}
+
+				const video = parseVideo(ctx, pair.value);
+
+				if (video) {
+					body.patch.video = video;
 				}
 
 				break;
@@ -2384,6 +2404,60 @@ function parseGrade(ctx: Ctx, node: unknown): EntityGrade | undefined {
 	}
 
 	return grade;
+}
+
+/**
+ * `video: {play: true, controls: false, muted: false, loop: false, autoplay: true}` — how a
+ * video entity plays. Booleans only. Unknown keys warn and drop, empty warns.
+ */
+function parseVideo(ctx: Ctx, node: unknown): EntityVideo | undefined {
+	if (!isMap(node)) {
+		addError(
+			ctx,
+			'bad-value',
+			'video: must be a map, e.g. `video: {play: true, controls: false}`.',
+			node,
+			{hint: `Keys: ${VIDEO_KEYS.join(', ')}. All true/false. video: ~ resets.`}
+		);
+		return undefined;
+	}
+
+	const video: EntityVideo = {};
+
+	for (const pair of (node as YAMLMap).items as Pair<unknown, unknown>[]) {
+		const key = keyName(pair);
+
+		if (key === undefined) {
+			addError(ctx, 'bad-value', 'Keys must be plain text.', pair.key);
+			continue;
+		}
+
+		if (!(VIDEO_KEYS as readonly string[]).includes(key)) {
+			const fix = keyFix(key, VIDEO_KEYS);
+
+			addError(ctx, 'unknown-key', `Unknown video key '${key}'.`, pair.key, {
+				...fix,
+				hint: fix.hint ?? `video takes ${VIDEO_KEYS.join(', ')}.`
+			});
+			continue;
+		}
+
+		const value = asBoolean(ctx, pair.value, `video ${key}`);
+
+		if (value !== undefined) {
+			video[key as (typeof VIDEO_KEYS)[number]] = value;
+		}
+	}
+
+	if (Object.keys(video).length === 0) {
+		addError(ctx, 'bad-value', 'An empty video: changes nothing.', node, {
+			hint: 'A beat\u2019s video merges over the one before it. video: ~ resets it.',
+			severity: 'warning'
+		});
+		return undefined;
+	}
+
+	return video;
 }
 
 /**

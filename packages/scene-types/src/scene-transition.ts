@@ -56,9 +56,6 @@ export const SCENE_TRANSITION_EASE_ALIASES: Record<string, EaseName> = {
 /** Keys of the map form. */
 export const SCENE_TRANSITION_KEYS = ['kind', 'dur', 'ease'] as const;
 
-/** Seconds. Longer is clamped: a passage change is not a scene. */
-export const SCENE_TRANSITION_MAX_DUR = 2;
-
 /** The curve when nobody names one. Fades linear, like every cross-fade in a beat. */
 export function defaultTransitionEase(kind: SceneTransitionKind): string {
 	return kind === 'cut' || kind.startsWith('fade')
@@ -68,7 +65,7 @@ export function defaultTransitionEase(kind: SceneTransitionKind): string {
 
 export interface SceneTransition {
 	kind: SceneTransitionKind;
-	/** Seconds, as written — not yet clamped. */
+	/** Seconds, as written. No upper cap. */
 	dur?: number;
 	/** A CSS timing function, already resolved. */
 	ease?: string;
@@ -147,8 +144,6 @@ const KIND_HINT = `Kinds: ${SCENE_TRANSITION_KINDS.join(', ')}.`;
 
 /**
  * Read one spec. Never throws. `transition` is absent when nothing in it meant anything.
- *
- * A duration past `SCENE_TRANSITION_MAX_DUR` warns and is kept; the player clamps it.
  */
 export function parseSceneTransition(value: unknown): SceneTransitionParse {
 	const warnings: string[] = [];
@@ -163,12 +158,6 @@ export function parseSceneTransition(value: unknown): SceneTransitionParse {
 		if (seconds === undefined || seconds < 0) {
 			warnings.push(`Bad transition duration '${String(raw)}'. Write 0.6s or 600ms.`);
 			return;
-		}
-
-		if (seconds > SCENE_TRANSITION_MAX_DUR) {
-			warnings.push(
-				`Transition duration ${seconds}s is capped at ${SCENE_TRANSITION_MAX_DUR}s.`
-			);
 		}
 
 		dur = seconds;

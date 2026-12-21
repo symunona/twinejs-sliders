@@ -43,6 +43,7 @@ import {
 	ENTITY_FITS,
 	FIT_Z,
 	EMIT_KEYS,
+	VIDEO_KEYS,
 	GRADE_KEYS,
 	MUSIC_DEFAULT_FADE,
 	MUSIC_MAIN_TRACK,
@@ -87,7 +88,7 @@ const TOP_LEVEL_HELP: KeyHelp<typeof TOP_LEVEL_KEYS> = {
 	props: 'Objects on stage. Same entry shape as cast:.',
 	transition: `How THIS scene arrives: transition: push-left 0.6s in_out, or {kind: push-left, dur: 0.6, ease: in_out}. Kinds: ${SCENE_TRANSITION_KINDS.join(
 		', '
-	)}. Order, first wins: the clicked link\u2019s transition:, the leaving scene\u2019s linkList: transition:, this, the story\u2019s config.body.transition.name / .duration / .ease. Not inherited through from: \u2014 a from: scene with none of the first three cuts, its stage change is the transition. Capped at 2s. Stepping back plays it reversed.`
+	)}. Order, first wins: the clicked link\u2019s transition:, the leaving scene\u2019s linkList: transition:, this, the story\u2019s config.body.transition.name / .duration / .ease. Not inherited through from: \u2014 a from: scene with none of the first three cuts, its stage change is the transition. No cap. Stepping back plays it reversed.`
 };
 
 const ENTITY_HELP: KeyHelp<typeof ENTITY_KEYS> = {
@@ -95,6 +96,9 @@ const ENTITY_HELP: KeyHelp<typeof ENTITY_KEYS> = {
 	fit: `Draw this entity as a full-bleed PLANE instead of a sprite: it fills the stage and its picture is fitted to it. ${ENTITY_FITS.join(
 		' or '
 	)} — cover fills and crops, contain fits the whole picture in. A plane sits in the same z space as the cast, so a transparent PNG at z: 1 is a wall to stand behind. at:, of:, scale: and rot: do nothing on one; z:, opacity: and flip: still do. Without a z: it sits at ${FIT_Z}, behind everyone.`,
+	video: `How a VIDEO asset plays (an asset whose file is video/mp4 or video/webm): video: {play: true, controls: false, muted: false, loop: false, autoplay: true}. Keys: ${VIDEO_KEYS.join(
+		', '
+	)}, all true/false. Defaults: autoplay true, controls/muted/loop false. play: true starts it, play: false pauses — so autoplay: false on the entry plus a later beat video: {play: true} plays it on that click. Merged per key over the beat before; video: ~ resets. Ignored on a picture.`,
 	emit: `Overrides a particle emitter\u2019s settings for this entity — emit: {rate: 80, color: '#ff8800', sprite: lamp-glow}. Only on a particle emitter (an fx asset made in the Particles dialog: a preset, not a picture). sprite: is ANY still image asset, by name. Keys: ${EMIT_KEYS.join(
 		', '
 	)}. Distances are fractions of the emitter box, angle 0 is up. A beat\u2019s emit merges over the one before it, key by key; emit: {rate: 0} stops new particles, emit: ~ clears the overrides.`,
@@ -117,7 +121,7 @@ const ENTITY_HELP: KeyHelp<typeof ENTITY_KEYS> = {
 	)} — all loops forever (the default), once plays through and holds the last step.`,
 	ref: 'The asset or character this id draws, when the id is not the asset name itself.',
 	rot: 'Tilt, in degrees clockwise, about the same origin scale: grows about — so a leaning character keeps its feet where they were. Negative leans the other way. Pin that origin in the asset or character editor.',
-	scale: 'Uniform size multiplier, about the origin, so feet stay on the floor. > 0.',
+	scale: 'Uniform size multiplier, about the origin, so feet stay on the floor. \u2265 0; 0 = not drawn, so scale: 0 \u2192 1 is a zoom in.',
 	stretch:
 		'Squeeze: [x, y] multipliers on top of scale:, about the same origin — stretch: [1.4, 1] is wider, [1, 0.8] squatter. The edge handles on the stage write it; the selection row\u2019s reset button takes it away.',
 	motion: `A motion the entity plays by itself — the backdrop\u2019s fx: presets on any sprite or plane: ${BG_MOTIONS.join(

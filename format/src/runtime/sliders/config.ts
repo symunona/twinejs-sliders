@@ -30,6 +30,17 @@ export const FULL_SCREEN = 'sliders.fullScreen';
  */
 export const SHOW_LINKS = 'sliders.showLinks';
 
+/**
+ * Draw the "click to go on" cue (mouse in a ring, bottom right). On unless `false`: a story
+ * that is a slide deck (gslides export) has no cue in its original and turns it off.
+ * Only the drawing — the wait itself, `data-waiting`, is the same either way.
+ */
+export const CLICK_CUE = 'sliders.clickCue';
+
+export function clickCueOn(): boolean {
+	return flagOn(CLICK_CUE);
+}
+
 /** Where the current stage is published for other code to read. */
 export const STAGE_VAR = 'sliders.stage';
 

@@ -80,7 +80,8 @@ nothing but clear the `▸` marker; now it ends the scene and brings the list up
 final line is read before the choices exist.
 
 Nothing moves on without a click (last beat, `autoAdvance: 0`, stepped back) →
-`data-waiting="click"` + mouse-in-ring cue, bottom right, fades/spins in. Timer still
+`data-waiting="click"` + mouse-in-ring cue, bottom right, fades/spins in.
+`sliders.clickCue: false` (story var) hides the cue, keeps the wait. A slide deck has no cue. Timer still
 running → `data-waiting="beat"`, the `▸`.
 
 `sliders.showLinks: true` decides **whether**, not **when** — a forced list is still held
@@ -89,6 +90,25 @@ asked for is worse than the rule. A story that truly wants a way out visible fro
 writes those links in the passage, outside the `[scene]` block, with
 `sliders.sceneOnly: false`. `sliders.showLinks: false` never draws the list at all, so
 timing does not apply.
+
+#### Full-stage click
+
+**Beats done + exactly ONE way out → a click anywhere on the stage follows it.** Like a
+slide deck. Ways out = `links:` entries (after `if:`) + entity `link:`s on the final stage,
+counted by target passage. Two or more = a choice, the stage does nothing.
+Not while the last beat still moves (that click snaps it first). Not on a link, a bubble
+`<a>` or a video with `controls`. Rule: `sole-way-out.ts`.
+
+So a deck slide needs no click-catcher sprite:
+
+```yaml
+links: {next: Slide 04}
+linkList: {show: never}
+beats:
+  - logo: {opacity: 1, dur: 1}
+  - box: ""                        # mid-slide click wait, draws nothing
+  - logo: {scale: 0, dur: 0.5}
+```
 
 `linkList: {show: always}` is the same deal: whether, not when. The hold is about the beats
 being read, not about where the list sits, so a list drawn inside the stage box waits too.
@@ -295,7 +315,7 @@ beats:
 |---|---|
 | `at` | position. See Coordinates. |
 | `of` | another entity's id. Makes `at` relative to it. See Relative placement. |
-| `scale` | uniform size multiplier. 1 = natural size. Scales about the origin, so a character keeps its feet on the floor. Must be > 0. |
+| `scale` | uniform size multiplier. 1 = natural size. Scales about the origin, so a character keeps its feet on the floor. ≥ 0. `0` = not drawn: `scale: 0` → `scale: 1` is a zoom in. |
 | `rot` | tilt, degrees CLOCKWISE, about the same origin `scale` grows about. Negative leans the other way. Absent = 0. |
 | `stretch` | squeeze. `[x, y]` multipliers on top of `scale`, same origin. Absent = `[1, 1]`. Both > 0. See Squeeze. |
 | `motion` | the backdrop's `fx:` presets on any entity. Token or `{id, speed}`. `motion: ~` stops. See Motion. |
@@ -308,7 +328,39 @@ beats:
 | `z` | numeric escape hatch within a layer |
 | `grade` | live colour grade on the art, bytes untouched. Map, merges per key on a beat. See Colour grade. |
 | `emit` | particle emitter overrides, on an emitter asset only. Map, merges per key on a beat, `emit: ~` clears. See [19](19-particles.md). |
+| `video` | how a VIDEO asset plays. Map of booleans `play` `autoplay` `controls` `muted` `loop`, merges per key on a beat, `video: ~` resets. See Video, below. |
 | `if` | on stage only when the condition holds. Its beats go with it. See Conditions. |
+
+### Video — `video:`
+
+A video is an asset like a picture (`kind: video`, `video/mp4` · `video/webm`). Drawn as
+`<video>` in the sprite box, `object-fit: contain`. Any entity whose asset is a video;
+`fit: cover` makes it a full-stage plane.
+
+```yaml
+props:
+  intro: {ref: intro-film, fit: cover, video: {autoplay: false}}
+beats:
+  - box: ""                        # wait for a click
+  - intro: {video: {play: true}}   # plays from this click
+```
+
+| Key | Default | Means |
+|---|---|---|
+| `play` | = `autoplay` | `true` plays, `false` pauses. State: later beats inherit it. |
+| `autoplay` | `true` | plays as soon as drawn |
+| `controls` | `false` | browser's own bar. On = the video takes the pointer (a click there never advances). |
+| `muted` | `false` | Browser refuses sound before a gesture → plays muted (`data-video-muted="policy"`). |
+| `loop` | `false` | off = holds the last frame |
+
+| Rule | |
+|---|---|
+| Editor | holds the first frame, never plays (`setVideoPlayback(false)`). Test play plays. |
+| Leaving | exit / passage change pauses + unloads it. A detached `<video>` would play on. |
+| Story mute | `sliders.mute` mutes videos too. |
+| Size | store blob cap is 64 MB (`MAX_ASSET_BYTES`). Transcode first. |
+| Gap | editor upload + library tile do not know videos yet (upload sniffs image/audio only). In via `lib-import-legacy` / exporter. |
+| Code | `dom-renderer.ts` `makeVideo` / `syncVideo`, `isVideoAsset`. |
 
 ### Poses — `pose:`
 
@@ -1028,7 +1080,7 @@ transition: {kind: push-left, dur: 0.6, ease: in_out}
 | Token | Values |
 |---|---|
 | kind | `cut` (`none`), `fade` (`crossfade`), `fade-dark`, `fade-light`, `fade-through` (`fadeInOut`), `push-left/right/up/down`, `cover-<dir>`, `uncover-<dir>`, `zoom` |
-| dur | `0.6s`, `600ms`, bare number = s. Capped 2s. `0` = cut. |
+| dur | `0.6s`, `600ms`, bare number = s. No cap (5s fade-through-black is fine). `0` = cut. |
 | ease | beat `ease:` words (`ease_in_out`, `back_out`, …, CSS) + `in`, `out`, `inOut`/`in_out` |
 
 - No kind = `fade`. Unknown token = warning, skipped. Nothing readable = next layer answers.

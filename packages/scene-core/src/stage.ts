@@ -55,6 +55,7 @@ export function cloneEntity(entity: StageEntity): StageEntity {
 		...(entity.link ? {link: {...entity.link}} : {}),
 		...(entity.grade ? {grade: {...entity.grade}} : {}),
 		...(entity.emit ? {emit: {...entity.emit}} : {}),
+		...(entity.video ? {video: {...entity.video}} : {}),
 		...(entity.stretch ? {stretch: cloneVec(entity.stretch)} : {}),
 		...(entity.motion ? {motion: {...entity.motion}} : {})
 	};
@@ -189,6 +190,12 @@ export function mergePatch(
 			patch.emit === null ? undefined : mergeEmit(next.emit, patch.emit);
 	}
 
+	// Merged per key, like `emit`: `video: {play: true}` starts it and keeps its settings.
+	if (patch.video !== undefined) {
+		next.video =
+			patch.video === null ? undefined : {...next.video, ...patch.video};
+	}
+
 	return next;
 }
 
@@ -213,6 +220,7 @@ export function materialize(id: string, patch: EntityPatch): StageEntity {
 		// Keys at rest dropped, and nothing at all when that leaves nothing.
 		grade: normalizeGrade(patch.grade),
 		emit: normalizeEmit(patch.emit),
+		...(patch.video ? {video: {...patch.video}} : {}),
 		pose: patch.pose,
 		poseLoop: patch.poseLoop,
 		ref: patch.ref,

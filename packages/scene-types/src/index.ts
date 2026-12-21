@@ -301,6 +301,39 @@ export interface StageEntity {
 	 * later beat, `emit: ~` clears. `emit: {rate: 0}` is how a fire goes out.
 	 */
 	emit?: EmitPatch;
+	/**
+	 * Player settings for an entity whose asset is a video (`kind: 'video'`, `video/*`
+	 * mime). Ignored on a picture. State, merged per key by every later beat, like `emit`.
+	 * See `EntityVideo` for the defaults.
+	 */
+	video?: EntityVideo;
+}
+
+/** Keys of an entity's `video:` map. All booleans. */
+export const VIDEO_KEYS = ['play', 'autoplay', 'controls', 'muted', 'loop'] as const;
+
+/**
+ * How a video entity plays.
+ *
+ * `play` is the one that changes per beat: `true` starts it, `false` pauses it, absent =
+ * `autoplay`. So `autoplay: false` + a later `video: {play: true}` = "plays on that click".
+ */
+export interface EntityVideo {
+	/** Playing now. Absent = `autoplay`. */
+	play?: boolean;
+	/** Starts as soon as it is drawn. Default true. */
+	autoplay?: boolean;
+	/** The browser's own controls bar. Default false. */
+	controls?: boolean;
+	/** Default false. A browser that refuses sound before a gesture gets it muted. */
+	muted?: boolean;
+	/** Default false: holds the last frame. */
+	loop?: boolean;
+}
+
+/** Same settings, same answer: one key at a time, in `VIDEO_KEYS` order. */
+export function sameVideo(a?: EntityVideo, b?: EntityVideo): boolean {
+	return VIDEO_KEYS.every(key => a?.[key] === b?.[key]);
 }
 
 /**
@@ -664,6 +697,7 @@ export type EntityPatchBody = Partial<
 		| 'grade'
 		| 'motion'
 		| 'emit'
+		| 'video'
 	>
 > & {
 	/**
@@ -691,6 +725,8 @@ export type EntityPatchBody = Partial<
 	grade?: EntityGrade | null;
 	/** Merged per key like `grade`; `null` (`emit: ~`) clears every override. */
 	emit?: EmitPatch | null;
+	/** Merged per key; `null` (`video: ~`) back to the defaults. */
+	video?: EntityVideo | null;
 };
 
 // ---------------------------------------------------------------------------
@@ -1746,7 +1782,7 @@ export function upgradeCharacter<T extends Character>(character: T): T {
  * server's rows. It means "an image owned by a character" — a pose image. The UI says
  * "pose image"; the word only survives here.
  */
-export type AssetKind = 'bg' | 'object' | 'frame' | 'fx' | 'sound';
+export type AssetKind = 'bg' | 'object' | 'frame' | 'fx' | 'sound' | 'video';
 
 /** The kinds that are pictures. A `sound` has no pixels, so `w`/`h` mean nothing for it. */
 export function isVisualKind(kind: AssetKind): boolean {

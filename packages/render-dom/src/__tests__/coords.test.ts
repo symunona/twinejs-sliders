@@ -171,12 +171,16 @@ describe('characterMetrics', () => {
 		);
 	});
 
-	it('falls back to natural size on a scale that would erase the sprite', () => {
+	it('falls back to natural size on a scale that would invert the sprite', () => {
 		const natural = characterMetrics(box, CHAR);
 
-		for (const bad of [0, -2, NaN, undefined]) {
+		for (const bad of [-2, NaN, undefined]) {
 			expect(characterMetrics(box, CHAR, bad as number).height).toBe(natural.height);
 		}
+	});
+
+	it('draws scale 0 as nothing — the start of a zoom in', () => {
+		expect(characterMetrics(box, CHAR, 0).height).toBe(0);
 	});
 });
 
@@ -215,12 +219,18 @@ describe('propMetrics', () => {
 		);
 	});
 
-	it('falls back to natural size on a scale that would erase the sprite', () => {
+	it('falls back to natural size on a negative scale', () => {
 		const box = computeStageBox(1600, 900);
 
-		expect(propMetrics(box, {w: 540, h: 540}, DEFAULT_ORIGIN, 0)).toEqual(
+		expect(propMetrics(box, {w: 540, h: 540}, DEFAULT_ORIGIN, -1)).toEqual(
 			propMetrics(box, {w: 540, h: 540})
 		);
+	});
+
+	it('draws scale 0 as nothing', () => {
+		const box = computeStageBox(1600, 900);
+
+		expect(propMetrics(box, {w: 540, h: 540}, DEFAULT_ORIGIN, 0).height).toBe(0);
 	});
 });
 
