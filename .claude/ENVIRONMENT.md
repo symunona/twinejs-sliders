@@ -81,8 +81,8 @@ npm run deploy-cloudflare rebuild            # force
 Unit `twine-story-store` (system) runs `~/dev/twinejs-sliders/server/twine-story-store`,
 data `server/data` (stories + `lib/`), env `server/.env`.
 
-- **That checkout's source is STALE** (`88e35559`, Aug). Never `go build` there: the
-  2026-11-22 Go-patch rebuild did, shipped a store with no `/api/v1/lib` and no `/pub`,
+- **That checkout's source goes stale** (sat at Aug `88e35559` until 2026-12-22). Never
+  `go build` there: the 2026-11-22 Go-patch rebuild did, shipped a store with no `/api/v1/lib` and no `/pub`,
   and every library asset showed as a `? asset` placeholder until 2026-12-22.
 - Build from origin/sliders in a throwaway worktree, same Go patch as the running binary
   (`go version <binary>`):
