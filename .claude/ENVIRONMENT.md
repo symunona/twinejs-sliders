@@ -76,6 +76,27 @@ npm run deploy-cloudflare rebuild            # force
 - One refresh is enough now. If it ever needs more, suspect the service worker's precache
   and `navigateFallback`, not Cloudflare.
 
+## Store deploy (live, taskbot)
+
+Unit `twine-story-store` (system) runs `~/dev/twinejs-sliders/server/twine-story-store`,
+data `server/data` (stories + `lib/`), env `server/.env`.
+
+- **That checkout's source is STALE** (`88e35559`, Aug). Never `go build` there: the
+  2026-11-22 Go-patch rebuild did, shipped a store with no `/api/v1/lib` and no `/pub`,
+  and every library asset showed as a `? asset` placeholder until 2026-12-22.
+- Build from origin/sliders in a throwaway worktree, same Go patch as the running binary
+  (`go version <binary>`):
+  ```sh
+  git -C ~/dev/twinejs-sliders fetch && git -C ~/dev/twinejs-sliders worktree add --detach ~/dev/tss-build origin/sliders
+  cd ~/dev/tss-build/server && GOTOOLCHAIN=go1.27.5 /usr/local/go/bin/go test ./... && GOTOOLCHAIN=go1.27.5 /usr/local/go/bin/go build -o ../twine-story-store-new .
+  ```
+- Check before swapping: `strings twine-story-store-new | grep -c /api/v1/lib` > 0.
+- Back up: `tar czf server/backups/<name>.tgz data twine-story-store .env`.
+- Swap: keep old as `.bak-*`, `mv` the new one in, `pkill -x twine-story-st`.
+  `Restart=always` brings it back; no sudo needed.
+- Verify: `/api/v1/lib/changes` 200 with token, `GET /pub/<id>` 404 (not 401) for an
+  unpublished story.
+
 ## Go
 
 `~/.local/go/bin/go` for `go test ./...` in `server/`.
