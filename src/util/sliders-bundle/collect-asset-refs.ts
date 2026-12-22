@@ -10,7 +10,11 @@
 
 import {extractSceneBlock} from '@sliders/scene-index';
 import {parseScene} from '@sliders/scene-schema';
-import {beatParts} from '@sliders/scene-types';
+import {
+	beatParts,
+	matchPassageName,
+	videoEntityIds
+} from '@sliders/scene-types';
 import type {MusicSpec, SceneStep, Scene} from '@sliders/scene-types';
 import type {SceneAssetRefs} from './bundle.types';
 import type {Story} from '../../store/stories';
@@ -98,12 +102,19 @@ function addMusic(sets: RefSets, spec: MusicSpec | null | undefined): void {
 	}
 }
 
-function addScene(sets: RefSets, scene: Scene): void {
+function addScene(
+	sets: RefSets,
+	scene: Scene,
+	scenes?: (name: string) => Scene | undefined
+): void {
+	// Linked videos: a url, no asset. Their `ref` is only the entity id.
+	const videos = videoEntityIds(scene, scenes);
+
 	// `bg: ~` means "removed" under `from:`, and removal names nothing.
 	add(sets.assetRefs, scene.bg);
 
 	for (const [id, entity] of Object.entries(scene.entities)) {
-		if (!entity) {
+		if (!entity || videos.has(id)) {
 			continue; // A null patch is a removal too.
 		}
 
@@ -161,14 +172,18 @@ function addScene(sets: RefSets, scene: Scene): void {
 	}
 }
 
-function addPassage(sets: RefSets, passageText: string): void {
+function addPassage(
+	sets: RefSets,
+	passageText: string,
+	scenes?: (name: string) => Scene | undefined
+): void {
 	const block = extractSceneBlock(passageText);
 
 	if (!block) {
 		return;
 	}
 
-	addScene(sets, parseScene(block.text).scene);
+	addScene(sets, parseScene(block.text).scene, scenes);
 }
 
 function freeze(sets: RefSets): SceneAssetRefs {
@@ -200,9 +215,21 @@ export function collectPassageRefs(passageText: string): SceneAssetRefs {
 /** The union of every passage's refs. */
 export function collectAssetRefs(story: Story): SceneAssetRefs {
 	const sets = emptyRefSets();
+	const names = story.passages.map(passage => passage.name);
+	// Only for `from:` scenes that patch an inherited video, whose url the parent holds.
+	const sceneNamed = (name: string): Scene | undefined => {
+		const matched = matchPassageName(names, name);
+		const block = extractSceneBlock(
+			matched === undefined
+				? ''
+				: story.passages[names.indexOf(matched)].text
+		);
+
+		return block ? parseScene(block.text).scene : undefined;
+	};
 
 	for (const passage of story.passages) {
-		addPassage(sets, passage.text);
+		addPassage(sets, passage.text, sceneNamed);
 	}
 
 	return freeze(sets);

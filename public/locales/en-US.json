@@ -727,6 +727,13 @@
 					"nothing": "Nothing to hear here",
 					"mute": "Preview sounds"
 				},
+				"video": {
+					"add": "Video link\u2026",
+					"address": "Video address: YouTube, Google Drive file, or a direct .mp4 / .webm link",
+					"linked": "This scene plays a video from an online link. It needs internet, and goes dark if the owner removes or unshares it.",
+					"drive": "Google Drive: viewers need access to the file, and press play themselves.",
+					"large": "The video file is large ({{size}} MB) and may be slow to start."
+				},
 				"addBeat": {
 					"button": "Add a beat after this one",
 					"narrator": "Narrator"

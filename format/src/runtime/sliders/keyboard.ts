@@ -264,6 +264,26 @@ function onKeyDown(event: KeyboardEvent): void {
 	}
 }
 
+/** Long enough for the click that moved the focus to reach the player it was meant for. */
+const REFOCUS_MS = 300;
+
+/**
+ * Take the keyboard back from a linked video's player.
+ *
+ * Clicking inside an iframe gives it the focus, and every key after that goes to another
+ * site's page: the arrows would be dead for the rest of the scene. The player keeps playing.
+ */
+function onWindowBlur(): void {
+	window.setTimeout(() => {
+		const el = document.activeElement;
+
+		if (el instanceof HTMLIFrameElement && el.closest('sliders-stage')) {
+			el.blur();
+			window.focus();
+		}
+	}, REFOCUS_MS);
+}
+
 /** Idempotent: the story may re-init (the editor preview does) without stacking listeners. */
 export function initKeyboard(): void {
 	if (listening) {
@@ -272,4 +292,5 @@ export function initKeyboard(): void {
 
 	listening = true;
 	document.addEventListener('keydown', onKeyDown);
+	window.addEventListener('blur', onWindowBlur);
 }

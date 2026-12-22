@@ -96,9 +96,9 @@ const ENTITY_HELP: KeyHelp<typeof ENTITY_KEYS> = {
 	fit: `Draw this entity as a full-bleed PLANE instead of a sprite: it fills the stage and its picture is fitted to it. ${ENTITY_FITS.join(
 		' or '
 	)} — cover fills and crops, contain fits the whole picture in. A plane sits in the same z space as the cast, so a transparent PNG at z: 1 is a wall to stand behind. at:, of:, scale: and rot: do nothing on one; z:, opacity: and flip: still do. Without a z: it sits at ${FIT_Z}, behind everyone.`,
-	video: `How a VIDEO asset plays (an asset whose file is video/mp4 or video/webm): video: {play: true, controls: false, muted: false, loop: false, autoplay: true}. Keys: ${VIDEO_KEYS.join(
+	video: `A video linked from the web, instead of an asset \u2014 film: {at: [0, 0], scale: 0.5, video: {url: https://youtu.be/\u2026}}. Nothing is uploaded: url: is a YouTube link, a Google Drive file link or a direct .mp4/.webm, and it stops working when its owner removes or unshares it. No ref: needed. At scale: 1 it is as big as the stage. Keys: ${VIDEO_KEYS.join(
 		', '
-	)}, all true/false. Defaults: autoplay true, controls/muted/loop false. play: true starts it, play: false pauses — so autoplay: false on the entry plus a later beat video: {play: true} plays it on that click. Merged per key over the beat before; video: ~ resets. Ignored on a picture.`,
+	)}; all but url are true/false. Defaults: autoplay true, controls/muted/loop false. play: true starts it, play: false pauses \u2014 so autoplay: false on the entry plus a later beat video: {play: true} plays it on that click. Merged per key over the beat before; video: ~ resets. A Google Drive video cannot be started for the reader: they press its own play button, and they need access to the file.`,
 	emit: `Overrides a particle emitter\u2019s settings for this entity — emit: {rate: 80, color: '#ff8800', sprite: lamp-glow}. Only on a particle emitter (an fx asset made in the Particles dialog: a preset, not a picture). sprite: is ANY still image asset, by name. Keys: ${EMIT_KEYS.join(
 		', '
 	)}. Distances are fractions of the emitter box, angle 0 is up. A beat\u2019s emit merges over the one before it, key by key; emit: {rate: 0} stops new particles, emit: ~ clears the overrides.`,

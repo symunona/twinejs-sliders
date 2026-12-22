@@ -383,7 +383,7 @@ ${Object.entries(HIGHLIGHT_PRESETS)
 }
 
 .sliders-entity-art > img,
-.sliders-entity-art > video,
+.sliders-entity-art > .sliders-video,
 .sliders-entity-art > .sliders-placeholder {
 	position: absolute;
 	inset: 0;
@@ -409,16 +409,61 @@ ${Object.entries(HIGHLIGHT_PRESETS)
 	-webkit-user-drag: none;
 }
 
-/* A video entity: fills its box like a picture, letterboxed. Takes the pointer only with
-   controls: true, so its bar is usable; otherwise a click goes through to the stage. */
-.sliders-entity-art > video {
+/* A linked video (video-host.ts): fills its box like a picture, letterboxed. Takes the
+   pointer only when it has controls to press; otherwise a click goes through to the stage. */
+.sliders-video {
 	object-fit: contain;
-	background: transparent;
 	pointer-events: none;
 }
 
-.sliders-entity-art > video[data-controls] {
+.sliders-video > * {
+	border: 0;
+	box-sizing: border-box;
+	height: 100%;
+	inset: 0;
+	object-fit: inherit;
+	object-position: inherit;
+	pointer-events: none;
+	position: absolute;
+	width: 100%;
+}
+
+.sliders-video > [data-controls] {
 	pointer-events: auto;
+}
+
+.sliders-video-label {
+	align-items: center;
+	background: #16161c;
+	color: #c9c9d4;
+	display: flex;
+	font: 16px/1.4 sans-serif;
+	justify-content: center;
+	overflow: hidden;
+	padding: 1em;
+	text-align: center;
+	white-space: pre-wrap;
+	word-break: break-all;
+}
+
+/* Drive's page takes every click on it. The strip below stays the stage's. */
+.sliders-video[data-video='drive'] > iframe {
+	background: #fff; /* its sign-in page is black text on nothing */
+	height: calc(100% - 40px);
+}
+
+/* YouTube's 4:3 thumbnail carries black bars; crop them off. */
+.sliders-video[data-video='youtube'] > img {
+	object-fit: cover;
+}
+
+.sliders-video > .sliders-video-strip {
+	background: #16161c;
+	color: #c9c9d4;
+	font: 20px/40px sans-serif;
+	height: 40px;
+	inset: auto 0 0;
+	text-align: center;
 }
 
 /* stretch: — the squeeze is the point, so the picture fills the stretched box. */

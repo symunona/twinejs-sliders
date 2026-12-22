@@ -9,6 +9,7 @@ const mockRenderer = {
 	cue: jest.fn(),
 	destroy: jest.fn(),
 	invalidate: jest.fn(),
+	setVideoPlayback: jest.fn(),
 	mount: jest.fn(),
 	setMuted: jest.fn(),
 	setViewScale: jest.fn(),

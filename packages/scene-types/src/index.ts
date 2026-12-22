@@ -302,15 +302,24 @@ export interface StageEntity {
 	 */
 	emit?: EmitPatch;
 	/**
-	 * Player settings for an entity whose asset is a video (`kind: 'video'`, `video/*`
-	 * mime). Ignored on a picture. State, merged per key by every later beat, like `emit`.
-	 * See `EntityVideo` for the defaults.
+	 * A video linked by url, and how it plays. With a `url` the entity draws that video and
+	 * its `ref` is not looked up; without one it does nothing. State, merged per key by every
+	 * later beat, like `emit`. See `EntityVideo` for the defaults.
 	 */
 	video?: EntityVideo;
 }
 
-/** Keys of an entity's `video:` map. All booleans. */
-export const VIDEO_KEYS = ['play', 'autoplay', 'controls', 'muted', 'loop'] as const;
+/** The on/off keys of an entity's `video:` map. */
+export const VIDEO_FLAGS = [
+	'play',
+	'autoplay',
+	'controls',
+	'muted',
+	'loop'
+] as const;
+
+/** Every key of an entity's `video:` map: the address, then the flags. */
+export const VIDEO_KEYS = ['url', ...VIDEO_FLAGS] as const;
 
 /**
  * How a video entity plays.
@@ -319,6 +328,8 @@ export const VIDEO_KEYS = ['play', 'autoplay', 'controls', 'muted', 'loop'] as c
  * `autoplay`. So `autoplay: false` + a later `video: {play: true}` = "plays on that click".
  */
 export interface EntityVideo {
+	/** Where the video is: YouTube, a Drive file, or a video file. See `video-source.ts`. */
+	url?: string;
 	/** Playing now. Absent = `autoplay`. */
 	play?: boolean;
 	/** Starts as soon as it is drawn. Default true. */
@@ -1782,7 +1793,7 @@ export function upgradeCharacter<T extends Character>(character: T): T {
  * server's rows. It means "an image owned by a character" — a pose image. The UI says
  * "pose image"; the word only survives here.
  */
-export type AssetKind = 'bg' | 'object' | 'frame' | 'fx' | 'sound' | 'video';
+export type AssetKind = 'bg' | 'object' | 'frame' | 'fx' | 'sound';
 
 /** The kinds that are pictures. A `sound` has no pixels, so `w`/`h` mean nothing for it. */
 export function isVisualKind(kind: AssetKind): boolean {
@@ -2209,3 +2220,4 @@ export * from './walk';
 export * from './scene-transition';
 export * from './grade';
 export * from './particles';
+export * from './video-source';

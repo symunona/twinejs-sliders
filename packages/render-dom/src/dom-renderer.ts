@@ -32,6 +32,7 @@ import type {
 import {
 	DEFAULT_STEP_SECONDS,
 	FIT_Z,
+	VIDEO_SIZE,
 	bgMotionTiles,
 	cssEase,
 	emitBox,
@@ -65,24 +66,16 @@ import {SoundDeck} from './sound-deck';
 import {injectStyles} from './styles';
 import {injectEffectSupport, syncEffect} from './effect-host';
 import {effectIsIdle} from './effects';
+import {VideoHost} from './video-host';
 import {ParticleHost, type ParticleAnchor} from './particle-host';
 import {GRADE_PX_VAR, holdGrade, type GradeHandle} from './grade';
 
-/** Pause and unload an entity's <video>, if it has one. Detached, it would play on. */
-function stopVideo(rec: {img?: HTMLImageElement | HTMLVideoElement}): void {
-	const el = rec.img;
-
-	if (el && el.tagName === 'VIDEO') {
-		(el as HTMLVideoElement).pause();
-		el.removeAttribute('src');
-		(el as HTMLVideoElement).load?.();
-	}
-}
-
-/** A video asset: by kind, or by mime for one stored before the kind existed. */
-export function isVideoAsset(meta: AssetMeta | undefined): boolean {
-	return meta?.kind === 'video' || (meta?.mime ?? '').startsWith('video/');
-}
+/** What a linked video is sized and placed by, in place of an asset's meta. */
+const VIDEO_META = {
+	h: VIDEO_SIZE.h,
+	origin: {x: 0.5, y: 0.5},
+	w: VIDEO_SIZE.w
+} as AssetMeta;
 
 /** How far, as a fraction of stage height, an entering entity rises into place. */
 export const ENTER_RISE = 0.03;
@@ -167,8 +160,10 @@ interface EntityRecord {
 	res?: ResolvedEntity;
 	/** The running steps, if the entity has any. */
 	anim?: AnimState;
-	/** The art element: a picture, or a `<video>` when the asset is a video. */
-	img?: HTMLImageElement | HTMLVideoElement;
+	/** The art element: a picture, or `video.el` for a linked video. */
+	img?: HTMLElement;
+	/** The player behind `img`, when the entity is a linked video. */
+	video?: VideoHost;
 	/**
 	 * The effect overlay, when this entity's asset carries one.
 	 *
@@ -626,9 +621,9 @@ export class DomRenderer implements Renderer {
 
 	destroy(): void {
 		this.applyGen++;
-		// A removed <video> keeps playing its sound; stop every one first.
+		// A detached <video> keeps playing its sound; stop every one first.
 		for (const rec of this.entities.values()) {
-			stopVideo(rec);
+			rec.video?.stop();
 		}
 		// Before anything else: a stage that is going away must not be heard from again, and
 		// an <audio> element is not attached to the DOM this tears down, so removing the
@@ -888,6 +883,16 @@ export class DomRenderer implements Renderer {
 	 * when the character is missing; `auto` only falls through.
 	 */
 	private async resolveEntity(entity: StageEntity): Promise<ResolvedEntity> {
+		// A linked video has no asset: its ref is never looked up.
+		if (entity.video?.url) {
+			return {
+				assetId: `video:${entity.video.url}`,
+				entity,
+				meta: VIDEO_META,
+				url: entity.video.url
+			};
+		}
+
 		if (entity.kind === 'cast' || entity.kind === 'auto') {
 			const character = await this.character(entity.ref);
 
@@ -1523,7 +1528,7 @@ export class DomRenderer implements Renderer {
 			}
 
 			rec.el.remove();
-			stopVideo(rec);
+			rec.video?.stop();
 			this.entities.delete(rec.id);
 			this.dropGrade(rec);
 			this.dropParticles(rec);
@@ -1553,6 +1558,9 @@ export class DomRenderer implements Renderer {
 				return;
 			}
 
+			rec.video?.stop();
+			rec.video = undefined;
+
 			rec.art.replaceChildren();
 			rec.img = undefined;
 			rec.assetId = undefined;
@@ -1575,16 +1583,15 @@ export class DomRenderer implements Renderer {
 
 		const previous = rec.img;
 
-		if (previous?.tagName === 'VIDEO') {
-			(previous as HTMLVideoElement).pause();
-		}
+		rec.video?.stop();
+		rec.video = res.entity.video?.url
+			? new VideoHost(this.doc!, res.entity.video.url)
+			: undefined;
 
 		rec.placeholderLabel = undefined;
 		rec.placeholderId = undefined;
 
-		const img = isVideoAsset(res.meta)
-			? this.makeVideo(res.url!)
-			: this.makeImage(res.url!);
+		const img = rec.video?.el ?? this.makeImage(res.url!);
 
 		rec.art.replaceChildren();
 
@@ -1618,81 +1625,12 @@ export class DomRenderer implements Renderer {
 		return img;
 	}
 
-	/**
-	 * A video asset's element. Starts paused and muted-off; `syncVideo` applies the entity's
-	 * `video:` settings on every apply, so a beat's `video: {play: true}` reaches it.
-	 */
-	private makeVideo(url: string): HTMLVideoElement {
-		const video = this.doc!.createElement('video');
-
-		video.playsInline = true;
-		video.preload = 'auto';
-		video.disablePictureInPicture = true;
-		video.setAttribute('playsinline', '');
-		video.src = url;
-
-		return video;
-	}
-
-	/**
-	 * The entity's `video:` settings onto its `<video>`. Defaults: autoplay on, controls,
-	 * muted and loop off. `play` absent = `autoplay`.
-	 *
-	 * A browser that refuses sound before a gesture rejects `play()`; then it plays muted
-	 * (`data-video-muted="policy"`) rather than not at all — a frozen first frame reads as
-	 * a broken player. The editor (`setVideoPlayback(false)`) never plays: it shows the
-	 * first frame, the way it shows a pose list's first step.
-	 */
+	/** The entity's `video:` settings onto its player. Every apply, so a beat reaches it. */
 	private syncVideo(rec: EntityRecord, res: ResolvedEntity): void {
-		const video = rec.img;
-
-		if (!video || video.tagName !== 'VIDEO') {
-			return;
-		}
-
-		const el = video as HTMLVideoElement;
-		const v = res.entity.video ?? {};
-		const controls = v.controls === true;
-		const loop = v.loop === true;
-		const wantMuted = v.muted === true || this.videoMuted;
-		const play = this.videoPlayback && (v.play ?? v.autoplay ?? true);
-
-		el.controls = controls;
-		el.loop = loop;
-		el.dataset.play = play ? 'true' : 'false';
-
-		if (controls) {
-			el.dataset.controls = 'true';
-		} else {
-			delete el.dataset.controls;
-		}
-
-		if (el.dataset.videoMuted !== 'policy') {
-			el.muted = wantMuted;
-		}
-
-		if (!play) {
-			if (!el.paused) {
-				el.pause();
-			}
-
-			return;
-		}
-
-		if (!el.paused || el.ended) {
-			return;
-		}
-
-		const attempt = el.play();
-
-		attempt?.catch?.(() => {
-			if (el.muted || el.dataset.play !== 'true') {
-				return;
-			}
-
-			el.muted = true;
-			el.dataset.videoMuted = 'policy';
-			void el.play()?.catch?.(() => undefined);
+		rec.video?.sync({
+			muted: this.videoMuted,
+			playback: this.videoPlayback,
+			video: res.entity.video ?? {}
 		});
 	}
 
@@ -2072,7 +2010,11 @@ export class DomRenderer implements Renderer {
 	private uniformMetricsFor(res: ResolvedEntity): SpriteMetrics {
 		// A resolved character decides this, not the declared kind: an `auto` entity that
 		// found a character is a character, whatever the parser was able to say about it.
-		if (res.character || res.entity.kind === 'cast') {
+		// A linked video is neither.
+		if (
+			!res.entity.video?.url &&
+			(res.character || res.entity.kind === 'cast')
+		) {
 			return characterMetrics(
 				this.box,
 				res.character ?? {size: PLACEHOLDER_SIZE, origin: DEFAULT_ORIGIN},
@@ -2771,7 +2713,11 @@ export class DomRenderer implements Renderer {
 			rec.metrics = this.metricsFor({
 				entity: rec.entity,
 				character: rec.character,
-				meta: rec.character ? undefined : this.metaCache.get(rec.entity.ref)
+				meta: rec.entity.video?.url
+					? VIDEO_META
+					: rec.character
+					? undefined
+					: this.metaCache.get(rec.entity.ref)
 			});
 			this.layout(rec, 0);
 		}

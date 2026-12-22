@@ -1,0 +1,24 @@
+/* One row between the beat bar and the stage. In the flow, so it covers no picture. */
+.scene-video-links,
+.scene-video-form {
+	align-items: center;
+	display: flex;
+	flex-shrink: 0;
+	font-size: 12px;
+	gap: 8px;
+	padding: 4px 10px;
+}
+
+.scene-video-links {
+	background: #fff3cd;
+	color: #664d03;
+}
+
+.scene-video-links svg {
+	flex-shrink: 0;
+}
+
+.scene-video-form input {
+	flex: 1;
+	min-width: 0;
+}

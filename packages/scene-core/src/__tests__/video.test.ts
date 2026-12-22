@@ -1,5 +1,5 @@
 /**
- * `video` through the parser and the merge: booleans only, per key, `null` resets.
+ * `video` through the parser and the merge: a url and flags, per key, `null` resets.
  */
 
 import {emptyStage, parseSceneTransition} from '@sliders/scene-types';
@@ -12,7 +12,7 @@ describe('video across beats', () => {
 		const {scene, errors} = parseScene(
 			[
 				'props:',
-				'  film: {at: 0, video: {autoplay: false, controls: true}}',
+				'  film: {at: 0, video: {url: https://a.test/f.mp4, autoplay: false, controls: true}}',
 				'beats:',
 				'  - box: ""',
 				'  - film: {video: {play: true}}',
@@ -25,23 +25,52 @@ describe('video across beats', () => {
 		const states = runBeats(applyScene(emptyStage(), scene), scene.beats);
 
 		expect(states.map(state => state.entities.film.video)).toEqual([
-			{autoplay: false, controls: true},
-			{autoplay: false, controls: true},
-			{autoplay: false, controls: true, play: true},
+			{autoplay: false, controls: true, url: 'https://a.test/f.mp4'},
+			{autoplay: false, controls: true, url: 'https://a.test/f.mp4'},
+			{
+				autoplay: false,
+				controls: true,
+				play: true,
+				url: 'https://a.test/f.mp4'
+			},
 			undefined
 		]);
 	});
 
 	it('warns on an unknown key and a non-boolean, keeps the rest', () => {
 		const {scene, errors} = parseScene(
-			'props:\n  film: {video: {play: true, volume: 3, loop: maybe}}\n'
+			'props:\n  film: {video: {url: https://a.test/f.mp4, play: true, volume: 3, loop: maybe}}\n'
 		);
 
 		expect(errors.map(e => e.code).sort()).toEqual([
 			'bad-value',
 			'unknown-key'
 		]);
-		expect(scene.entities.film?.video).toEqual({play: true});
+		expect(scene.entities.film?.video).toEqual({
+			play: true,
+			url: 'https://a.test/f.mp4'
+		});
+	});
+
+	it('refuses an address that is not http(s)', () => {
+		const {scene, errors} = parseScene(
+			'props:\n  film: {video: {url: film.mp4}}\n'
+		);
+
+		expect(errors[0]).toMatchObject({code: 'bad-value', severity: 'error'});
+		expect(scene.entities.film?.video).toBeUndefined();
+	});
+
+	it('warns when no url is written anywhere, but not under from:', () => {
+		const text = 'props:\n  film: {video: {play: true}}\n';
+
+		expect(parseScene(text).errors).toMatchObject([{severity: 'warning'}]);
+		expect(parseScene(`from: Before\n${text}`).errors).toEqual([]);
+		expect(
+			parseScene(
+				`${text}beats:\n  - film: {video: {url: https://a.test/f.mp4}}\n`
+			).errors
+		).toEqual([]);
 	});
 });
 

@@ -572,7 +572,12 @@ describe('half-typed and malformed input', () => {
 			flip: true,
 			grade: {warmth: 30, brightness: -15},
 			emit: {rate: 80, color: '#ff8800', sprite: 'p-star'},
-			video: {play: true, controls: false, muted: true},
+			video: {
+				url: 'https://youtu.be/dQw4w9WgXcQ?t=5&a=b,c#d',
+				play: true,
+				controls: false,
+				muted: true
+			},
 			pose: 'idle',
 			poseLoop: 'once',
 			highlight: 'gold',

@@ -28,6 +28,8 @@ Modified arrows (ctrl/alt/cmd) untouched — browser history. Typing in an input
   reader has the wheel.
 - **Back into beats re-hides the link list** (`holdLinkListAgain`). Choices are a spoiler
   again.
+- **Linked video player does not keep the keys.** Click inside an iframe → focus comes back
+  after 300 ms, arrows still work.
 - **Held links are not reachable.** `[data-pending]` filtered out of link collection.
 - **Selection is DOM focus.** No highlight state. Agrees with Tab, works for screen
   readers, survives re-render.
