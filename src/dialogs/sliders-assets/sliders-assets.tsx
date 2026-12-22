@@ -14,7 +14,9 @@ import {
 	slugify,
 	uniqueName
 } from '@sliders/asset-store';
-import {AssetKind, Character} from '@sliders/scene-types';
+import {AssetKind, Character, poseAssets} from '@sliders/scene-types';
+import {bytesLabel, oversizedAsset} from '@sliders/story-map';
+import type {SizedAsset} from '@sliders/story-map';
 import {
 	IconAlertTriangle,
 	IconArrowLeft,
@@ -152,6 +154,17 @@ interface DupeAsk {
 }
 
 export type SlidersAssetsDialogProps = DialogComponentProps;
+
+/** A library record as the size check reads it. */
+function sizedRecord(record: AssetRecord): SizedAsset & {name: string} {
+	return {
+		animated: record.animated,
+		bytes: record.bytes ?? 0,
+		kind: record.kind ?? '',
+		mime: record.mime ?? '',
+		name: record.name
+	};
+}
 
 /**
  * The Library (asset-library-1-architecture.md, "Library UI"): collections rail on the
@@ -449,6 +462,42 @@ export const SlidersAssetsDialog: React.FC<SlidersAssetsDialogProps> = props => 
 			: store.ownCollection();
 	}
 
+	/** Says at once which of the files just added are too large. They were added anyway. */
+	function warnLarge(added: ReturnType<typeof sizedRecord>[]) {
+		const large = added.filter(oversizedAsset);
+
+		if (large.length > 0) {
+			setNotice(
+				t('dialogs.slidersAssets.tooLarge.uploaded', {
+					names: large
+						.map(asset => `${asset.name} (${bytesLabel(asset.bytes)})`)
+						.join(', ')
+				})
+			);
+		}
+	}
+
+	/** The metas behind a character's poses, or behind just the ones not in `except`. */
+	function poseImagesOf(
+		poses: Character['poses'],
+		except: Character['poses'] = {}
+	) {
+		return Object.entries(poses)
+			.filter(([name]) => !except[name])
+			.flatMap(([, pose]) => poseAssets(pose))
+			.flatMap(id => {
+				const record = engine?.get(id, 'asset');
+
+				return record ? [sizedRecord(record)] : [];
+			});
+	}
+
+	async function warnLargeCharacters(ids: string[]) {
+		const cast = await Promise.all(ids.map(id => library.store.character(id)));
+
+		warnLarge(cast.flatMap(one => (one ? poseImagesOf(one.poses) : [])));
+	}
+
 	function askDupe(request: Omit<DupeAsk, 'resolve'>) {
 		return new Promise<DupeChoice | undefined>(resolve =>
 			setDupeAsk({...request, resolve})
@@ -472,6 +521,7 @@ export const SlidersAssetsDialog: React.FC<SlidersAssetsDialogProps> = props => 
 
 		const failed: string[] = [];
 		const added: string[] = [];
+		const records: ReturnType<typeof sizedRecord>[] = [];
 		const collection = await uploadTarget();
 		const own = collection === snapshot.own?.id || !snapshot.own;
 
@@ -537,6 +587,7 @@ export const SlidersAssetsDialog: React.FC<SlidersAssetsDialogProps> = props => 
 
 				if (result.asset) {
 					added.push(result.asset.name);
+					records.push(sizedRecord(result.asset));
 				}
 			} catch (uploadError) {
 				console.error(`Could not upload ${file.name}`, uploadError);
@@ -550,6 +601,7 @@ export const SlidersAssetsDialog: React.FC<SlidersAssetsDialogProps> = props => 
 			);
 		}
 
+		warnLarge(records);
 		return added;
 	}
 
@@ -560,14 +612,17 @@ export const SlidersAssetsDialog: React.FC<SlidersAssetsDialogProps> = props => 
 	async function handleCharacterDrop(files: File[]) {
 		// One free id minted per file without asking the store again.
 		const takenIds = await library.store.takenNames();
+		const created: string[] = [];
 
 		for (const file of files) {
 			try {
-				await characterFromFile(library.store, file, takenIds);
+				created.push(await characterFromFile(library.store, file, takenIds));
 			} catch (dropError) {
 				console.error(`Could not add ${file.name} as a character`, dropError);
 			}
 		}
+
+		await warnLargeCharacters(created);
 	}
 
 	/**
@@ -584,17 +639,20 @@ export const SlidersAssetsDialog: React.FC<SlidersAssetsDialogProps> = props => 
 
 		if (choice === 'character') {
 			const takenIds = await library.store.takenNames();
-			let id: string | undefined;
+			const created: string[] = [];
 
 			for (const file of files) {
 				try {
-					id = await characterFromFile(library.store, file, takenIds);
+					created.push(await characterFromFile(library.store, file, takenIds));
 				} catch (pasteError) {
 					console.error(`Could not add ${file.name} as a character`, pasteError);
 				}
 			}
 
+			const id = created[created.length - 1];
+
 			if (id) {
+				await warnLargeCharacters(created);
 				// A character's only name is its id, renamed in the character editor's
 				// title bar.
 				requestAssetFocus(id);
@@ -614,6 +672,8 @@ export const SlidersAssetsDialog: React.FC<SlidersAssetsDialogProps> = props => 
 
 	async function handleDropOnCharacter(character: Character, files: File[]) {
 		const poses = await posesFromFiles(library.store, character, files);
+
+		warnLarge(poseImagesOf(poses, character.poses));
 
 		await withShared(scope =>
 			library.store
@@ -1177,6 +1237,7 @@ export const SlidersAssetsDialog: React.FC<SlidersAssetsDialogProps> = props => 
 							storyId,
 							inView ? usage.get(character.id) : undefined
 						)}
+						poseImages={poseImagesOf(character.poses)}
 						unreferenced={
 							inView && synced.ready
 								? !synced.characterIds.has(character.id)

@@ -1,5 +1,6 @@
 import {characterFragment} from '@sliders/asset-store';
 import {Character, poseCover} from '@sliders/scene-types';
+import type {SizedAsset} from '@sliders/story-map';
 import {IconEdit, IconTrash} from '@tabler/icons';
 import * as React from 'react';
 import {useTranslation} from 'react-i18next';
@@ -10,6 +11,7 @@ import {IconButton} from '../../components/control/icon-button';
 import {TagCardButton} from '../../components/tag/tag-card-button';
 import {setAssetDragData} from '../passage-edit/scene-preview/asset-drag';
 import {AssetPreview} from './asset-preview';
+import {AssetSizeChip} from './asset-size-chip';
 import {TileUses} from './tile-uses';
 
 export interface CharacterTileProps {
@@ -29,6 +31,8 @@ export interface CharacterTileProps {
 	 * open passage editor -- see `open-using-passage`.
 	 */
 	onModClick?: (event: React.MouseEvent) => void;
+	/** Its pose images' metas, for the size warning. */
+	poseImages?: SizedAsset[];
 	/** Passage names whose scenes cast this character. */
 	usedIn?: string[];
 	/**
@@ -53,6 +57,7 @@ export const CharacterTile: React.FC<CharacterTileProps> = props => {
 		onDropFiles,
 		onEdit,
 		onModClick,
+		poseImages,
 		unreferenced,
 		usedIn
 	} = props;
@@ -172,6 +177,7 @@ export const CharacterTile: React.FC<CharacterTileProps> = props => {
 				</span>
 				<span className="sliders-tile-name">{character.name}</span>
 			</button>
+			<AssetSizeChip assets={poseImages ?? []} />
 			<TileUses passages={usedIn ?? []} />
 			<div className="sliders-tile-badges">
 				{character.tags.map(tag => (

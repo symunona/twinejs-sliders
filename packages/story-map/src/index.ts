@@ -23,6 +23,19 @@ export type {
 	SceneLookup
 } from './assets';
 export {
+	ASSET_SIZE_LIMITS,
+	oversizedAsset,
+	SCENE_SIZE_LIMIT,
+	sceneWeight,
+	weighAssets
+} from './asset-size';
+export type {
+	OversizedAsset,
+	SceneWeight,
+	SizeClass,
+	SizedAsset
+} from './asset-size';
+export {
 	buildLinkGraph,
 	formatFinding,
 	hasErrors,

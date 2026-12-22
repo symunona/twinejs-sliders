@@ -1,0 +1,45 @@
+/* Bottom-left of the stage, over the viewport, across from the error badge. */
+.scene-weight-warning {
+	background: var(--faint-yellow);
+	border-radius: var(--corner-round);
+	bottom: 6px;
+	box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+	color: var(--black);
+	font-size: 12px;
+	left: 6px;
+	max-height: 50%;
+	/* Clear of the sidebar and the error badge beside it. */
+	max-width: calc(100% - var(--layers-panel-width) - 54px);
+	overflow: auto;
+	padding: 4px 8px;
+	position: absolute;
+	/* Over the selection row (4), like the error badge. */
+	z-index: 5;
+}
+
+.scene-weight-warning summary {
+	cursor: pointer;
+	font-weight: bold;
+}
+
+.scene-weight-warning summary svg {
+	height: 14px;
+	margin-right: 4px;
+	vertical-align: -2px;
+	width: 14px;
+}
+
+.scene-weight-warning ul {
+	list-style: none;
+	margin: 4px 0 0;
+	padding: 0;
+}
+
+.scene-weight-warning li {
+	padding: 2px 0;
+}
+
+.scene-weight-warning li strong {
+	display: block;
+	overflow-wrap: anywhere;
+}

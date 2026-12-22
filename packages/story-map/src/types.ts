@@ -42,6 +42,8 @@ export interface AssetMetaRow {
 	bytes: number;
 	hash: string;
 	mime: string;
+	/** Absent in old manifests. Only the size check reads it. */
+	animated?: boolean;
 	ownerCharacter?: string;
 	/** Present on a particle emitter. Only `sprite` is read here: art by name. */
 	particles?: {sprite?: string};
