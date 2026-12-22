@@ -13,7 +13,7 @@
  * ```
  */
 
-export {DomRenderer, ENTER_RISE, isVideoAsset} from './dom-renderer';
+export {DomRenderer, ENTER_RISE} from './dom-renderer';
 export type {DomRendererOptions} from './dom-renderer';
 
 export {

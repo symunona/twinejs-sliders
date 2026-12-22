@@ -245,6 +245,17 @@ describe('collectAssetRefs', () => {
 		});
 	});
 
+	it('takes no ref from a linked video, nor from a scene that inherits one', () => {
+		const refs = collectAssetRefs(
+			storyOf([
+				'[scene]\nprops:\n  film: {video: {url: https://a.test/f.mp4}}\n  lamp: {at: 0}\n',
+				'[scene]\nfrom: Passage 0@end\nprops:\n  film: {at: 0.5}\n'
+			])
+		);
+
+		expect(refs.assetRefs).toEqual(['lamp']);
+	});
+
 	it('files an entities: ref under autoRefs, not under one of the two guesses', () => {
 		// The parser has no library, so it cannot say whether `mira` is a character or an
 		// asset name. Filing it as either would report the other as missing.

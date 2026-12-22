@@ -29,6 +29,18 @@ const mira: Character = {
 	tags: []
 };
 
+it('a linked video is no asset, inherited or not', async () => {
+	const catalog = await catalogFromManifest(manifest());
+	const parent = parseScene(
+		'props:\n  film: {video: {url: https://a.test/f.mp4}}\n'
+	).scene;
+	const child = parseScene('from: Before\nprops:\n  film: {at: 0.5}\n').scene;
+	const scenes = (name: string) => (name === 'Before' ? parent : undefined);
+
+	expect(resolveSceneAssets(parent, catalog)).toEqual([]);
+	expect(resolveSceneAssets(child, catalog, {scenes})).toEqual([]);
+});
+
 function manifest(): Manifest {
 	return {
 		// The view: first-wins names only (tavern-set's `night` wins).

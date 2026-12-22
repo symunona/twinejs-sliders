@@ -27,7 +27,8 @@ import {
 	beatParts,
 	poseAssets,
 	splitPoseImage,
-	upgradeCharacter
+	upgradeCharacter,
+	videoEntityIds
 } from '@sliders/scene-types';
 import type {AssetMetaRow, Manifest} from './types';
 
@@ -312,6 +313,9 @@ export function resolveSceneAssets(
 		}
 	}
 
+	// Linked videos have a url instead of an asset: nothing to resolve, nothing to miss.
+	const videos = videoEntityIds(scene, options.scenes);
+
 	function walk(current: Scene, inherited: boolean): void {
 		// 1 — bg. `null` is a patch clearing an inherited backdrop, not a reference.
 		const bg = current.bg;
@@ -358,7 +362,7 @@ export function resolveSceneAssets(
 		pushMusic(current.music, '', inherited);
 
 		for (const [id, patch] of Object.entries(current.entities ?? {})) {
-			if (patch === null) {
+			if (patch === null || videos.has(id)) {
 				continue;
 			}
 

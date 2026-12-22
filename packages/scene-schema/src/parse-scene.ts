@@ -30,7 +30,10 @@ import {
 	EMIT_BLENDS,
 	EMIT_KEYS,
 	EMIT_RANGES,
+	VIDEO_FLAGS,
 	VIDEO_KEYS,
+	videoEntityIds,
+	videoSource,
 	type EntityVideo,
 	clampEmitValue,
 	normalizeHex,
@@ -345,6 +348,8 @@ interface Ctx {
 	fitIds: Set<string>;
 	/** `at`/`of`/`scale`/`rot` keys, warned about only if their entity turns out to be a plane. */
 	fitIgnored: {id: string; key: string; node: unknown}[];
+	/** Every `video:` map, to warn about one that never gets a url. */
+	videoNodes: {id: string; node: unknown}[];
 	/** Every say beat, by speaker — a plane has no sprite for a bubble to hang off. */
 	sayBeats: {id: string; node: unknown}[];
 }
@@ -2092,6 +2097,10 @@ function parseEntityBody(
 
 				if (video) {
 					body.patch.video = video;
+
+					if (selfId !== undefined) {
+						ctx.videoNodes.push({id: selfId, node: pair.key});
+					}
 				}
 
 				break;
@@ -2407,17 +2416,18 @@ function parseGrade(ctx: Ctx, node: unknown): EntityGrade | undefined {
 }
 
 /**
- * `video: {play: true, controls: false, muted: false, loop: false, autoplay: true}` — how a
- * video entity plays. Booleans only. Unknown keys warn and drop, empty warns.
+ * `video: {url: https://…, play: true, controls: false, muted: false, loop: false}` — a
+ * linked video and how it plays. `url` is http(s), the rest booleans. Unknown keys warn and
+ * drop, empty warns.
  */
 function parseVideo(ctx: Ctx, node: unknown): EntityVideo | undefined {
 	if (!isMap(node)) {
 		addError(
 			ctx,
 			'bad-value',
-			'video: must be a map, e.g. `video: {play: true, controls: false}`.',
+			'video: must be a map, e.g. `video: {url: https://…, controls: true}`.',
 			node,
-			{hint: `Keys: ${VIDEO_KEYS.join(', ')}. All true/false. video: ~ resets.`}
+			{hint: `Keys: ${VIDEO_KEYS.join(', ')}. All but url are true/false. video: ~ resets.`}
 		);
 		return undefined;
 	}
@@ -2442,10 +2452,30 @@ function parseVideo(ctx: Ctx, node: unknown): EntityVideo | undefined {
 			continue;
 		}
 
+		if (key === 'url') {
+			const url = asSourceString(ctx, pair.value, 'video url')?.trim();
+
+			if (url !== undefined && !videoSource(url)) {
+				addError(
+					ctx,
+					'bad-value',
+					`'${url}' is not a video address.`,
+					pair.value,
+					{
+						hint: 'A full link starting with https:// — YouTube, a Google Drive file, or a direct .mp4/.webm. Videos are linked, not uploaded.'
+					}
+				);
+			} else if (url !== undefined) {
+				video.url = url;
+			}
+
+			continue;
+		}
+
 		const value = asBoolean(ctx, pair.value, `video ${key}`);
 
 		if (value !== undefined) {
-			video[key as (typeof VIDEO_KEYS)[number]] = value;
+			video[key as (typeof VIDEO_FLAGS)[number]] = value;
 		}
 	}
 
@@ -4530,7 +4560,8 @@ function parseSceneDoc(text: string): ParseResult {
 		ofEdges: [],
 		pendingLinks: [],
 		pendingRemovals: [],
-		sayBeats: []
+		sayBeats: [],
+		videoNodes: []
 	};
 
 	let doc;
@@ -4860,6 +4891,26 @@ function parseSceneDoc(text: string): ParseResult {
 
 	checkOfEdges(ctx, scene);
 	checkFitPlanes(ctx);
+
+	// Under `from:` the url may be the parent's, which this block cannot see.
+	if (scene.from === undefined && ctx.videoNodes.length > 0) {
+		const linked = videoEntityIds(scene);
+
+		for (const {id, node} of ctx.videoNodes) {
+			if (!linked.has(id)) {
+				addError(
+					ctx,
+					'bad-value',
+					`'${id}' has video: but no url, so there is no video to play.`,
+					node,
+					{
+						hint: `Add the link on the entity: ${id}: {video: {url: https://…}}.`,
+						severity: 'warning'
+					}
+				);
+			}
+		}
+	}
 
 	if (scene.from === undefined) {
 		for (const removal of ctx.pendingRemovals) {

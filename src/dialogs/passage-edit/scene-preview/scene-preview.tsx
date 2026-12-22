@@ -72,6 +72,7 @@ import {BeatPanel} from './beat-panel';
 import {applySceneFix} from '../scene-errors/apply-scene-fix';
 import {SceneErrorBadge, SceneErrorPanel} from './scene-error-badge';
 import {ArtLoadingBar} from './art-loading-bar';
+import {VideoLinkBanner, VideoLinkForm, videoWrite} from './video-link';
 import {effectiveLocks, lockReason} from './scene-lock';
 import {useStageViewZoom} from './use-stage-view-zoom';
 import {BeatTimeline} from './beat-timeline';
@@ -1071,6 +1072,8 @@ export const ScenePreview: React.FC<ScenePreviewProps> = ({
 	 * entries: with `from:`, an inherited character is on screen without a local entry, and
 	 * a dropped prop that reused its id would silently rewrite it.
 	 */
+	const [addingVideo, setAddingVideo] = React.useState(false);
+
 	const handleDropAsset = React.useCallback(
 		(payload: AssetDragPayload, at: Vec2) => {
 			const taken = Array.from(
@@ -2599,7 +2602,12 @@ export const ScenePreview: React.FC<ScenePreviewProps> = ({
 		...(characterItems.length > 0
 			? [{separator: true as const}, ...characterItems]
 			: []),
-		...(assetItems.length > 0 ? [{separator: true as const}, ...assetItems] : [])
+		...(assetItems.length > 0 ? [{separator: true as const}, ...assetItems] : []),
+		{separator: true as const},
+		{
+			label: t('dialogs.passageEdit.scenePreview.video.add'),
+			onClick: () => setAddingVideo(true)
+		}
 	];
 
 	const bar = (
@@ -3312,6 +3320,24 @@ export const ScenePreview: React.FC<ScenePreviewProps> = ({
 			tabIndex={-1}
 		>
 			{bar}
+			{editable && addingVideo && (
+				<VideoLinkForm
+					onAdd={url => {
+						setAddingVideo(false);
+						commit(
+							[
+								videoWrite(url, [
+									...Object.keys(parse.result?.scene.entities ?? {}),
+									...Object.keys(stage.entities ?? {})
+								])
+							],
+							EDIT_ORIGIN
+						);
+					}}
+					onCancel={() => setAddingVideo(false)}
+				/>
+			)}
+			<VideoLinkBanner scene={parse.result?.scene} stage={stage} />
 			{stageBody}
 			{pasted && (
 				<PasteImageModal

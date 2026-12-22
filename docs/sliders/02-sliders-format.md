@@ -328,39 +328,48 @@ beats:
 | `z` | numeric escape hatch within a layer |
 | `grade` | live colour grade on the art, bytes untouched. Map, merges per key on a beat. See Colour grade. |
 | `emit` | particle emitter overrides, on an emitter asset only. Map, merges per key on a beat, `emit: ~` clears. See [19](19-particles.md). |
-| `video` | how a VIDEO asset plays. Map of booleans `play` `autoplay` `controls` `muted` `loop`, merges per key on a beat, `video: ~` resets. See Video, below. |
+| `video` | a linked video: `url` + booleans `play` `autoplay` `controls` `muted` `loop`. Merges per key on a beat, `video: ~` resets. See Video, below. |
 | `if` | on stage only when the condition holds. Its beats go with it. See Conditions. |
 
 ### Video — `video:`
 
-A video is an asset like a picture (`kind: video`, `video/mp4` · `video/webm`). Drawn as
-`<video>` in the sprite box, `object-fit: contain`. Any entity whose asset is a video;
-`fit: cover` makes it a full-stage plane.
+A video is a LINK, never an asset. `video: {url}` on an entity = that entity is the video.
+Not uploaded, not in the library, not preloaded, not exported.
 
 ```yaml
 props:
-  intro: {ref: intro-film, fit: cover, video: {autoplay: false}}
+  film: {at: [0, 0], scale: 0.5, video: {url: "https://youtu.be/…", autoplay: false}}
 beats:
-  - box: ""                        # wait for a click
-  - intro: {video: {play: true}}   # plays from this click
+  - box: ""                       # wait for a click
+  - film: {video: {play: true}}   # plays from this click
 ```
+
+- No `ref`. Size = 1920×1080 at `scale: 1` (whole stage), origin = CENTRE. `fit: cover` = plane.
+- Other aspect → letterboxed in the box.
 
 | Key | Default | Means |
 |---|---|---|
+| `url` | — | http(s). Else error. `video:` with no url anywhere = warning (not under `from:`). |
 | `play` | = `autoplay` | `true` plays, `false` pauses. State: later beats inherit it. |
 | `autoplay` | `true` | plays as soon as drawn |
-| `controls` | `false` | browser's own bar. On = the video takes the pointer (a click there never advances). |
+| `controls` | `false` | player's own bar. On = the video takes the pointer (a click there never advances). |
 | `muted` | `false` | Browser refuses sound before a gesture → plays muted (`data-video-muted="policy"`). |
-| `loop` | `false` | off = holds the last frame |
+| `loop` | `false` | off = file holds the last frame, YouTube shows its end screen |
+
+| Source | Drawn as | Notes |
+|---|---|---|
+| YouTube (`watch` `youtu.be` `embed` `shorts` `live`, `t=`/`start=`) | `youtube-nocookie.com` iframe, driven by postMessage | all keys work. Changing `controls`/`loop` reloads it. Not from a `file://` page. |
+| Drive (`/file/d/ID/…`, `?id=`) | Drive's `/preview` iframe | NO control API. Loaded once `play` is true, then the reader presses ITS play button. `controls` `muted` `loop` ignored. Always takes the pointer; strip along the bottom lets a click through to the stage. Viewer needs access to the file. |
+| anything else | `<video src>` | dead link → label with the address |
 
 | Rule | |
 |---|---|
-| Editor | holds the first frame, never plays (`setVideoPlayback(false)`). Test play plays. |
-| Leaving | exit / passage change pauses + unloads it. A detached `<video>` would play on. |
-| Story mute | `sliders.mute` mutes videos too. |
-| Size | store blob cap is 64 MB (`MAX_ASSET_BYTES`). Transcode first. |
-| Gap | editor upload + library tile do not know videos yet (upload sniffs image/audio only). In via `lib-import-legacy` / exporter. |
-| Code | `dom-renderer.ts` `makeVideo` / `syncVideo`, `isVideoAsset`. |
+| Editor | never plays (`setVideoPlayback(false)`): first frame / YouTube thumbnail / Drive label. Test play plays. |
+| Editor banner | scene has a linked video → needs internet, dies with the source. Drive: access. File > 50 MB: size (when the server allows `HEAD`). |
+| Add one | beat bar `+` → Video link… |
+| Leaving | exit / passage change unloads it. |
+| Story mute | `sliders.mute` mutes file + YouTube. Drive: no. |
+| Code | `video-source.ts` (url → source), `video-host.ts` (player), `videoEntityIds` (skipped by asset collectors) |
 
 ### Poses — `pose:`
 
