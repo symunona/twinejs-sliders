@@ -1,5 +1,6 @@
+import {parseScene} from '@sliders/scene-schema';
 import {emptyStage, type Stage, type StageEntity} from '@sliders/scene-types';
-import {soleWayOut} from '../sole-way-out';
+import {soleWayOut, undrawnLinks} from '../sole-way-out';
 
 function stageWith(links: Record<string, StageEntity['link']>): Stage {
 	const stage = emptyStage();
@@ -61,5 +62,45 @@ describe('soleWayOut', () => {
 		expect(
 			soleWayOut({next: 'A'}, stageWith({door: {to: 'B'}}))
 		).toBeUndefined();
+	});
+
+	it('a way on that is drawn nowhere wins over a door', () => {
+		expect(
+			soleWayOut({next: 'A'}, stageWith({help: {to: 'B'}}), undefined, ['next'])
+		).toEqual({name: 'next'});
+	});
+
+	it('two undrawn targets are still a choice', () => {
+		expect(
+			soleWayOut({a: 'A', b: 'B'}, emptyStage(), undefined, ['a', 'b'])
+		).toBeUndefined();
+	});
+});
+
+describe('undrawnLinks', () => {
+	const never = {beats: [], linkList: {show: 'never' as const}};
+
+	it('only under `show: never`', () => {
+		expect(undrawnLinks({next: 'A'}, {beats: []}, [emptyStage()])).toEqual([]);
+		expect(undrawnLinks({next: 'A'}, never, [emptyStage()])).toEqual(['next']);
+	});
+
+	it('not an entry an entity uses, in any state', () => {
+		expect(
+			undrawnLinks({next: 'A', help: 'B'}, never, [
+				stageWith({door: {name: 'help', to: 'B'}}),
+				emptyStage()
+			])
+		).toEqual(['next']);
+	});
+
+	it('not an entry a bubble uses', () => {
+		expect(
+			undrawnLinks(
+				{next: 'A', help: 'B'},
+				{...never, beats: parseScene('beats:\n  - box: "Take [[help]]"').scene.beats},
+				[emptyStage()]
+			)
+		).toEqual(['next']);
 	});
 });

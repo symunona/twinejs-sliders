@@ -95,7 +95,10 @@ timing does not apply.
 
 **Beats done + exactly ONE way out → a click anywhere on the stage follows it.** Like a
 slide deck. Ways out = `links:` entries (after `if:`) + entity `link:`s on the final stage,
-counted by target passage. Two or more = a choice, the stage does nothing.
+counted by target passage. Two or more = a choice, the stage does nothing — unless
+`linkList: {show: never}` leaves one `links:` entry that no entity and no bubble uses: it is
+drawn nowhere, so it is the way ON, and the click takes it. `links: {next: Slide 09}` +
+`help: {link: Slide 13}` = a slide with a HELP button that still turns on a click.
 Not while the last beat still moves (that click snaps it first). Not on a link, a bubble
 `<a>` or a video with `controls`. Rule: `sole-way-out.ts`.
 

@@ -5,9 +5,14 @@
  * failed is not one) plus every entity `link:` on the scene's FINAL stage. Counted by
  * target passage: a door and a list entry that both go to `Street` are one way out.
  * Two or more = a choice, and the stage cannot guess which: `undefined`.
+ *
+ * Except the way ON: with `linkList: {show: never}`, a `links:` entry that no entity and no
+ * bubble uses is drawn nowhere, so the stage click is the only thing that can follow it.
+ * Exactly one such target wins over the doors: a slide with a HELP button still turns.
  */
 
-import type {Stage} from '@sliders/scene-types';
+import {scanWikiLinks} from '@sliders/scene-schema';
+import {beatLines, type Scene, type Stage} from '@sliders/scene-types';
 
 export interface WayOut {
 	/** What `followLink` takes: a `links:` entry name, or the passage itself. */
@@ -16,10 +21,42 @@ export interface WayOut {
 	to?: string;
 }
 
+/** Live `links:` entries the reader can see nowhere. Empty unless `show: never`. */
+export function undrawnLinks(
+	links: Record<string, string>,
+	scene: Pick<Scene, 'beats' | 'linkList'> | undefined,
+	states: Stage[]
+): string[] {
+	if (scene?.linkList?.show !== 'never') {
+		return [];
+	}
+
+	const used = new Set<string>();
+
+	for (const stage of states) {
+		for (const entity of Object.values(stage.entities)) {
+			if (entity.link?.name !== undefined) {
+				used.add(entity.link.name);
+			}
+		}
+	}
+
+	for (const beat of scene.beats ?? []) {
+		for (const line of beatLines(beat)) {
+			for (const wiki of scanWikiLinks(line.text)) {
+				used.add(wiki.name);
+			}
+		}
+	}
+
+	return Object.keys(links).filter(name => !used.has(name));
+}
+
 export function soleWayOut(
 	links: Record<string, string>,
 	final: Stage | undefined,
-	canonical: (passage: string) => string = name => name
+	canonical: (passage: string) => string = name => name,
+	undrawn: string[] = []
 ): WayOut | undefined {
 	const ways = new Map<string, WayOut>();
 	const add = (to: string, way: WayOut) => {
@@ -52,5 +89,11 @@ export function soleWayOut(
 		}
 	}
 
-	return ways.size === 1 ? [...ways.values()][0] : undefined;
+	if (ways.size === 1) {
+		return [...ways.values()][0];
+	}
+
+	const on = new Set(undrawn.map(name => canonical(links[name]).toLowerCase()));
+
+	return on.size === 1 ? {name: undrawn[0]} : undefined;
 }

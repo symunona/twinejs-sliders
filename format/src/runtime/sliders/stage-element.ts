@@ -59,7 +59,7 @@ import {autoplayAllowed, navigateWhenReady, whenRevealed} from './preload';
 import {stageFrom} from './scene-graph';
 import {takeStartBeat} from './start-beat';
 import {setLinkTransition} from './transitions';
-import {soleWayOut, type WayOut} from './sole-way-out';
+import {soleWayOut, undrawnLinks, type WayOut} from './sole-way-out';
 
 const {warn} = createLoggers('scene');
 
@@ -231,7 +231,8 @@ export class SlidersStage extends CustomElement {
 		return soleWayOut(
 			this.links,
 			this.states[this.states.length - 1],
-			to => passageNamed(to)?.name ?? to
+			to => passageNamed(to)?.name ?? to,
+			undrawnLinks(this.links, this.scene, this.states)
 		);
 	}
 
