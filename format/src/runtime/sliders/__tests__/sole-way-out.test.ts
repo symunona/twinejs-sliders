@@ -77,6 +77,21 @@ describe('soleWayOut', () => {
 	});
 });
 
+describe('a web page is no way out', () => {
+	const url = 'https://example.com/quiz';
+
+	it('beside the way on, the click still turns the page', () => {
+		expect(
+			soleWayOut({next: 'Slide 02'}, stageWith({quiz: {to: url}}))
+		).toEqual({name: 'next'});
+	});
+
+	it('alone, a click elsewhere goes nowhere', () => {
+		expect(soleWayOut({}, stageWith({quiz: {to: url}}))).toBeUndefined();
+		expect(soleWayOut({quiz: url}, emptyStage(), x => x, ['quiz'])).toBeUndefined();
+	});
+});
+
 describe('undrawnLinks', () => {
 	const never = {beats: [], linkList: {show: 'never' as const}};
 

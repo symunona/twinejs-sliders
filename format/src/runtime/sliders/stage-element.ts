@@ -53,6 +53,7 @@ import {
 } from './config';
 import {GRID_EVENT, gridOn} from './grid';
 import {currentPassage, resumeAtEnd} from './history';
+import {openExternal} from './external-link';
 import {holdLinkList, holdLinkListAgain, releaseLinkList} from './link-list';
 import {claimDeck, releaseDeck} from './player-deck';
 import {autoplayAllowed, navigateWhenReady, whenRevealed} from './preload';
@@ -261,6 +262,10 @@ export class SlidersStage extends CustomElement {
 
 		if (!to) {
 			warn(`The link "${name}" has no \`to:\` in this scene's links.`);
+			return;
+		}
+
+		if (openExternal(to)) {
 			return;
 		}
 

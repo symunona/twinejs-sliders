@@ -17,6 +17,14 @@
  * would start guessing which room they meant.
  */
 
+/**
+ * A link target that is a web page, not a passage: `link: https://…`. http and https only,
+ * so a story can never carry a `javascript:` link.
+ */
+export function isExternalUrl(target: string): boolean {
+	return /^https?:\/\//i.test(target);
+}
+
 /** The form two passage names are compared in: trimmed, case-folded. */
 export function foldPassageName(name: string): string {
 	return name.trim().toLowerCase();

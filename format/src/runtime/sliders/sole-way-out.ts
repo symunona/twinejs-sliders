@@ -5,6 +5,7 @@
  * failed is not one) plus every entity `link:` on the scene's FINAL stage. Counted by
  * target passage: a door and a list entry that both go to `Street` are one way out.
  * Two or more = a choice, and the stage cannot guess which: `undefined`.
+ * A web page (`link: https://…`) opens beside the story and is never a way out.
  *
  * Except the way ON: with `linkList: {show: never}`, a `links:` entry that no entity and no
  * bubble uses is drawn nowhere, so the stage click is the only thing that can follow it.
@@ -12,7 +13,7 @@
  */
 
 import {scanWikiLinks} from '@sliders/scene-schema';
-import {beatLines, type Scene, type Stage} from '@sliders/scene-types';
+import {beatLines, isExternalUrl, type Scene, type Stage} from '@sliders/scene-types';
 
 export interface WayOut {
 	/** What `followLink` takes: a `links:` entry name, or the passage itself. */
@@ -60,6 +61,10 @@ export function soleWayOut(
 ): WayOut | undefined {
 	const ways = new Map<string, WayOut>();
 	const add = (to: string, way: WayOut) => {
+		if (isExternalUrl(to)) {
+			return;
+		}
+
 		const key = canonical(to).toLowerCase();
 
 		if (!ways.has(key)) {
@@ -93,7 +98,8 @@ export function soleWayOut(
 		return [...ways.values()][0];
 	}
 
-	const on = new Set(undrawn.map(name => canonical(links[name]).toLowerCase()));
+	const next = undrawn.filter(name => !isExternalUrl(links[name]));
+	const on = new Set(next.map(name => canonical(links[name]).toLowerCase()));
 
-	return on.size === 1 ? {name: undrawn[0]} : undefined;
+	return on.size === 1 ? {name: next[0]} : undefined;
 }

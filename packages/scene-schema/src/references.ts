@@ -16,6 +16,7 @@
  * entry.
  */
 
+import {isExternalUrl} from '@sliders/scene-types';
 import {scanWikiLinks} from './links';
 
 /** `links:` at any indent, capturing whatever follows on the same line. */
@@ -322,7 +323,8 @@ export function sceneEntityLinkSpans(text: string): SceneEntityLinkSpan[] {
  * The passages an entity `link:` points at, deduped.
  *
  * A value that names a `links:` entry is NOT returned: that entry's own target is already
- * in the other map, and returning both would draw the same arrow twice.
+ * in the other map, and returning both would draw the same arrow twice. Neither is a web
+ * page: it is no passage, so no arrow, no ghost card, nothing to create.
  */
 export function sceneEntityLinkTargets(text: string): string[] {
 	const named = sceneLinkTargets(text);
@@ -330,7 +332,12 @@ export function sceneEntityLinkTargets(text: string): string[] {
 	const out: string[] = [];
 
 	for (const {value} of sceneEntityLinkSpans(text)) {
-		if (named.has(value) || seen.has(value)) {
+		// A url with a `,` in it is cut there by the scanner and keeps its opening quote.
+		if (
+			named.has(value) ||
+			seen.has(value) ||
+			isExternalUrl(value.replace(/^["']/, ''))
+		) {
 			continue;
 		}
 

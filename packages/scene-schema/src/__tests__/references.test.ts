@@ -185,6 +185,14 @@ describe('parsePassageReferences', () => {
  * map draws no arrow for a clickable door and twine-cli calls its target unreachable.
  */
 describe('sceneEntityLinkTargets()', () => {
+	it('is silent about a web page, which is no passage', () => {
+		expect(
+			sceneEntityLinkTargets(
+				'props:\n  a: {link: "https://example.com/a,b?c#d"}\n  b: {link: {to: "http://example.com"}}\n  c: {link: Hall}'
+			)
+		).toEqual(['Hall']);
+	});
+
 	it('reads the flow form and the block form', () => {
 		const text = [
 			'props:',

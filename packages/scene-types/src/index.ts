@@ -410,7 +410,10 @@ export interface EntityLink {
 	 * not there.
 	 */
 	name?: string;
-	/** The passage to go to. Set for a direct passage name, and for a resolved named link. */
+	/**
+	 * The passage to go to, or a web page (`isExternalUrl`), opened in a new tab. Set for a
+	 * direct passage name, and for a resolved named link.
+	 */
 	to?: string;
 	/**
 	 * Copied from the named `links:` entry, for a host that wants to know why a link is

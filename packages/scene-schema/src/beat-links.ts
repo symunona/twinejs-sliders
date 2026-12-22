@@ -19,7 +19,7 @@
  * what a host with no story state to evaluate `if:` against can say.
  */
 
-import {beatLines, beatParts} from '@sliders/scene-types';
+import {beatLines, beatParts, isExternalUrl} from '@sliders/scene-types';
 import type {Beat, EntityLink, Scene} from '@sliders/scene-types';
 import {scanWikiLinks} from './links';
 
@@ -39,7 +39,8 @@ function followable(link: EntityLink, liveLinks: ReadonlySet<string>): boolean {
 		return liveLinks.has(link.name);
 	}
 
-	return typeof link.to === 'string' && link.to !== '';
+	// A web page opens beside the story: no way out.
+	return typeof link.to === 'string' && link.to !== '' && !isExternalUrl(link.to);
 }
 
 export function beatsOfferLinks(

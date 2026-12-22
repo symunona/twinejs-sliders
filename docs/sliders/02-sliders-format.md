@@ -1188,6 +1188,7 @@ beats:
 |---|---|
 | `link: Cellar` | go to the passage `Cellar` |
 | `link: escape` | that entry under `links:`, with its `if:` |
+| `link: "https://…"` | that web page, new tab, story stays put. http/https only. Not a way out: a click beside it still goes on |
 | `link: {to: Cellar, if: has_key}` | a condition of its own |
 | `link: ~` | stop being clickable |
 

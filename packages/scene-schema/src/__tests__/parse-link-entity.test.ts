@@ -172,3 +172,19 @@ cast:
 		);
 	});
 });
+
+describe('a web page', () => {
+	it('keeps the url exactly, on the entity and in a beat', () => {
+		const url = 'https://example.com/a,b/%7Bc%7D?x=1&y=: z#part';
+		const {errors, scene} = parseScene(`
+props:
+  quiz: {at: 0.3, link: "${url}"}
+beats:
+  - quiz: {opacity: 1, link: "${url}"}
+`);
+
+		expect(errors).toEqual([]);
+		expect(scene.entities.quiz?.link).toEqual({to: url});
+		expect(scene.beats[0]).toMatchObject({patch: {link: {to: url}}});
+	});
+});
