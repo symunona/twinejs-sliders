@@ -25,6 +25,7 @@ Visual-novel scene authoring for Twine. Two forks, one shared parser.
 | 17 | [keyboard.md](17-keyboard.md) | Reading with the arrow keys: beats, passage history, choosing between links. |
 | 18 | [player-loading.md](18-player-loading.md) | Art priority tree, boot screen for sound, click stop, preload debugger. |
 | 19 | [particles.md](19-particles.md) | Particle emitters: an `fx` asset, the Particles dialog, `emit:`, the pack. WebGL. |
+| 20 | [i18n.md](20-i18n.md) | Languages. Spec, `id:` + `lang` asset not built. Language = asset, lines by `id:`. Korean first. Deck text measured. |
 
 ## Open bugs
 
