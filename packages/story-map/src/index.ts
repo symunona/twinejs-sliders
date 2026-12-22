@@ -11,6 +11,7 @@
 export {
 	catalogFromManifest,
 	catalogRows,
+	coverRow,
 	referencedAssetIds,
 	resolveSceneAssets,
 	unusedAssets

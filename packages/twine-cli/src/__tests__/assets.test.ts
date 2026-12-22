@@ -288,6 +288,12 @@ describe('unusedAssets', () => {
 		expect(unused.map(row => row.id)).toEqual(['a_orphan', 'a_bed', 'a_slam']);
 		expect(unused[0]).toMatchObject({kind: 'object', name: 'moon'});
 	});
+
+	it('counts the cover as used', async () => {
+		const unused = unusedAssets([scene(TAVERN)], await catalog(), 'moon');
+
+		expect(unused.map(row => row.id)).toEqual(['a_bed', 'a_slam']);
+	});
 });
 
 describe('loadCatalog', () => {

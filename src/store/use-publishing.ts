@@ -15,6 +15,7 @@ import {storyWithId, useStoriesContext} from './stories';
 import {getAppInfo} from '../util/app-info';
 import {slidersAssetStore} from '../dialogs/sliders-assets/asset-store-context';
 import {SlidersUrlFlavor, withSlidersManifests} from '../util/sliders-manifest';
+import {insertCover, storyCoverUrl} from '../util/story-cover';
 
 export interface StoryPublishOptions extends PublishOptions {
 	/**
@@ -103,11 +104,17 @@ export function usePublishing(): UsePublishingProps {
 				// The Sliders manifests ride only on this path. The archive, the proofing
 				// format and Electron's save-on-change all publish elsewhere, and none of
 				// them should carry a copy of the story's art.
+				const store = slidersAssetStore(story.id);
+				const urls = publishOptions?.slidersUrls ?? 'data';
+				// A test opens on the passage under test, not on the front of the book.
+				const cover =
+					publishOptions?.startId || publishOptions?.formatOptions === 'debug'
+						? undefined
+						: await storyCoverUrl(story, store, urls);
+
 				return publishStoryWithFormat(
-					await withSlidersManifests(story, slidersAssetStore(story.id), {
-						urls: publishOptions?.slidersUrls ?? 'data'
-					}),
-					formatProperties.source,
+					await withSlidersManifests(story, store, {urls}),
+					insertCover(formatProperties.source, cover),
 					getAppInfo(),
 					publishOptions
 				);

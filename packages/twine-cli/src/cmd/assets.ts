@@ -15,7 +15,7 @@
 import {mkdirSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {extractSceneBlock} from '@sliders/scene-index';
-import {parseScene} from '@sliders/scene-schema';
+import {parseScene, storyCover} from '@sliders/scene-schema';
 import {matchPassageName} from '@sliders/scene-types';
 import type {Scene} from '@sliders/scene-types';
 import {catalogRows, loadCatalog, referencedAssetIds, resolveSceneAssets} from '../assets';
@@ -87,6 +87,10 @@ export async function run(ctx: Ctx, args: string[]): Promise<number> {
 	const storyId = story.id;
 	const catalog = await loadCatalog(ctx.source, storyId);
 
+	const cover = storyCover(
+		(body.passages ?? []).map(passage => ({text: passage.text ?? ''}))
+	);
+
 	// Every scene in the story, once — needed for the `from:` walk and for "unused".
 	const scenes = new Map<string, Scene>();
 	const all: Scene[] = [];
@@ -138,7 +142,7 @@ export async function run(ctx: Ctx, args: string[]): Promise<number> {
 	}
 
 	if (onlyUnused) {
-		const used = referencedAssetIds(all, catalog);
+		const used = referencedAssetIds(all, catalog, cover);
 
 		rows = rows.filter(row => row.id !== '' && !used.has(row.id));
 	}
@@ -146,7 +150,7 @@ export async function run(ctx: Ctx, args: string[]): Promise<number> {
 	// Only the listing can say "unused"; inside a scene every row is used by definition.
 	const unused =
 		sceneId === undefined && !onlyUnused
-			? referencedAssetIds(all, catalog)
+			? referencedAssetIds(all, catalog, cover)
 			: undefined;
 
 	if (fetch) {

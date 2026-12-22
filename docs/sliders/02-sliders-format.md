@@ -133,6 +133,7 @@ sliders.sceneOnly: false     # draw the text around the scene too
 sliders.fullScreen: false    # stage stays a 16:9 box inside the page
 sliders.showLinks: true      # always draw the list, clickable beats or not (still after the beats)
 sliders.showLinks: false     # never draw it
+sliders.cover: 'dock-night'  # picture shown while the player loads, see 18-player-loading.md
 ```
 
 A passage with no `[scene]` in it is untouched — still an ordinary Chapbook passage.

@@ -26,14 +26,16 @@ import {buildSceneIndex, extractSceneBlock, splitSceneRef} from '@sliders/scene-
 import type {SceneBlock} from '@sliders/scene-index';
 import {
 	parseScene,
+	passageCover,
 	scanLinkTargets,
 	scanWikiLinks,
 	sceneEntityLinkTargets,
+	storyCover,
 	varsValueErrors
 } from '@sliders/scene-schema';
 import {matchPassageName} from '@sliders/scene-types';
 import type {Scene, SceneError} from '@sliders/scene-types';
-import {resolveSceneAssets, unusedAssets} from './assets';
+import {coverRow, resolveSceneAssets, unusedAssets} from './assets';
 import type {AssetCatalog} from './assets';
 import {SCENE_SIZE_LIMIT, weighAssets} from './asset-size';
 import {bytesLabel} from './map';
@@ -583,6 +585,29 @@ export function lintStory(input: StoryLintInput): LintFinding[] {
 			}
 		}
 
+		for (const passage of passages) {
+			const cover = passageCover(passage.text ?? '');
+			const row = cover && coverRow(cover.name, catalog);
+
+			if (!row || row.present === 'present') {
+				continue;
+			}
+
+			if (row.present === 'missing-blob') {
+				seenMissing.add(row.id);
+			}
+
+			findings.push({
+				file: fileOf(passage),
+				level: 'error',
+				line: cover.line,
+				message:
+					row.present === 'unknown'
+						? `Unknown asset '${row.name}' (${row.via}) — not in the manifest.`
+						: `Asset ${row.id} '${row.name}' (${row.via}) has no blob in the store.`
+			});
+		}
+
 		for (const id of catalog.missing) {
 			if (seenMissing.has(id)) {
 				continue;
@@ -600,7 +625,8 @@ export function lintStory(input: StoryLintInput): LintFinding[] {
 
 		for (const row of unusedAssets(
 			scenes.map(entry => entry.scene),
-			catalog
+			catalog,
+			storyCover(passages.map(passage => ({text: passage.text ?? ''})))
 		)) {
 			findings.push({
 				file: manifestFile,

@@ -228,6 +228,43 @@ describe('player preload', () => {
 		expect(went).toBe(1);
 	});
 
+	describe('cover', () => {
+		function mountCover(at?: number) {
+			const cover = document.createElement('div');
+
+			cover.className = 'sliders-cover';
+
+			if (at !== undefined) {
+				cover.dataset.at = String(at);
+			}
+
+			document.body.append(cover);
+			return cover;
+		}
+
+		it('never holds the story back when it has not painted', async () => {
+			const cover = mountCover();
+
+			await openStory();
+			expect(preloading()).toBe(false);
+			expect(cover.isConnected).toBe(false);
+		});
+
+		it('stays up under the bar until the reveal, then fades', async () => {
+			const cover = mountCover(performance.now() - 60000);
+
+			preloadArt();
+			await flush();
+			expect(preloading()).toBe(true);
+			expect(cover.classList.contains('sliders-cover--out')).toBe(false);
+			await release('hall');
+			await release('theme');
+			await release('mira-idle');
+			await whenRevealed();
+			expect(cover.classList.contains('sliders-cover--out')).toBe(true);
+		});
+	});
+
 	describe('boot screen (opening scene has music)', () => {
 		it('skips the click when the browser allows sound', async () => {
 			setAutoplayPolicy('allowed');

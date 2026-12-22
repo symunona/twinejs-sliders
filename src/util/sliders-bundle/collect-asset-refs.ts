@@ -1,5 +1,5 @@
 /**
- * Every asset-ish name a story writes in its `[scene]` blocks.
+ * Every asset-ish name a story writes in its `[scene]` blocks, plus its `sliders.cover`.
  *
  * Deliberately a per-passage scan, NOT a `buildSceneIndex()` walk: `from:` inheritance can
  * only carry forward names that some passage already spells out literally, so resolving the
@@ -9,7 +9,7 @@
  */
 
 import {extractSceneBlock} from '@sliders/scene-index';
-import {parseScene} from '@sliders/scene-schema';
+import {parseScene, passageCover} from '@sliders/scene-schema';
 import {
 	beatParts,
 	matchPassageName,
@@ -177,6 +177,9 @@ function addPassage(
 	passageText: string,
 	scenes?: (name: string) => Scene | undefined
 ): void {
+	// The story's cover is a vars line, not scene YAML, and sits in any passage's text.
+	add(sets.assetRefs, passageCover(passageText)?.name);
+
 	const block = extractSceneBlock(passageText);
 
 	if (!block) {
@@ -203,7 +206,7 @@ function freeze(sets: RefSets): SceneAssetRefs {
 	};
 }
 
-/** Refs written in one passage. A passage with no `[scene]` block contributes nothing. */
+/** Refs written in one passage: its `[scene]` block and its cover line. */
 export function collectPassageRefs(passageText: string): SceneAssetRefs {
 	const sets = emptyRefSets();
 

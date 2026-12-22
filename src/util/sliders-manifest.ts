@@ -18,70 +18,19 @@
  * that happens to equal some other asset's id can never shadow the real one.
  */
 
-import {AssetStore, blobBytes} from '@sliders/asset-store';
+import type {AssetStore} from '@sliders/asset-store';
 import type {AssetMeta} from '@sliders/scene-types';
 import type {Passage, Story} from '../store/stories';
 import {collectAssetRefs} from './sliders-bundle/collect-asset-refs';
 import {resolveBundleRefs} from './sliders-bundle/resolve-refs';
+import {SlidersUrlFlavor, slidersAssetUrl} from './sliders-asset-url';
+import {writeStoryCover} from './story-cover';
+
+export type {SlidersUrlFlavor};
 
 export const CAST_PASSAGE_NAME = 'SlidersCast';
 export const ASSETS_PASSAGE_NAME = 'SlidersAssets';
 export const MANIFEST_PASSAGE_TAG = 'sliders-manifest';
-
-/**
- * How the manifest addresses an asset's bytes.
- *
- * - `blob` — `store.url()`, i.e. an object URL owned by this origin. Cheap, and valid for
- *   a story that plays in the tab that published it: `replaceDom` uses
- *   `document.open/write/close`, which replaces the Document but not the Window, and the
- *   blob URL store hangs off the environment settings object rather than the document.
- * - `data` — base64 in the HTML. The only thing that survives leaving the origin: a
- *   downloaded file or an Electron scratch file loaded over `file:`. Spec 03 warns
- *   against base64 by default (33% overhead, nothing plays until it all downloads), which
- *   is exactly why this is a caller's choice and not a guess.
- * - `{remote}` — a URL built from the blob's sha256 (`meta.hash`). The public player
- *   (`GET /pub/{id}`) points at the server's open blob route this way: small HTML, art
- *   fetched lazily and cached forever.
- */
-export type SlidersUrlFlavor =
-	| 'blob'
-	| 'data'
-	| {remote: (hash: string) => string};
-
-/** `btoa` on a 20 MB string is fine. `String.fromCharCode(...20M args)` blows the stack. */
-const BASE64_CHUNK = 0x8000;
-
-async function dataUrl(blob: Blob, mime: string): Promise<string> {
-	// blobBytes, not blob.arrayBuffer: some WebViews lack the latter.
-	const bytes = new Uint8Array(await blobBytes(blob));
-	let binary = '';
-
-	for (let offset = 0; offset < bytes.length; offset += BASE64_CHUNK) {
-		binary += String.fromCharCode(
-			...bytes.subarray(offset, offset + BASE64_CHUNK)
-		);
-	}
-
-	return `data:${mime || 'application/octet-stream'};base64,${btoa(binary)}`;
-}
-
-async function assetUrl(
-	store: AssetStore,
-	meta: AssetMeta,
-	flavor: SlidersUrlFlavor
-): Promise<string | undefined> {
-	if (flavor === 'blob') {
-		return store.url(meta.id);
-	}
-
-	if (typeof flavor === 'object') {
-		return meta.hash ? flavor.remote(meta.hash) : undefined;
-	}
-
-	const blob = await store.get(meta.id);
-
-	return blob ? dataUrl(blob, meta.mime) : undefined;
-}
 
 function manifestPassage(story: Story, name: string, value: unknown): Passage {
 	return {
@@ -117,7 +66,18 @@ export async function withSlidersManifests(
 	let resolved;
 
 	try {
-		resolved = await resolveBundleRefs(store, collectAssetRefs(story));
+		// Without the cover: it is in the page already (`insertCover`), and a second base64
+		// copy here would only be downloaded. Art a scene draws too is still collected.
+		resolved = await resolveBundleRefs(
+			store,
+			collectAssetRefs({
+				...story,
+				passages: story.passages.map(passage => ({
+					...passage,
+					text: writeStoryCover(passage.text, undefined)
+				}))
+			})
+		);
 	} catch (error) {
 		// A library that cannot be read must not stop the story from opening. Without the
 		// manifests it plays with stub art, which is what it did before this existed.
@@ -144,7 +104,7 @@ export async function withSlidersManifests(
 	const namedMetas: AssetMeta[] = [];
 
 	for (const meta of assets) {
-		const url = await assetUrl(store, meta, flavor);
+		const url = await slidersAssetUrl(store, meta, flavor);
 
 		if (url) {
 			byName[meta.name] = url;

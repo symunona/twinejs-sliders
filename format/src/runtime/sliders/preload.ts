@@ -15,6 +15,8 @@
  * Bytes are counted off the response stream; a response with no `Content-Length` (data:,
  * blob:) counts its manifest `bytes` when it completes.
  *
+ * The story's cover, when it has one, is on screen before any of this runs (`cover.ts`).
+ *
  * Debugger: `preload-debug.ts`.
  */
 
@@ -23,6 +25,7 @@ import {passageNamed, passages} from '../story';
 import {manifestArt, routeUrls} from './assets';
 import {AssetLoader} from './asset-loader';
 import {probeAutoplay} from './autoplay';
+import {coverShown, removeCover} from './cover';
 import type {LoaderEntry} from './asset-loader';
 import {currentPassage} from './history';
 import {buildPreloadPlan} from './preload-plan';
@@ -360,6 +363,8 @@ async function plan0(): Promise<PreloadPlan> {
 }
 
 async function run(bar: ReturnType<typeof mountBar>): Promise<void> {
+	const started = performance.now();
+
 	// After `init()` has finished: a save restored from storage moves the trail, and the
 	// passage it lands on is tier 0.
 	await Promise.resolve();
@@ -421,8 +426,10 @@ async function run(bar: ReturnType<typeof mountBar>): Promise<void> {
 		}
 	}
 
+	await coverShown(started);
 	boot?.remove();
 	bar.remove();
+	removeCover();
 	loader!.emit({type: 'reveal'});
 	loader!.open(Infinity);
 }
@@ -437,6 +444,10 @@ export function preloadArt(): void {
 	revealed = Promise.resolve();
 
 	if (Object.keys(urls).length === 0) {
+		if (document.querySelector('.sliders-cover')) {
+			revealed = coverShown(performance.now()).then(removeCover);
+		}
+
 		return;
 	}
 
@@ -486,6 +497,7 @@ export function preloadArt(): void {
 		warn(`Preload stopped: ${(error as Error).message}. Art loads as it is shown.`);
 		document.querySelector('.sliders-boot')?.remove();
 		bar.remove();
+		removeCover();
 		current.open(Infinity);
 	});
 }

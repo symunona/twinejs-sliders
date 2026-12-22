@@ -559,8 +559,13 @@ export function catalogRows(catalog: AssetCatalog): AssetRow[] {
 	}));
 }
 
+/** The story's `sliders.cover`, resolved like any `bg:`. */
+export function coverRow(cover: string, catalog: AssetCatalog): AssetRow {
+	return rowFor(catalog, cover, 'sliders.cover', 'sliders.cover', false, 'bg');
+}
+
 /**
- * Every asset id any scene in the story can reach.
+ * Every asset id any scene in the story can reach, and its `cover`'s.
  *
  * Widened to all poses on purpose: "unused" is a claim about the whole story, and a pose
  * that only a beat patch three scenes away names is still named. Narrow resolution is for
@@ -568,9 +573,15 @@ export function catalogRows(catalog: AssetCatalog): AssetRow[] {
  */
 export function referencedAssetIds(
 	scenes: Iterable<Scene>,
-	catalog: AssetCatalog
+	catalog: AssetCatalog,
+	cover?: string
 ): Set<string> {
 	const out = new Set<string>();
+	const front = cover === undefined ? undefined : coverRow(cover, catalog);
+
+	if (front && front.id !== '') {
+		out.add(front.id);
+	}
 
 	for (const scene of scenes) {
 		for (const row of resolveSceneAssets(scene, catalog, {allPoses: true})) {
@@ -586,9 +597,10 @@ export function referencedAssetIds(
 /** Manifest entries nothing in the story names. */
 export function unusedAssets(
 	scenes: Iterable<Scene>,
-	catalog: AssetCatalog
+	catalog: AssetCatalog,
+	cover?: string
 ): AssetRow[] {
-	const used = referencedAssetIds(scenes, catalog);
+	const used = referencedAssetIds(scenes, catalog, cover);
 
 	return catalogRows(catalog).filter(row => !used.has(row.id));
 }

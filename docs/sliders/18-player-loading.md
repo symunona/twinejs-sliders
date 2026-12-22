@@ -26,6 +26,30 @@ Tests: `__tests__/preload*.test.ts`, `asset-loader.test.ts`. Manual browser matr
 - Failed download → answers remote url. Late picture beats none.
 - Held as object urls for the page's life.
 
+## Cover
+
+One picture, whole window, while the story loads. Per story, optional.
+
+- `sliders.cover: 'asset-name'`, vars section of the start passage. Editor: Story → Defaults → Cover.
+- **In the page, not in the manifest.** Player = module script, runs when the WHOLE file is
+  down. Published file with base64 art: every byte. So the publisher writes `<img>` first in
+  `<body>` + a `<link rel=preload>` before the script (`src/util/story-cover.ts`). Ahead of
+  tier 0, paints while the rest of the file still arrives.
+- Player only takes it down (`cover.ts`). Not painted at reveal → gone. Exception: 500 ms from
+  player start to decode, so an all-local story (editor Play) still shows it.
+- Painted → stays 900 ms from paint, then 350 ms fade. No flash on cached art. Reduced
+  motion: no fade.
+- Opening scene's own `transition:` is skipped under a cover: it would fade the cover.
+- Fails to load → removed, plain loading screen.
+- Not in Test / Test from here. Not written when the format has no `sliders-cover` (nothing
+  would take it down).
+- `object-fit: cover`: a phone held upright crops the sides. Keep the subject in the middle.
+- Play button low, off the subject. Progress label top LEFT: top right corner = free, for the
+  language picker (`20-i18n.md`).
+- Counts as used art (sync, bundle, rename, lint). Not a second copy in `SlidersAssets`
+  unless a scene draws it too.
+- gslides exporter has its own page writer: does not know the cover.
+
 ## Reveal
 
 1. Page hidden under top bar. Bar = tier 0 + urgent bytes.

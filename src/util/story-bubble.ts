@@ -112,20 +112,6 @@ export function writeStoryBubbleVars(
 	text: string,
 	style: BubbleStyle | undefined
 ): string {
-	const managed = new Set(STORY_BUBBLE_KEYS.map(storyBubbleVar));
-	const lines = text.split(/\r?\n/);
-	const end = lines.findIndex(isVarsSeparator);
-	const hasSection = end >= 0;
-	const head = hasSection ? lines.slice(0, end) : [];
-	const body = hasSection ? lines.slice(end + 1) : lines;
-	// Which lines are MINE to rewrite is the same question the player answers when it reads
-	// them, so it is asked the same way.
-	const mine = new Set(
-		scanVarsLines(head.join('\n'))
-			.declarations.filter(declaration => managed.has(declaration.name))
-			.map(declaration => declaration.line)
-	);
-	const kept = head.filter((_line, index) => !mine.has(index + 1));
 	const written = STORY_BUBBLE_KEYS.flatMap(key => {
 		const value = style?.[key as keyof BubbleStyle];
 
@@ -139,6 +125,36 @@ export function writeStoryBubbleVars(
 			}`
 		];
 	});
+
+	return replaceVarsLines(
+		text,
+		new Set(STORY_BUBBLE_KEYS.map(storyBubbleVar)),
+		written
+	);
+}
+
+/**
+ * Swap the vars lines that set `managed` names for `written`, leaving the rest alone.
+ * Creates the section when there is none, drops it when nothing is left in it.
+ */
+export function replaceVarsLines(
+	text: string,
+	managed: ReadonlySet<string>,
+	written: string[]
+): string {
+	const lines = text.split(/\r?\n/);
+	const end = lines.findIndex(isVarsSeparator);
+	const hasSection = end >= 0;
+	const head = hasSection ? lines.slice(0, end) : [];
+	const body = hasSection ? lines.slice(end + 1) : lines;
+	// Which lines are MINE to rewrite is the same question the player answers when it reads
+	// them, so it is asked the same way.
+	const mine = new Set(
+		scanVarsLines(head.join('\n'))
+			.declarations.filter(declaration => managed.has(declaration.name))
+			.map(declaration => declaration.line)
+	);
+	const kept = head.filter((_line, index) => !mine.has(index + 1));
 	const vars = [...kept, ...written].filter(
 		(line, index, all) => line.trim() !== '' || index < all.length - 1
 	);

@@ -214,7 +214,7 @@ body.sliders-cinema #page > error-handler.active {
  * first scene is drawn (`preload.ts`). `visibility`, not `display`, so the stage still has a
  * box to lay out and draw into behind it.
  */
-html.sliders-preloading body > :not(.sliders-preload):not(.sliders-preload-debug):not(.sliders-boot) {
+html.sliders-preloading body > :not(.sliders-preload):not(.sliders-preload-debug):not(.sliders-boot):not(.sliders-cover) {
 	visibility: hidden;
 }
 
@@ -341,6 +341,63 @@ html.sliders-nav-wait passage-link:not(.sliders-link-loading) {
 .sliders-boot__play:disabled {
 	opacity: 0.5;
 	cursor: progress;
+}
+
+/*
+ * The story's cover (`cover.ts`), under the bar and the Play button. `[data-at]` = painted:
+ * until then the page behind is blank and the bar keeps its plain colours.
+ */
+.sliders-cover {
+	position: fixed;
+	inset: 0;
+	z-index: 98;
+	overflow: hidden;
+}
+.sliders-cover img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+.sliders-cover[data-at] {
+	background: #000;
+}
+.sliders-cover--out {
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 0.35s ease-out;
+}
+.sliders-cover[data-at] ~ .sliders-preload {
+	color: #fff;
+	padding-bottom: 24px;
+	background: linear-gradient(rgb(0 0 0 / 60%), transparent);
+	text-shadow: 0 1px 2px #000;
+}
+.sliders-cover[data-at] ~ .sliders-preload .sliders-preload__fill {
+	height: 4px;
+	opacity: 1;
+}
+/* Left: the top right corner of a cover is the language picker's. */
+.sliders-cover ~ .sliders-preload .sliders-preload__label {
+	text-align: left;
+}
+.sliders-cover[data-at] ~ .sliders-preload .sliders-preload__label {
+	opacity: 1;
+}
+/* Low, off the picture's subject. */
+.sliders-cover ~ .sliders-boot {
+	align-items: flex-end;
+	padding-bottom: 14vh;
+}
+.sliders-cover[data-at] ~ .sliders-boot .sliders-boot__play {
+	color: #fff;
+	background: rgb(0 0 0 / 65%);
+	border-color: #fff;
+	box-shadow: 0 2px 16px rgb(0 0 0 / 50%);
+}
+/* Busy, but still readable over a picture. */
+.sliders-cover[data-at] ~ .sliders-boot .sliders-boot__play:disabled {
+	opacity: 0.85;
 }
 
 /* Backstage Grid switch (`grid.ts`), above the sidebar's tabs. */

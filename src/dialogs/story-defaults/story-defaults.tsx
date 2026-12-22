@@ -10,8 +10,8 @@
  *   - There is now too much of it. Style, sizing, font, fill and stroke are five controls
  *     with previews attached, and previews need room. The details dialog is `fixedSize`.
  *
- * Every control writes ONE `sliders.bubble.*` variable into the START passage
- * (`src/util/story-bubble.ts`). There is no story-level field a story format can see —
+ * Every control writes ONE variable into the START passage: `sliders.bubble.*`
+ * (`src/util/story-bubble.ts`), and `sliders.cover` (`src/util/story-cover.ts`). There is no story-level field a story format can see —
  * inventing one would mean teaching publish, import and the archive about it — and a vars
  * line is the channel Chapbook already has. It also has the property that matters most
  * here: the author can see what the dialog did, and undo it by hand.
@@ -22,6 +22,7 @@
 
 import * as React from 'react';
 import {useTranslation} from 'react-i18next';
+import {storyCover} from '@sliders/scene-schema';
 import type {BubbleStyle} from '@sliders/scene-types';
 import {CardContent} from '../../components/container/card';
 import {DialogCard} from '../../components/container/dialog-card';
@@ -38,6 +39,9 @@ import {DialogComponentProps} from '../dialogs.types';
 import {BubbleColorControl} from '../bubble-style/bubble-color-control';
 import {bubbleSizingOptions} from '../bubble-style/bubble-sizing';
 import {storyColors} from '../../util/story-colors';
+import {writeStoryCover} from '../../util/story-cover';
+import {AssetPreview} from '../sliders-assets/asset-preview';
+import {useAssetLibrary} from '../sliders-assets/asset-store-context';
 import {
 	BubbleFontSwatch,
 	BubbleStyleDemo,
@@ -85,6 +89,65 @@ export const StoryDefaults: React.FC<StoryDefaultsProps> = ({story}) => {
 		[story.passages]
 	);
 	const disabled = !start;
+	const {visible} = useAssetLibrary(story.id);
+	const cover = React.useMemo(
+		() => storyCover(story.passages) ?? NONE,
+		[story.passages]
+	);
+	const coverOptions = React.useMemo(() => {
+		const art = visible
+			.filter(asset => asset.mime.startsWith('image/') && !asset.particles)
+			// Backdrops first: a cover fills the window.
+			.sort(
+				(a, b) =>
+					Number(b.kind === 'bg') - Number(a.kind === 'bg') ||
+					a.name.localeCompare(b.name)
+			)
+			.map(asset => ({
+				detail: `${asset.w} × ${asset.h}`,
+				label: asset.name,
+				preview: (
+					<AssetPreview
+						alt=""
+						assetId={asset.id}
+						className="story-defaults-cover-preview"
+						scope={story.id}
+					/>
+				),
+				value: asset.name
+			}));
+
+		return [
+			{
+				detail: t('dialogs.storyDefaults.coverNoneDetail'),
+				label: t('dialogs.storyDefaults.none'),
+				value: NONE
+			},
+			// Kept in the list so the name still shows, and can be cleared.
+			...(cover === NONE || art.some(option => option.value === cover)
+				? []
+				: [
+						{
+							detail: t('dialogs.storyDefaults.coverMissing'),
+							label: cover,
+							value: cover
+						}
+				  ]),
+			...art
+		];
+	}, [cover, story.id, t, visible]);
+
+	function setCover(name: string) {
+		if (!start) {
+			return;
+		}
+
+		dispatch(
+			updatePassage(story, start, {
+				text: writeStoryCover(start.text, name || undefined)
+			})
+		);
+	}
 	const swatches = React.useMemo(
 		() => storyColors({passages: story.passages, stylesheet: story.stylesheet}),
 		[story.passages, story.stylesheet]
@@ -131,6 +194,15 @@ export const StoryDefaults: React.FC<StoryDefaultsProps> = ({story}) => {
 	return (
 		<CardContent>
 			<div className="story-defaults">
+				<PreviewSelect
+					disabled={disabled}
+					onChange={setCover}
+					options={coverOptions}
+					searchable
+					value={cover}
+				>
+					{t('dialogs.storyDefaults.cover')}
+				</PreviewSelect>
 				<PreviewSelect
 					disabled={disabled}
 					onChange={value => set('as', value || undefined)}

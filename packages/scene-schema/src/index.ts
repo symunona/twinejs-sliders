@@ -43,6 +43,8 @@ export {
 	storyBubbleVar
 } from './story-bubble';
 export type {StoryBubbleKey} from './story-bubble';
+export {STORY_COVER_VAR, passageCover, storyCover} from './story-cover';
+export type {CoverRef} from './story-cover';
 export {beatsOfferLinks} from './beat-links';
 export {conditionNames, evalCondition, parseCondition} from './condition';
 export type {Condition, ConditionError, ConditionParse} from './condition';

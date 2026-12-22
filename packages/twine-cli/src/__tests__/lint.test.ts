@@ -387,6 +387,29 @@ describe('tier 4 — assets', () => {
 		expect(findings[0].message).toMatch(/a_angry/);
 	});
 
+	it('checks the cover like any other art', async () => {
+		const lint = async (cover: string) =>
+			lintStory({
+				body: story([
+					passage(
+						'Start',
+						`mood: 1\nsliders.cover: "${cover}"\n--\n[scene]\nlinks:\n  go: {to: Street}\n`
+					),
+					passage('Street', `[[back->Start]]`, 'street')
+				]),
+				catalog: await catalog(),
+				ref: 'ep3'
+			});
+		const unused = (findings: {message: string}[]) =>
+			findings.filter(f => /'tavern\/night'.*referenced by no scene/.test(f.message));
+
+		expect(
+			(await lint('tavern/dawn')).find(f => /sliders\.cover/.test(f.message))
+		).toMatchObject({file: 'ep3/Start', level: 'error', line: 2});
+		expect(unused(await lint('tavern/dawn'))).toHaveLength(1);
+		expect(unused(await lint('tavern/night'))).toHaveLength(0);
+	});
+
 	it('reports a scene reference the manifest has never heard of', async () => {
 		const body = story([
 			passage(

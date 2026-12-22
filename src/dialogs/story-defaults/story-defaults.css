@@ -56,3 +56,26 @@
 	color: var(--dark-gray);
 	margin-bottom: 0;
 }
+
+/* A cover candidate, at the shape it will be shown in. */
+.story-defaults-cover-preview {
+	background: #11151f;
+	border-radius: 3px;
+	flex: none;
+	height: 45px;
+	overflow: hidden;
+	width: 80px;
+}
+
+.story-defaults-cover-preview img {
+	display: block;
+	height: 100%;
+	object-fit: cover;
+	width: 100%;
+}
+
+/* The closed button stays a control's height. */
+.preview-select-button .story-defaults-cover-preview {
+	height: 27px;
+	width: 48px;
+}

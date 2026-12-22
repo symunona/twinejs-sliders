@@ -28,6 +28,7 @@ import {
 import timestring from 'timestring';
 import {createLoggers} from '../logger';
 import {get} from '../state';
+import {coverUp} from './cover';
 import {currentPassage, resumeAtEnd} from './history';
 import {preloading} from './preload';
 
@@ -214,7 +215,8 @@ export async function startSlidersTransition(
 
 	const start = (document as ViewTransitionDocument).startViewTransition;
 
-	if (!start || kind === 'cut') {
+	// A view transition snapshots the whole page: under a cover it would fade the cover.
+	if (!start || kind === 'cut' || coverUp()) {
 		await swap();
 		return;
 	}
