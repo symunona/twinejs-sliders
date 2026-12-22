@@ -6,12 +6,13 @@ import {BUBBLE_SHAPES} from '@sliders/scene-types';
 import type {EntityId, EntityText, StageEntity} from '@sliders/scene-types';
 import {TextSelect} from '../../../components/control/text-select';
 import {uniqueEntityId} from './scene-gestures';
-import {TextField} from './text-field';
 import type {EntityKeyWrite, SceneWrite} from './use-scene-writer';
+
+import './stage-text.css';
 
 const LOOKS = ['caption', ...BUBBLE_SHAPES];
 
-/** New words, centred, ready to be typed over in the Transform tab. */
+/** New words, centred, ready to be typed over in the panel. */
 export function textWrite(say: string, taken: EntityId[]): SceneWrite & {id: EntityId} {
 	const id = uniqueEntityId('text', taken);
 
@@ -52,12 +53,20 @@ export const StageTextFields: React.FC<{
 	return (
 		<>
 			<div className="scene-sidebar-row" data-testid="stage-text-say">
-				<TextField
-					disabled={disabled}
-					label={label('words')}
-					onCommit={say => write({say: say ?? ''})}
-					value={text.say}
-				/>
+				<label className="scene-stage-text-words">
+					{label('words')}
+					<textarea
+						disabled={disabled}
+						key={`${entity.id}:${text.say}`}
+						defaultValue={text.say}
+						onBlur={event => {
+							if (event.target.value !== text.say) {
+								write({say: event.target.value});
+							}
+						}}
+						rows={Math.min(6, text.say.split('\n').length + 1)}
+					/>
+				</label>
 			</div>
 			<div className="scene-sidebar-row" data-testid="stage-text-look">
 				<TextSelect

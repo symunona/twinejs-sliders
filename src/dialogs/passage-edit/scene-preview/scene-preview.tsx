@@ -73,8 +73,8 @@ import {applySceneFix} from '../scene-errors/apply-scene-fix';
 import {SceneErrorBadge, SceneErrorPanel} from './scene-error-badge';
 import {ArtLoadingBar} from './art-loading-bar';
 import {SceneWeightWarning} from './scene-weight-warning';
-import {speakerStyle} from './speaker-style';
-import {textWrite} from './stage-text';
+import {speakersOf, speakerStyle} from './speaker-style';
+import {StageTextFields, textWrite} from './stage-text';
 import {VideoLinkBanner, VideoLinkForm, videoWrite} from './video-link';
 import {effectiveLocks, lockReason} from './scene-lock';
 import {useStageViewZoom} from './use-stage-view-zoom';
@@ -1071,6 +1071,8 @@ export const ScenePreview: React.FC<ScenePreviewProps> = ({
 		[beat, commit, openTab, parse.result]
 	);
 
+	const [addedText, setAddedText] = React.useState<EntityId>();
+
 	/** Words on the stage: in, selected, and the panel that edits them open. */
 	const handleAddText = React.useCallback(() => {
 		const write = textWrite(t('dialogs.passageEdit.scenePreview.text.sample'), [
@@ -1079,9 +1081,17 @@ export const ScenePreview: React.FC<ScenePreviewProps> = ({
 		]);
 
 		commit([write], EDIT_ORIGIN);
-		select([write.id]);
-		openTab('transform');
-	}, [commit, openTab, parse.result, select, stage, t]);
+		setAddedText(write.id);
+	}, [commit, parse.result, stage, t]);
+
+	// Selected once the parse knows it: a selection of nothing is dropped.
+	React.useEffect(() => {
+		if (addedText !== undefined && parse.result?.scene.entities[addedText]) {
+			setAddedText(undefined);
+			select([addedText]);
+			openTab('selection');
+		}
+	}, [addedText, openTab, parse.result, select]);
 
 	/** A gesture was abandoned: neither optimistic value has text coming to replace it. */
 	const handleCancel = React.useCallback(() => {
@@ -2618,6 +2628,10 @@ export const ScenePreview: React.FC<ScenePreviewProps> = ({
 			}));
 	const characterItems = speakers(true);
 	const assetItems = speakers(false);
+	// Who talks in this scene without standing on the stage: a voice, a radio.
+	const voiceItems = speakersOf(parse.result?.scene.beats ?? [])
+		.filter(who => !onStage.some(entity => entity.id === who))
+		.map(who => ({label: who, onClick: () => handleAddBeat(who)}));
 	const addBeatItems = [
 		{
 			label: t('dialogs.passageEdit.scenePreview.addBeat.narrator'),
@@ -2626,6 +2640,7 @@ export const ScenePreview: React.FC<ScenePreviewProps> = ({
 		...(characterItems.length > 0
 			? [{separator: true as const}, ...characterItems]
 			: []),
+		...(voiceItems.length > 0 ? [{separator: true as const}, ...voiceItems] : []),
 		...(assetItems.length > 0 ? [{separator: true as const}, ...assetItems] : []),
 		{separator: true as const},
 		{
@@ -3031,6 +3046,13 @@ export const ScenePreview: React.FC<ScenePreviewProps> = ({
 				<p className="scene-sidebar-empty">
 					{beatNote ?? t('dialogs.passageEdit.scenePreview.sidebar.readOnly')}
 				</p>
+			)}
+			{singleSelected && (
+				<StageTextFields
+					disabled={!editable}
+					entity={singleSelected}
+					onWrite={write => commit([write], EDIT_ORIGIN)}
+				/>
 			)}
 			<StageSelectionControls
 				assets={assets}

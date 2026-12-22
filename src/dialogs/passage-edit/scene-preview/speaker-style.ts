@@ -30,3 +30,18 @@ export function speakerStyle(
 
 	return undefined;
 }
+
+/** Everybody with a line in the scene, in order of first line. The narrator is not one. */
+export function speakersOf(beats: Beat[]): string[] {
+	const out = new Set<string>();
+
+	for (const beat of beats) {
+		for (const line of beatLines(beat)) {
+			if (line.who && line.who !== 'box' && line.text.trim() !== '') {
+				out.add(line.who);
+			}
+		}
+	}
+
+	return [...out];
+}

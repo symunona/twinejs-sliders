@@ -1,0 +1,14 @@
+.scene-stage-text-words {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 4px;
+	min-width: 0;
+}
+
+.scene-stage-text-words textarea {
+	box-sizing: border-box;
+	font: inherit;
+	resize: vertical;
+	width: 100%;
+}
