@@ -192,20 +192,37 @@ export class SlidersStage extends CustomElement {
 			return;
 		}
 
-		// Beats done, nothing moving, and the scene leaves exactly one way out: a click
-		// anywhere on the stage takes it, the way a slide deck goes on. Two or more ways
-		// out is a choice, and the stage cannot guess which.
-		if (!this.canAdvance() && this.movingUntil <= performance.now()) {
-			const out = this.soleWayOut();
+		if (!this.goOn()) {
+			void this.play();
+		}
+	};
 
-			if (out) {
-				this.followLink(out.name, out.to);
-				return;
-			}
+	/**
+	 * Beats done, and the scene leaves exactly one way out: take it, the way a slide deck
+	 * goes on. Two or more ways out is a choice, and the stage cannot guess which.
+	 *
+	 * A click anywhere on the stage and Right / Enter (`keyboard.ts`) both land here. While
+	 * the last beat still moves, the step finishes the move instead of turning the page.
+	 */
+	goOn(): boolean {
+		if (this.canAdvance()) {
+			return false;
 		}
 
-		void this.play();
-	};
+		const out = this.soleWayOut();
+
+		if (!out) {
+			return false;
+		}
+
+		if (this.movingUntil > performance.now()) {
+			void this.play();
+		} else {
+			this.followLink(out.name, out.to);
+		}
+
+		return true;
+	}
 
 	/** See `sole-way-out.ts`. Read at click time: `if:` filtering is already done. */
 	private soleWayOut(): WayOut | undefined {

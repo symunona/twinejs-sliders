@@ -20,6 +20,8 @@ Modified arrows (ctrl/alt/cmd) untouched — browser history. Typing in an input
 - **Stop = `say` or `box`.** `set`, `fx`, `wait` are machinery. One ← = one line, not one beat.
 - **→ never skips the ending.** Last line still needs one → to reveal the link list
   (same step a click does). Only then does → follow a single link.
+- **→ asks the stage before the DOM** (`goOn()`, same call as the full-stage click). Way out
+  drawn as no link (`linkList: {show: never}`, slide deck) still turns the page.
 - **← from the first line leaves the passage.** Scene's opening stage is not a stop —
   reader never stands on it going forward.
 - **Back is a snap.** Transitions re-timed to 0. No sfx replay. No auto-advance re-armed —
@@ -38,6 +40,10 @@ Modified arrows (ctrl/alt/cmd) untouched — browser history. Typing in an input
 
 `trail` is the only history. Back = pop it (same as `<error-handler>`).
 
+Nothing on the trail (Test from here) → ← goes to the ONE passage linking here
+(`sole-way-in.ts`), opened at its end. Two or more ways in, or the story's start passage →
+nothing.
+
 `history.ts` leaves a note — `{passage, depth}` — for the passage landed in, so its scenes
 open at the last beat instead of replaying. Note is never cleared; it stops matching
 because any move changes name or depth.
@@ -48,10 +54,11 @@ because any move changes name or depth.
 |---|---|
 | `sliders/keyboard.ts` | the key table, link collection, focus moves. One `document` listener from `initSliders()`. |
 | `sliders/history.ts` | trail pop + the resume-at-end note. |
+| `sliders/sole-way-in.ts` | the one passage that leads here, for ← on an empty trail. |
 | `sliders/beat-steps.ts` | pure stop math (`stopIndices`, `currentStop`, `previousStop`, `lastStop`). |
-| `sliders/stage-element.ts` | `canAdvance()`, `advance()`, `stepBack()`, `showStop()`. |
+| `sliders/stage-element.ts` | `canAdvance()`, `advance()`, `stepBack()`, `goOn()`, `showStop()`. |
 
-Keyboard finds a stage by those three method names, not by class — an un-upgraded
+Keyboard finds a stage by those four method names, not by class — an un-upgraded
 `<sliders-stage>` falls through to links.
 
 ## Not covered

@@ -57,6 +57,15 @@ export function stepBackPassage(): boolean {
 	return true;
 }
 
+/**
+ * Back to a passage the reader never walked through (`sole-way-in.ts`): it REPLACES the
+ * bottom of the trail, and opens at its end like any other step back.
+ */
+export function stepBackTo(passage: string): void {
+	resume = {depth: 1, passage};
+	set('trail', [passage]);
+}
+
 /** Should a stage in this passage open at its last beat? */
 export function resumeAtEnd(passage: string | undefined): boolean {
 	return Boolean(

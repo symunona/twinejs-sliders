@@ -21,7 +21,15 @@ const mockRestart = jest.fn();
 
 jest.mock('../../actions', () => ({restart: () => mockRestart()}));
 
-import {clearResume} from '../history';
+const mockPassages: {id: number; name: string; source: string}[] = [];
+
+jest.mock('../../story', () => ({
+	passages: () => mockPassages,
+	passageWithId: (id: number) => mockPassages.find(p => p.id === id),
+	startPassage: () => mockPassages[0]
+}));
+
+import {clearResume, resumeAtEnd} from '../history';
 import {initKeyboard} from '../keyboard';
 
 /**
@@ -39,6 +47,9 @@ class TestStage extends HTMLElement {
 	steppedBack = 0;
 	/** What `stepBack` answers: `false` means "I am at my first beat". */
 	backs = false;
+	/** What `goOn` answers: does the scene itself have exactly one way out? */
+	sole = false;
+	wentOn = 0;
 
 	canAdvance() {
 		return this.more;
@@ -46,6 +57,15 @@ class TestStage extends HTMLElement {
 
 	advance() {
 		this.advanced++;
+	}
+
+	goOn() {
+		if (this.more || !this.sole) {
+			return false;
+		}
+
+		this.wentOn++;
+		return true;
 	}
 
 	stepBack() {
@@ -86,6 +106,7 @@ beforeEach(() => {
 	clearResume();
 	mockRestart.mockClear();
 	store.trail = ['Start', 'Hall'];
+	mockPassages.length = 0;
 	document.body.innerHTML = '';
 });
 
@@ -131,6 +152,16 @@ describe('right arrow', () => {
 		expect(click).not.toHaveBeenCalled();
 	});
 
+	// A slide deck: `linkList: {show: never}`, so the way out is not in the DOM at all.
+	it('takes the way out of a scene that draws no link', () => {
+		passage('<sliders-stage></sliders-stage>');
+		stage().more = false;
+		stage().sole = true;
+
+		expect(press('ArrowRight').defaultPrevented).toBe(true);
+		expect(stage().wentOn).toBe(1);
+	});
+
 	it('works in a passage with no scene at all', () => {
 		passage(`<p>Just prose. ${link('Cellar')}</p>`);
 		const click = jest.fn();
@@ -169,6 +200,42 @@ describe('left arrow', () => {
 	it('leaves the browser its own gesture at the start of the story', () => {
 		store.trail = ['Start'];
 		passage('<p>Just prose.</p>');
+
+		expect(press('ArrowLeft').defaultPrevented).toBe(false);
+	});
+});
+
+describe('left arrow with nothing behind on the trail', () => {
+	const deck = () => {
+		mockPassages.push(
+			{id: 1, name: 'One', source: '[scene]\nlinks: {next: Two}\n'},
+			{id: 2, name: 'Two', source: '[scene]\nlinks: {next: Three}\n'},
+			{id: 3, name: 'Three', source: '[[Again->One]]'}
+		);
+		passage('<p>Slide</p>');
+	};
+
+	it('goes to the only passage that links here, opened at its end', () => {
+		deck();
+		store.trail = ['Two'];
+
+		expect(press('ArrowLeft').defaultPrevented).toBe(true);
+		expect(store.trail).toEqual(['One']);
+		expect(resumeAtEnd('One')).toBe(true);
+	});
+
+	it('stays put when two passages lead here', () => {
+		deck();
+		mockPassages.push({id: 4, name: 'Side', source: '[[Two]]'});
+		store.trail = ['Two'];
+
+		expect(press('ArrowLeft').defaultPrevented).toBe(false);
+		expect(store.trail).toEqual(['Two']);
+	});
+
+	it('does not walk from the start passage round to the ending', () => {
+		deck();
+		store.trail = ['One'];
 
 		expect(press('ArrowLeft').defaultPrevented).toBe(false);
 	});

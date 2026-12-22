@@ -27,7 +27,8 @@
  */
 
 import {restart} from '../actions';
-import {stepBackPassage} from './history';
+import {currentPassage, stepBackPassage, stepBackTo} from './history';
+import {soleWayIn} from './sole-way-in';
 
 /**
  * What this file needs of a stage. `<sliders-stage>` implements it.
@@ -42,6 +43,8 @@ interface Steerable {
 	canAdvance(): boolean;
 	advance(): void;
 	stepBack(): boolean;
+	/** Take the scene's one way out, drawn as a link or not. `false` = it has no such way. */
+	goOn(): boolean;
 }
 
 /**
@@ -107,7 +110,8 @@ function activeStage(): Steerable | undefined {
 
 	return typeof last?.canAdvance === 'function' &&
 		typeof last.advance === 'function' &&
-		typeof last.stepBack === 'function'
+		typeof last.stepBack === 'function' &&
+		typeof last.goOn === 'function'
 		? (last as Steerable)
 		: undefined;
 }
@@ -144,8 +148,18 @@ function move(delta: number): void {
 	list[next].focus();
 }
 
-/** Take the only way out, if there is exactly one. */
+/**
+ * Take the only way out, if there is exactly one.
+ *
+ * The stage is asked first, because a way out need not be a link in the DOM: a slide deck
+ * writes `linkList: {show: never}` and turns the page on a click anywhere. Counting links
+ * alone left Right dead on every such slide.
+ */
 function followOnly(): boolean {
+	if (activeStage()?.goOn()) {
+		return true;
+	}
+
 	const list = links();
 
 	if (list.length !== 1) {
@@ -153,6 +167,22 @@ function followOnly(): boolean {
 	}
 
 	list[0].click();
+	return true;
+}
+
+/** Out of the passage, backwards: down the trail, else through the only way in. */
+function leaveBackwards(): boolean {
+	if (stepBackPassage()) {
+		return true;
+	}
+
+	const before = soleWayIn(currentPassage());
+
+	if (before === undefined) {
+		return false;
+	}
+
+	stepBackTo(before);
 	return true;
 }
 
@@ -202,7 +232,7 @@ function onKeyDown(event: KeyboardEvent): void {
 		case 'ArrowLeft': {
 			// The stage answers `false` at its own first beat, which is exactly when back
 			// stops meaning "one line" and starts meaning "one passage".
-			if (activeStage()?.stepBack() || stepBackPassage()) {
+			if (activeStage()?.stepBack() || leaveBackwards()) {
 				event.preventDefault();
 			}
 
