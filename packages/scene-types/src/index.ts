@@ -307,7 +307,55 @@ export interface StageEntity {
 	 * later beat, like `emit`. See `EntityVideo` for the defaults.
 	 */
 	video?: EntityVideo;
+	/**
+	 * Words drawn on the stage: a sign, a title card, a label. With `say` the entity draws
+	 * them and its `ref` is not looked up. Merged per key by every later beat, like `video`.
+	 */
+	text?: EntityText;
 }
+
+/** Every key of an entity's `text:` map: the words, then the bubble keys that style them. */
+export const TEXT_KEYS = [
+	'say',
+	'as',
+	'name',
+	'w',
+	'h',
+	'align',
+	'valign',
+	'bg',
+	'accent',
+	'color',
+	'font',
+	'size'
+] as const;
+
+/**
+ * An entity's words. Same looks as a bubble, but it belongs to the stage: it stays until a
+ * beat takes it away, moves and fades like any prop, and nobody has to be speaking.
+ *
+ * `w`/`h` are fractions of the stage at `scale: 1`. The type fits the box.
+ */
+export interface EntityText
+	extends Pick<
+		BubbleStyle,
+		| 'as'
+		| 'name'
+		| 'w'
+		| 'h'
+		| 'align'
+		| 'valign'
+		| 'bg'
+		| 'accent'
+		| 'color'
+		| 'font'
+		| 'size'
+	> {
+	say?: string;
+}
+
+/** The box of an entity `text:` that states none, in stage fractions. */
+export const TEXT_BOX = {w: 0.3, h: 0.1};
 
 /** The on/off keys of an entity's `video:` map. */
 export const VIDEO_FLAGS = [
@@ -709,6 +757,7 @@ export type EntityPatchBody = Partial<
 		| 'motion'
 		| 'emit'
 		| 'video'
+		| 'text'
 	>
 > & {
 	/**
@@ -738,6 +787,8 @@ export type EntityPatchBody = Partial<
 	emit?: EmitPatch | null;
 	/** Merged per key; `null` (`video: ~`) back to the defaults. */
 	video?: EntityVideo | null;
+	/** Merged per key; `null` (`text: ~`) takes the words away. */
+	text?: EntityText | null;
 };
 
 // ---------------------------------------------------------------------------
@@ -756,7 +807,8 @@ export const BUBBLE_PRESETS = [
 	'bold-italic',
 	'yell',
 	'whisper',
-	'narrator'
+	'narrator',
+	'caption'
 ] as const;
 
 export type BubblePreset = (typeof BUBBLE_PRESETS)[number];
@@ -774,9 +826,67 @@ export type BubblePreset = (typeof BUBBLE_PRESETS)[number];
  * Open like the presets are: a token naming neither is still handed to the DOM as
  * `data-style` for a story's own stylesheet to paint.
  */
-export const BUBBLE_SHAPES = ['comic', 'shard', 'impact', 'thought'] as const;
+export const BUBBLE_SHAPES = [
+	'comic',
+	'shard',
+	'impact',
+	'thought',
+	'comms',
+	'terminal',
+	'title'
+] as const;
 
 export type BubbleShapeName = (typeof BUBBLE_SHAPES)[number];
+
+/** Shapes with a plate for the speaker's name. */
+export const NAMED_SHAPES: readonly string[] = ['comms', 'terminal'];
+
+/**
+ * What a style brings along when the author states nothing else, so that `as: comms` alone
+ * is a finished panel. Any key the author writes wins.
+ *
+ * The panels are `absolute`: composed boxes, the words sized to fit.
+ */
+export const STYLE_DEFAULTS: Readonly<Record<string, BubbleStyle>> = {
+	shard: {sizing: 'absolute', w: 0.3, h: 0.16, valign: 'middle'},
+	impact: {sizing: 'absolute', w: 0.3, h: 0.16, valign: 'middle'},
+	// Off centre: the speaker's portrait stands at its left end.
+	comms: {
+		anchor: 'scene',
+		at: {x: 0.58, y: 0.81},
+		sizing: 'absolute',
+		w: 0.79,
+		h: 0.27
+	},
+	terminal: {anchor: 'scene', place: 'right', sizing: 'absolute', w: 0.42, h: 0.6},
+	title: {
+		align: 'centre',
+		anchor: 'scene',
+		place: 'centre',
+		sizing: 'absolute',
+		valign: 'middle',
+		w: 0.55,
+		h: 0.5
+	},
+	caption: {align: 'centre', valign: 'middle'}
+};
+
+/** A style with its look's own defaults underneath. */
+export function withStyleDefaults(
+	style: BubbleStyle | undefined
+): BubbleStyle | undefined {
+	const defaults = style?.as ? STYLE_DEFAULTS[style.as] : undefined;
+
+	if (!defaults) {
+		return style;
+	}
+
+	// `at:` and `place:` both say where. The author's one replaces the look's other one.
+	const {at, place, ...rest} = defaults;
+	const spot = style?.at || style?.place ? {} : {...(at && {at}), ...(place && {place})};
+
+	return {...rest, ...spot, ...style};
+}
 
 /**
  * How a bubble decides its size.
@@ -899,6 +1009,7 @@ export type BubblePlace = (typeof BUBBLE_PLACES)[number];
 /** Keys a `bubble:` map accepts. Exported so the editor can hint and document them. */
 export const BUBBLE_KEYS = [
 	'as',
+	'name',
 	'place',
 	'anchor',
 	'sizing',
@@ -935,6 +1046,8 @@ export interface BubbleStyle {
 	 * as `data-style` for the story to paint.
 	 */
 	as?: string;
+	/** The name on a `comms` / `terminal` plate. Default: the character's own name. */
+	name?: string;
 	place?: BubblePlace;
 	/** `scene` detaches the bubble from its speaker. Default `speaker`. */
 	anchor?: BubbleAnchor;
@@ -1020,6 +1133,8 @@ export interface BoxBeat extends BeatBase {
 export interface WaitBeat extends BeatBase {
 	kind: 'wait';
 	seconds: number;
+	/** `- wait: click`: hold for the reader's click. The words on screen stay. */
+	click?: true;
 }
 
 export interface FxBeat extends BeatBase {

@@ -68,6 +68,7 @@ export const ENTITY_KEY_ORDER = [
 	'grade',
 	'emit',
 	'video',
+	'text',
 	'motion',
 	// Editor only, and about the editor rather than the picture.
 	'locked',

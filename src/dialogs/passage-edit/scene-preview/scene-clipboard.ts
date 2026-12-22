@@ -108,6 +108,10 @@ function entityPatch(
 	if (authored.emit && Object.keys(authored.emit).length) {
 		patch.emit = {...authored.emit};
 	}
+	if (authored.text && Object.keys(authored.text).length) {
+		patch.text = {...authored.text};
+	}
+
 	if (authored.video && Object.keys(authored.video).length) {
 		patch.video = {...authored.video};
 	}

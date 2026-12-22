@@ -17,12 +17,16 @@ import type {
 	EntityId,
 	Vec2
 } from '@sliders/scene-types';
-import {bubbleFontStack, DEFAULT_BUBBLE_ENTER_DUR} from '@sliders/scene-types';
+import {
+	bubbleFontStack,
+	DEFAULT_BUBBLE_ENTER_DUR,
+	NAMED_SHAPES,
+	withStyleDefaults
+} from '@sliders/scene-types';
 import type {BubblePadding, BubbleSide} from './bubble-shapes';
-import {bubbleShape, hashSeed, isBubbleShape} from './bubble-shapes';
+import {bubbleShape, hashSeed, isBubbleShape, namePlate} from './bubble-shapes';
 import type {StageBox} from './coords';
-import type {MarkupNode} from './markup';
-import {parseMarkup} from './markup';
+import {renderRichText} from './rich-text';
 import {injectStyles} from './styles';
 
 export type {BubbleSide};
@@ -55,6 +59,8 @@ export interface BubbleSpec {
 	text: string;
 	/** Optional speaker label drawn above the text. */
 	name?: string;
+	/** `2/4` on a `comms` panel: where this line stands in the speaker's run of lines. */
+	page?: string;
 	/** Anchor to hang off. `bubble` is the one every character manifest must define (D2). */
 	anchor?: string;
 	/**
@@ -157,6 +163,8 @@ interface BubbleRecord {
 	body: HTMLDivElement;
 	tail: HTMLDivElement;
 	shape: HTMLDivElement;
+	tab: HTMLDivElement;
+	page: HTMLDivElement;
 	spec: BubbleSpec;
 	/** Last text rendered, so unchanged text is never re-parsed or re-created. */
 	rendered?: string;
@@ -183,6 +191,7 @@ export class DialogueLayer {
 	private bubbles = new Map<EntityId, BubbleRecord>();
 	private unsubscribe?: () => void;
 	private observer?: ResizeObserver;
+	private fonts?: FontFaceSet;
 	private windowResize?: () => void;
 
 	constructor(options: DialogueLayerOptions = {}) {
@@ -207,6 +216,10 @@ export class DialogueLayer {
 
 		// One click handler for every link, now and in the future.
 		root.addEventListener('click', this.handleClick);
+
+		// Type is fitted by measuring it, so a face that lands late has to be measured again.
+		this.fonts = this.doc.fonts;
+		this.fonts?.addEventListener?.('loadingdone', this.handleFonts);
 
 		// The renderer tells us when anything moved — after every apply() and every resize.
 		this.unsubscribe = renderer.subscribe?.(() => this.reposition());
@@ -241,7 +254,9 @@ export class DialogueLayer {
 
 		// An empty line has no bubble: it is what deleting a bubble leaves, and what "add
 		// beat" writes before the words are typed. The beat still plays.
-		for (const spec of specs.filter(spec => spec.text.trim() !== '')) {
+		for (const given of specs.filter(spec => spec.text.trim() !== '')) {
+			const spec = {...given, style: withStyleDefaults(given.style)};
+
 			seen.add(spec.who);
 
 			let rec = this.bubbles.get(spec.who);
@@ -272,7 +287,9 @@ export class DialogueLayer {
 	}
 
 	/** The narration bar. `null` hides it. */
-	setBox(text: string | null, style?: BubbleStyle): void {
+	setBox(text: string | null, given?: BubbleStyle): void {
+		const style = withStyleDefaults(given);
+
 		if (!this.rootEl || !this.doc) {
 			return;
 		}
@@ -304,7 +321,7 @@ export class DialogueLayer {
 
 		if (this.boxEl.dataset.text !== text) {
 			this.boxEl.dataset.text = text;
-			this.renderRichText(this.boxBody!, text);
+			renderRichText(this.boxBody!, text);
 		}
 
 		this.positionBox();
@@ -321,6 +338,8 @@ export class DialogueLayer {
 
 	destroy(): void {
 		this.rootEl?.removeEventListener('click', this.handleClick);
+		this.fonts?.removeEventListener?.('loadingdone', this.handleFonts);
+		this.fonts = undefined;
 		this.unsubscribe?.();
 		this.unsubscribe = undefined;
 		this.observer?.disconnect();
@@ -508,7 +527,9 @@ export class DialogueLayer {
 			this.applyPadding(rec, w, h);
 
 			if (absolute) {
-				this.fitText(rec.el, rec.body, box, w, h, style, rec.padding);
+				const pad = elementPadding(rec.el, rec.padding);
+
+				fitText(rec.body, box.height, w - pad.left - pad.right, h - pad.top - pad.bottom, style);
 			} else {
 				rec.body.style.fontSize = '';
 			}
@@ -580,63 +601,19 @@ export class DialogueLayer {
 			return false;
 		}
 
+		const plate = namePlate(name, w, h);
+
+		if (plate) {
+			rec.tab.style.cssText =
+				`left:${plate.left}px;top:${plate.top}px;width:${plate.width}px;` +
+				`height:${plate.height}px;font-size:${plate.height * 0.6}px`;
+			rec.page.style.fontSize = `${plate.height * 0.7}px`;
+		}
+
 		rec.padding = pad;
 		rec.el.style.padding = `${pad.top}px ${pad.right}px ${pad.bottom}px ${pad.left}px`;
 
 		return true;
-	}
-
-	/**
-	 * Grow or shrink the type until the words fill the fixed box without spilling.
-	 *
-	 * A binary search rather than a measure-and-divide: the text wraps, so height is a step
-	 * function of the type size and there is no formula to divide by. Twelve passes get
-	 * within a thousandth of the largest size that fits, and each pass is one reflow of one
-	 * small element.
-	 */
-	private fitText(
-		el: HTMLElement,
-		body: HTMLElement,
-		box: StageBox,
-		w: number,
-		h: number,
-		style: BubbleStyle | undefined,
-		known?: BubblePadding
-	): void {
-		// The computed padding, not the drawn shape's `known` figure: that one is only ever
-		// set by a DRAWN shape, and a bubble without one still has the stylesheet's
-		// `padding: 10px 14px`. Fitting to the outer box left the last line under the
-		// padding, where the clip cut it in half.
-		const pad = elementPadding(el, known);
-		const innerW = w - (pad.left + pad.right);
-		const innerH = h - (pad.top + pad.bottom);
-		const base = box.height * ABSOLUTE_TEXT * (style?.size ?? 1);
-		const fits = (size: number) => {
-			body.style.fontSize = `${size}px`;
-
-			return (
-				body.scrollHeight <= innerH + FIT_SLACK && body.scrollWidth <= innerW + FIT_SLACK
-			);
-		};
-
-		let lo = base * FIT_MIN;
-		let hi = base * FIT_MAX;
-
-		if (fits(hi)) {
-			return;
-		}
-
-		for (let i = 0; i < 12; i++) {
-			const mid = (lo + hi) / 2;
-
-			if (fits(mid)) {
-				lo = mid;
-			} else {
-				hi = mid;
-			}
-		}
-
-		body.style.fontSize = `${lo}px`;
 	}
 
 	// -----------------------------------------------------------------------
@@ -761,7 +738,9 @@ export class DialogueLayer {
 			body.style.fontSize = '';
 
 			if (absolute) {
-				this.fitText(el, body, box, width, height, style);
+				const pad = elementPadding(el);
+
+				fitText(body, box.height, width - pad.left - pad.right, height - pad.top - pad.bottom, style);
 			}
 		}
 
@@ -811,16 +790,32 @@ export class DialogueLayer {
 
 		shape.className = 'sliders-bubble-shape';
 
-		el.append(shape, body, tail);
+		const tab = this.doc!.createElement('div');
+		const page = this.doc!.createElement('div');
+
+		tab.className = 'sliders-bubble-tab';
+		page.className = 'sliders-bubble-page';
+		el.append(shape, body, tail, tab, page);
 		this.rootEl!.appendChild(el);
 
-		return {el, body, tail, shape, spec};
+		return {el, body, page, tab, tail, shape, spec};
 	}
 
 	private renderBubbleContent(rec: BubbleRecord): void {
 		applyStyleAttributes(rec.el, rec.spec.style);
 
-		const key = `${rec.spec.name ?? ''} ${rec.spec.text}`;
+		const named = NAMED_SHAPES.includes(rec.spec.style?.as ?? '');
+
+		// A plate always has a name on it: the author's, the character's, or the id made
+		// readable. Everywhere else a name is drawn only when one is handed in.
+		rec.tab.textContent = named
+			? rec.spec.style?.name ?? rec.spec.name ?? rec.spec.who.replace(/[-_]+/g, ' ')
+			: '';
+		rec.page.textContent = rec.spec.style?.as === 'comms' ? rec.spec.page ?? '' : '';
+
+		// No plate: the author's own `name:` goes over the words.
+		const label = named ? undefined : rec.spec.style?.name;
+		const key = `${label ?? ''}\u0000${rec.spec.text}`;
 
 		if (rec.rendered === key) {
 			return;
@@ -830,58 +825,21 @@ export class DialogueLayer {
 		rec.el.dataset.speaker = rec.spec.who;
 		rec.body.replaceChildren();
 
-		if (rec.spec.name) {
+		if (label) {
 			const name = this.doc!.createElement('span');
 
 			name.className = 'sliders-bubble-name';
-			name.textContent = rec.spec.name;
+			name.textContent = label;
 			rec.body.appendChild(name);
 		}
 
 		const text = this.doc!.createElement('span');
 
-		this.renderRichText(text, rec.spec.text);
+		renderRichText(text, rec.spec.text);
 		rec.body.appendChild(text);
 	}
 
-	/**
-	 * Text with `[[links]]` turned into real anchors and inline marks (`*bold*`, `_italic_`,
-	 * `==highlight==`, `~strike~`) into their elements. Built node by node, never as HTML.
-	 */
-	private renderRichText(target: HTMLElement, text: string): void {
-		target.replaceChildren();
-		this.appendMarkup(target, parseMarkup(parseLinkText(text)));
-	}
-
-	private appendMarkup(target: HTMLElement, nodes: MarkupNode[]): void {
-		for (const node of nodes) {
-			if (node.kind === 'text') {
-				target.appendChild(this.doc!.createTextNode(node.value));
-				continue;
-			}
-
-			if (node.kind !== 'link') {
-				const el = this.doc!.createElement(node.kind);
-
-				this.appendMarkup(el, node.children);
-				target.appendChild(el);
-				continue;
-			}
-
-			const a = this.doc!.createElement('a');
-
-			a.className = 'sliders-link';
-			a.href = '#';
-			a.dataset.slidersLink = node.name;
-
-			if (node.target) {
-				a.dataset.slidersTarget = node.target;
-			}
-
-			a.textContent = node.name;
-			target.appendChild(a);
-		}
-	}
+	private handleFonts = () => this.reposition();
 
 	private handleClick = (event: MouseEvent): void => {
 		const target = event.target as HTMLElement | null;
@@ -925,6 +883,63 @@ export function mergeBubbleStyle(
 	}
 
 	return over ? {...base, ...over} : base;
+}
+
+/**
+ * The largest type a look is ever set in, as a fraction of the stage height, before
+ * `size:`. Without it two words in a big panel come out as a poster.
+ */
+const TYPE_CAP: Readonly<Record<string, number>> = {
+	caption: 0.05,
+	comms: 0.036,
+	impact: 0.056,
+	shard: 0.056,
+	terminal: 0.036,
+	title: 0.09
+};
+
+/**
+ * Grow or shrink the type until the words fill the box without spilling.
+ *
+ * A binary search: the text wraps, so height is a step function of the type size and there
+ * is no formula to divide by. Each pass is one reflow of one small element. `innerW/innerH`
+ * is the room inside the padding.
+ */
+export function fitText(
+	body: HTMLElement,
+	stageH: number,
+	innerW: number,
+	innerH: number,
+	style: BubbleStyle | undefined
+): void {
+	const base = stageH * ABSOLUTE_TEXT * (style?.size ?? 1);
+	const cap = style?.as ? TYPE_CAP[style.as] : undefined;
+	const fits = (size: number) => {
+		body.style.fontSize = `${size}px`;
+
+		return (
+			body.scrollHeight <= innerH + FIT_SLACK && body.scrollWidth <= innerW + FIT_SLACK
+		);
+	};
+	const hi0 = cap ? stageH * cap * (style?.size ?? 1) : base * FIT_MAX;
+	let lo = Math.min(base * FIT_MIN, hi0 / 4);
+	let hi = hi0;
+
+	if (fits(hi)) {
+		return;
+	}
+
+	for (let i = 0; i < 12; i++) {
+		const mid = (lo + hi) / 2;
+
+		if (fits(mid)) {
+			lo = mid;
+		} else {
+			hi = mid;
+		}
+	}
+
+	body.style.fontSize = `${lo}px`;
 }
 
 export function applyStyleAttributes(

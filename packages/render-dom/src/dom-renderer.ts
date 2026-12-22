@@ -17,6 +17,7 @@ import type {
 	Camera,
 	Character,
 	EntityId,
+	EntityText,
 	Frac2,
 	PoseFit,
 	PoseLoop,
@@ -66,6 +67,7 @@ import {SoundDeck} from './sound-deck';
 import {injectStyles} from './styles';
 import {injectEffectSupport, syncEffect} from './effect-host';
 import {effectIsIdle} from './effects';
+import {textBox, textKey, textPlate} from './text-plate';
 import {VideoHost} from './video-host';
 import {ParticleHost, type ParticleAnchor} from './particle-host';
 import {GRADE_PX_VAR, holdGrade, type GradeHandle} from './grade';
@@ -76,6 +78,11 @@ const VIDEO_META = {
 	origin: {x: 0.5, y: 0.5},
 	w: VIDEO_SIZE.w
 } as AssetMeta;
+
+/** Same for words: the box they state, about its centre. */
+function textMeta(text: EntityText): AssetMeta {
+	return {...textBox(text), origin: {x: 0.5, y: 0.5}} as AssetMeta;
+}
 
 /** How far, as a fraction of stage height, an entering entity rises into place. */
 export const ENTER_RISE = 0.03;
@@ -442,6 +449,7 @@ export class DomRenderer implements Renderer {
 		// be torn down in three places that can each be missed.
 		root.addEventListener('click', this.handleLinkClick);
 		root.addEventListener('keydown', this.handleLinkKey);
+		this.doc.fonts?.addEventListener?.('loadingdone', this.handleFonts);
 
 		this.observeResize(el);
 		this.relayout();
@@ -500,6 +508,17 @@ export class DomRenderer implements Renderer {
 
 		event.preventDefault();
 		el.click();
+	};
+
+	/** Words are fitted by measuring them: a face that lands late is measured again. */
+	private handleFonts = () => {
+		for (const rec of this.entities.values()) {
+			if (rec.res?.entity.text?.say !== undefined) {
+				rec.assetId = undefined;
+				this.setContent(rec, rec.res);
+				this.applyPoseFit(rec, rec.res);
+			}
+		}
 	};
 
 	async apply(stage: Stage, transitions: Transition[] = []): Promise<void> {
@@ -664,6 +683,7 @@ export class DomRenderer implements Renderer {
 
 		this.rootEl?.removeEventListener('click', this.handleLinkClick);
 		this.rootEl?.removeEventListener('keydown', this.handleLinkKey);
+		this.doc?.fonts?.removeEventListener?.('loadingdone', this.handleFonts);
 		this.rootEl?.remove();
 		this.rootEl = undefined;
 		this.boxEl = undefined;
@@ -883,7 +903,15 @@ export class DomRenderer implements Renderer {
 	 * when the character is missing; `auto` only falls through.
 	 */
 	private async resolveEntity(entity: StageEntity): Promise<ResolvedEntity> {
-		// A linked video has no asset: its ref is never looked up.
+		// Words and linked videos have no asset: the ref is never looked up.
+		if (entity.text?.say !== undefined) {
+			return {
+				assetId: `text:${textKey(entity.text)}`,
+				entity,
+				meta: textMeta(entity.text)
+			};
+		}
+
 		if (entity.video?.url) {
 			return {
 				assetId: `video:${entity.video.url}`,
@@ -1591,7 +1619,11 @@ export class DomRenderer implements Renderer {
 		rec.placeholderLabel = undefined;
 		rec.placeholderId = undefined;
 
-		const img = rec.video?.el ?? this.makeImage(res.url!);
+		const img =
+			rec.video?.el ??
+			(res.entity.text?.say !== undefined
+				? textPlate(this.doc!, this.rootEl, res.entity.text)
+				: this.makeImage(res.url!));
 
 		rec.art.replaceChildren();
 
@@ -2013,6 +2045,7 @@ export class DomRenderer implements Renderer {
 		// A linked video is neither.
 		if (
 			!res.entity.video?.url &&
+			res.entity.text?.say === undefined &&
 			(res.character || res.entity.kind === 'cast')
 		) {
 			return characterMetrics(
@@ -2713,7 +2746,9 @@ export class DomRenderer implements Renderer {
 			rec.metrics = this.metricsFor({
 				entity: rec.entity,
 				character: rec.character,
-				meta: rec.entity.video?.url
+				meta: rec.entity.text?.say !== undefined
+					? textMeta(rec.entity.text)
+					: rec.entity.video?.url
 					? VIDEO_META
 					: rec.character
 					? undefined

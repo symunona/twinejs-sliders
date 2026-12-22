@@ -28,7 +28,7 @@ import {
 	poseAssets,
 	splitPoseImage,
 	upgradeCharacter,
-	videoEntityIds
+	assetlessEntityIds
 } from '@sliders/scene-types';
 import type {AssetMetaRow, Manifest} from './types';
 
@@ -314,7 +314,7 @@ export function resolveSceneAssets(
 	}
 
 	// Linked videos have a url instead of an asset: nothing to resolve, nothing to miss.
-	const videos = videoEntityIds(scene, options.scenes);
+	const videos = assetlessEntityIds(scene, options.scenes);
 
 	function walk(current: Scene, inherited: boolean): void {
 		// 1 — bg. `null` is a patch clearing an inherited backdrop, not a reference.

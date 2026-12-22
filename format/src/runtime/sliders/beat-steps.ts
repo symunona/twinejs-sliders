@@ -21,7 +21,13 @@ export function stopIndices(beats: Beat[]): number[] {
 	const stops: number[] = [];
 
 	for (let i = 0; i < beats.length; i++) {
-		if (beats[i].kind === 'say' || beats[i].kind === 'box') {
+		const beat = beats[i];
+
+		if (
+			beat.kind === 'say' ||
+			beat.kind === 'box' ||
+			(beat.kind === 'wait' && beat.click)
+		) {
 			stops.push(i);
 		}
 	}

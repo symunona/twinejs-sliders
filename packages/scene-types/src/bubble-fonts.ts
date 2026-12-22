@@ -41,7 +41,10 @@ export interface BubbleFont {
 }
 
 /**
- * Eight comic faces, ordered loudest to quietest.
+ * Comic faces, ordered loudest to quietest, then the two game faces.
+ *
+ * Every stack names a Korean face second. None of the Latin ones has Hangul, and CSS falls
+ * back per letter, so Korean words land in a face of the same weight with no setting.
  *
  * Not alphabetical on purpose: an author opening this dropdown is choosing a VOICE, and the
  * useful neighbours are the ones that sound alike. Display faces for shouting first, then
@@ -52,59 +55,92 @@ export const BUBBLE_FONTS: readonly BubbleFont[] = [
 		id: 'bangers',
 		label: 'Bangers',
 		family: 'Bangers',
-		stack: "'Bangers', 'Comic Sans MS', cursive",
+		stack: "'Bangers', 'Black Han Sans', 'Comic Sans MS', cursive",
 		weights: [400]
 	},
 	{
 		id: 'luckiest-guy',
 		label: 'Luckiest Guy',
 		family: 'Luckiest Guy',
-		stack: "'Luckiest Guy', 'Comic Sans MS', cursive",
+		stack: "'Luckiest Guy', 'Black Han Sans', 'Comic Sans MS', cursive",
 		weights: [400]
 	},
 	{
 		id: 'bowlby-one',
 		label: 'Bowlby One SC',
 		family: 'Bowlby One SC',
-		stack: "'Bowlby One SC', 'Comic Sans MS', cursive",
+		stack: "'Bowlby One SC', 'Black Han Sans', 'Comic Sans MS', cursive",
 		weights: [400]
 	},
 	{
 		id: 'comic-neue',
 		label: 'Comic Neue',
 		family: 'Comic Neue',
-		stack: "'Comic Neue', 'Comic Sans MS', cursive",
+		stack: "'Comic Neue', 'Jua', 'Comic Sans MS', cursive",
 		weights: [400, 700]
 	},
 	{
 		id: 'patrick-hand',
 		label: 'Patrick Hand',
 		family: 'Patrick Hand',
-		stack: "'Patrick Hand', 'Comic Sans MS', cursive",
+		stack: "'Patrick Hand', 'Gaegu', 'Comic Sans MS', cursive",
 		weights: [400]
 	},
 	{
 		id: 'gloria-hallelujah',
 		label: 'Gloria Hallelujah',
 		family: 'Gloria Hallelujah',
-		stack: "'Gloria Hallelujah', 'Comic Sans MS', cursive",
+		stack: "'Gloria Hallelujah', 'Gaegu', 'Comic Sans MS', cursive",
 		weights: [400]
 	},
 	{
 		id: 'shadows-into-light',
 		label: 'Shadows Into Light',
 		family: 'Shadows Into Light',
-		stack: "'Shadows Into Light', 'Comic Sans MS', cursive",
+		stack: "'Shadows Into Light', 'Gaegu', 'Comic Sans MS', cursive",
 		weights: [400]
 	},
 	{
 		id: 'architects-daughter',
 		label: "Architects Daughter",
 		family: 'Architects Daughter',
-		stack: "'Architects Daughter', 'Comic Sans MS', cursive",
+		stack: "'Architects Daughter', 'Gaegu', 'Comic Sans MS', cursive",
+		weights: [400]
+	},
+	{
+		id: 'titan-one',
+		label: 'Titan One',
+		family: 'Titan One',
+		stack: "'Titan One', 'Black Han Sans', 'Comic Sans MS', cursive",
+		weights: [400]
+	},
+	{
+		id: 'russo-one',
+		label: 'Russo One',
+		family: 'Russo One',
+		stack: "'Russo One', 'Do Hyeon', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif",
 		weights: [400]
 	}
 ];
+
+/** The Korean faces the stacks above fall back to. */
+const HANGUL_FAMILIES = ['Black Han Sans', 'Do Hyeon', 'Gaegu', 'Jua'];
+
+const HANGUL = /[\u1100-\u11ff\u3130-\u318f\uac00-\ud7a3]/;
+
+export function hasHangul(text: string): boolean {
+	return HANGUL.test(text);
+}
+
+/**
+ * The Korean faces' own stylesheet. Apart from `bubbleFontHref` because it lists a hundred
+ * slices per face: only a page with Korean on it asks.
+ */
+export function hangulFontHref(): string {
+	return `https://fonts.googleapis.com/css2?${HANGUL_FAMILIES.map(
+		name => `family=${name.replace(/ /g, '+')}`
+	).join('&')}&display=swap`;
+}
 
 const BY_ID = new Map(BUBBLE_FONTS.map(font => [font.id, font]));
 
@@ -137,10 +173,10 @@ export function bubbleFontStack(value: string | undefined): string | undefined {
 /**
  * The one stylesheet URL that fetches every catalogue face.
  *
- * All eight in ONE request rather than one request per font in use. The alternative —
+ * All of them in ONE request rather than one request per font in use. The alternative —
  * fetching only what a scene names — sounds thriftier and is worse in the place it matters:
  * a beat that overrides the font would then fetch mid-scene and the bubble would repaint a
- * beat late, on the reader's screen. Eight families is one ~30KB stylesheet and the faces
+ * beat late, on the reader's screen. That is one ~30KB stylesheet and the faces
  * themselves are only downloaded when something is actually set in them, because that is
  * how `@font-face` works.
  *

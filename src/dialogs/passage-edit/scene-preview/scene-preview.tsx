@@ -73,6 +73,8 @@ import {applySceneFix} from '../scene-errors/apply-scene-fix';
 import {SceneErrorBadge, SceneErrorPanel} from './scene-error-badge';
 import {ArtLoadingBar} from './art-loading-bar';
 import {SceneWeightWarning} from './scene-weight-warning';
+import {speakerStyle} from './speaker-style';
+import {textWrite} from './stage-text';
 import {VideoLinkBanner, VideoLinkForm, videoWrite} from './video-link';
 import {effectiveLocks, lockReason} from './scene-lock';
 import {useStageViewZoom} from './use-stage-view-zoom';
@@ -1054,11 +1056,32 @@ export const ScenePreview: React.FC<ScenePreviewProps> = ({
 	const handleAddBeat = React.useCallback(
 		(who: string) => {
 			focusAddedBeat.current = true;
-			commit([{insertBeat: beat, who}], EDIT_ORIGIN);
+			commit(
+				[
+					{
+						insertBeat: beat,
+						style: speakerStyle(parse.result?.scene.beats ?? [], beat, who),
+						who
+					}
+				],
+				EDIT_ORIGIN
+			);
 			openTab('beat');
 		},
-		[beat, commit, openTab]
+		[beat, commit, openTab, parse.result]
 	);
+
+	/** Words on the stage: in, selected, and the panel that edits them open. */
+	const handleAddText = React.useCallback(() => {
+		const write = textWrite(t('dialogs.passageEdit.scenePreview.text.sample'), [
+			...Object.keys(parse.result?.scene.entities ?? {}),
+			...Object.keys(stage.entities ?? {})
+		]);
+
+		commit([write], EDIT_ORIGIN);
+		select([write.id]);
+		openTab('transform');
+	}, [commit, openTab, parse.result, select, stage, t]);
 
 	/** A gesture was abandoned: neither optimistic value has text coming to replace it. */
 	const handleCancel = React.useCallback(() => {
@@ -2606,6 +2629,10 @@ export const ScenePreview: React.FC<ScenePreviewProps> = ({
 		...(assetItems.length > 0 ? [{separator: true as const}, ...assetItems] : []),
 		{separator: true as const},
 		{
+			label: t('dialogs.passageEdit.scenePreview.text.add'),
+			onClick: handleAddText
+		},
+		{
 			label: t('dialogs.passageEdit.scenePreview.video.add'),
 			onClick: () => setAddingVideo(true)
 		}
@@ -2805,6 +2832,7 @@ export const ScenePreview: React.FC<ScenePreviewProps> = ({
 				assetRevision={libraryVersion}
 				assets={assets}
 				beat={drawnBeat}
+				beats={parse.result?.scene.beats}
 				bubbleDefaults={bubbleDefaults}
 				muted={!sound || muted || soundPreview.playing}
 				onLink={handleLink}

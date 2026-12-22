@@ -727,6 +727,12 @@
 					"nothing": "Nothing to hear here",
 					"mute": "Preview sounds"
 				},
+				"text": {
+					"add": "Text on the stage",
+					"look": "Look",
+					"sample": "Text",
+					"words": "Words"
+				},
 				"video": {
 					"add": "Video link\u2026",
 					"address": "Video address: YouTube, Google Drive file, or a direct .mp4 / .webm link",

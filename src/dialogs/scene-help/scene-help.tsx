@@ -43,6 +43,7 @@ import {
 	ENTITY_FITS,
 	FIT_Z,
 	EMIT_KEYS,
+	TEXT_KEYS,
 	VIDEO_KEYS,
 	GRADE_KEYS,
 	MUSIC_DEFAULT_FADE,
@@ -96,6 +97,9 @@ const ENTITY_HELP: KeyHelp<typeof ENTITY_KEYS> = {
 	fit: `Draw this entity as a full-bleed PLANE instead of a sprite: it fills the stage and its picture is fitted to it. ${ENTITY_FITS.join(
 		' or '
 	)} — cover fills and crops, contain fits the whole picture in. A plane sits in the same z space as the cast, so a transparent PNG at z: 1 is a wall to stand behind. at:, of:, scale: and rot: do nothing on one; z:, opacity: and flip: still do. Without a z: it sits at ${FIT_Z}, behind everyone.`,
+	text: `Words on the stage, instead of an asset \u2014 sign: {at: [0, 0.3], text: {say: NO ENTRY, as: caption, w: 0.3, h: 0.1}}, or just text: NO ENTRY. They stay until a beat takes them away, and move and fade like any prop. w: and h: are the box as fractions of the stage; the type fits it. Same looks and marks as a bubble. Keys: ${TEXT_KEYS.join(
+		', '
+	)}. Merged per key over the beat before; text: ~ takes the words away.`,
 	video: `A video linked from the web, instead of an asset \u2014 film: {at: [0, 0], scale: 0.5, video: {url: https://youtu.be/\u2026}}. Nothing is uploaded: url: is a YouTube link, a Google Drive file link or a direct .mp4/.webm, and it stops working when its owner removes or unshares it. No ref: needed. At scale: 1 it is as big as the stage. Keys: ${VIDEO_KEYS.join(
 		', '
 	)}; all but url are true/false. Defaults: autoplay true, controls/muted/loop false. play: true starts it, play: false pauses \u2014 so autoplay: false on the entry plus a later beat video: {play: true} plays it on that click. Merged per key over the beat before; video: ~ resets. A Google Drive video cannot be started for the reader: they press its own play button, and they need access to the file.`,
@@ -193,7 +197,7 @@ const BEAT_HELP: KeyHelp<typeof BEAT_COMMAND_KEYS> = {
 	mark: 'Name this state so another scene can start from: it. Draws nothing.',
 	music: MUSIC_BEAT_HELP,
 	sfx: SFX_HELP,
-	wait: 'Pause, in seconds.'
+	wait: 'Pause, in seconds. wait: click holds for the reader instead, and the words on screen stay.'
 };
 
 const SAY_HELP: KeyHelp<typeof SAY_KEYS> = {
@@ -245,6 +249,8 @@ const BUBBLE_HELP: KeyHelp<typeof BUBBLE_KEYS> = {
 	enterDur:
 		'Seconds the enter animation takes. Default 0.2. 0 or enter: none = instant.',
 	color: 'Text colour.',
+	name:
+		'The name on a comms or terminal plate. Unset = the character\u2019s own name. On any other style it is set over the words.',
 	font: 'Font family, e.g. Georgia, serif.',
 	place: `Where the bubble sits: ${BUBBLE_PLACES.join(
 		', '

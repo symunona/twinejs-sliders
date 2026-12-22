@@ -13,7 +13,7 @@ import {parseScene} from '@sliders/scene-schema';
 import {
 	beatParts,
 	matchPassageName,
-	videoEntityIds
+	assetlessEntityIds
 } from '@sliders/scene-types';
 import type {MusicSpec, SceneStep, Scene} from '@sliders/scene-types';
 import type {SceneAssetRefs} from './bundle.types';
@@ -108,7 +108,7 @@ function addScene(
 	scenes?: (name: string) => Scene | undefined
 ): void {
 	// Linked videos: a url, no asset. Their `ref` is only the entity id.
-	const videos = videoEntityIds(scene, scenes);
+	const videos = assetlessEntityIds(scene, scenes);
 
 	// `bg: ~` means "removed" under `from:`, and removal names nothing.
 	add(sets.assetRefs, scene.bg);

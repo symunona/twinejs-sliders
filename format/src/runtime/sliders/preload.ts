@@ -28,6 +28,7 @@ import {currentPassage} from './history';
 import {buildPreloadPlan} from './preload-plan';
 import type {PreloadPlan} from './preload-plan';
 import {mountPreloadDebug, preloadDebugOn, preloadDelay} from './preload-debug';
+import {loadStoryFonts} from './fonts';
 import {sceneOf} from './scene-graph';
 
 const {warn} = createLoggers('scene');
@@ -392,12 +393,18 @@ async function run(bar: ReturnType<typeof mountBar>): Promise<void> {
 		type: 'plan'
 	});
 
+	const fonts = loadStoryFonts(
+		passages()
+			.map(passage => passage.source)
+			.join('\n')
+	);
 	const first = plan.tiers[0]?.assets.map(a => a.url) ?? [];
 	const sound = plan.sound.has(plan.start);
 	const boot = sound ? mountBoot() : undefined;
 	const verdict = sound ? probeAutoplay() : undefined;
 
 	await loader!.allSettled(first);
+	await fonts;
 	await firstSceneDrawn();
 
 	if (verdict) {

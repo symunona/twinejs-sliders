@@ -10,7 +10,9 @@ export {
 	beatTiming,
 	beatTransitions,
 	sceneTimeline,
-	timeBeat
+	timeBeat,
+	linePage,
+	wordsBeat
 } from './beat-timing';
 export type {
 	BeatAdvance,

@@ -127,10 +127,9 @@ export function youtubeEmbed(
 }
 
 /**
- * Entity ids this scene draws as linked videos: no asset behind them, whatever their `ref`
- * says. `scenes` resolves `from:`, since a patch scene rarely repeats the url.
+ * Entity ids with no asset behind them, whatever their `ref` says: linked videos and `text:`. `scenes` resolves `from:`, since a patch scene rarely repeats the url.
  */
-export function videoEntityIds(
+export function assetlessEntityIds(
 	scene: Scene,
 	scenes?: (name: string) => Scene | undefined
 ): Set<EntityId> {
@@ -142,14 +141,14 @@ export function videoEntityIds(
 		seen.add(current);
 
 		for (const [id, patch] of Object.entries(current.entities ?? {})) {
-			if (patch?.video?.url) {
+			if (patch?.video?.url || patch?.text?.say !== undefined) {
 				ids.add(id);
 			}
 		}
 
 		for (const beat of current.beats ?? []) {
 			for (const part of beatParts(beat)) {
-				if (part.patch?.video?.url) {
+				if (part.patch?.video?.url || part.patch?.text?.say !== undefined) {
 					ids.add(part.who);
 				}
 			}

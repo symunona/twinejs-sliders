@@ -97,6 +97,7 @@ export {
 	LINK_LIST_CSS,
 	RENDER_DOM_CSS,
 	injectBubbleFonts,
+	injectHangulFonts,
 	injectStyles
 } from './styles';
 export {SoundDeck} from './sound-deck';

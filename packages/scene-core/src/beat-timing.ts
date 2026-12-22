@@ -210,6 +210,10 @@ export function beatTiming(
 	}
 
 	if (beat.kind === 'wait') {
+		if (beat.click) {
+			return {...base, advance: 'reader'};
+		}
+
 		return {...base, advance: 'timer', holdSec: Math.max(beat.seconds, animSec)};
 	}
 
@@ -268,4 +272,70 @@ export function sceneTimeline(
 	});
 
 	return {beats: out, total: t};
+}
+
+/**
+ * `2/4`: where a line stands in its speaker's run of lines, or nothing for a run of one.
+ *
+ * A run is consecutive spoken beats that all carry this speaker; silent beats between them
+ * do not end it. The same words said again (another speaker joins in) are the same page.
+ */
+export function linePage(
+	beats: Beat[],
+	index: number,
+	who: EntityId
+): string | undefined {
+	const said = (i: number): string | null | undefined => {
+		const lines = beatLines(beats[i]);
+
+		return lines.length === 0
+			? undefined
+			: lines.find(line => line.who === who)?.text || null;
+	};
+	const here = index >= 0 && index < beats.length ? said(index) : undefined;
+
+	if (!here) {
+		return undefined;
+	}
+
+	let page = 1;
+	let total = 1;
+
+	for (const step of [-1, 1]) {
+		let last = here;
+
+		for (let i = index + step; i >= 0 && i < beats.length; i += step) {
+			const text = said(i);
+
+			if (text === null) {
+				break;
+			}
+
+			if (text !== undefined && text !== last) {
+				last = text;
+				total++;
+				page += step < 0 ? 1 : 0;
+			}
+		}
+	}
+
+	return total > 1 ? `${page}/${total}` : undefined;
+}
+
+/**
+ * The beat whose words are on screen while beat `index` holds: itself, or for a
+ * `- wait: click` the last one before it that said anything.
+ */
+export function wordsBeat(beats: Beat[], index: number): Beat | undefined {
+	for (let i = index; i >= 0; i--) {
+		if (beatLines(beats[i]).length > 0) {
+			return beats[i];
+		}
+
+		if (beats[index].kind !== 'wait') {
+			return undefined;
+		}
+	}
+
+	return undefined;
 }

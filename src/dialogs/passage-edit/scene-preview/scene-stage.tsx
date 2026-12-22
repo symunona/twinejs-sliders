@@ -14,7 +14,7 @@ import {
 	Transition,
 	beatLines
 } from '@sliders/scene-types';
-import {diffStages, timeBeat} from '@sliders/scene-core';
+import {diffStages, linePage, timeBeat, wordsBeat} from '@sliders/scene-core';
 import type {ScrubChannel} from './timing-scrub';
 import './scene-stage.css';
 
@@ -46,6 +46,8 @@ export interface SceneStageProps {
 	 * it is exactly the thing that applies when the beat says nothing.
 	 */
 	sceneEase?: BeatEase;
+	/** Every beat of the scene: where a line stands in its speaker's run (`2/4`). */
+	beats?: Beat[];
 	/**
 	 * The look every line starts from: the story's `sliders.bubble.*` variables with the
 	 * scene's own `bubble:` over them, already merged.
@@ -104,6 +106,7 @@ export const SceneStage: React.FC<SceneStageProps> = ({
 	assetRevision,
 	assets,
 	beat,
+	beats,
 	bubbleDefaults,
 	muted = true,
 	onLink,
@@ -366,8 +369,13 @@ export const SceneStage: React.FC<SceneStageProps> = ({
 		(shown: Beat | undefined) => (() => void) | undefined
 	>();
 
-	showLinesRef.current = shown => {
+	showLinesRef.current = asked => {
 		const dialogue = dialogueRef.current;
+		// A `- wait: click` holds the words of the line before it.
+		const shown =
+			asked && beats?.[asked.index]?.kind === 'wait'
+				? wordsBeat(beats, asked.index)
+				: asked;
 
 		if (!dialogue) {
 			return undefined;
@@ -378,12 +386,15 @@ export const SceneStage: React.FC<SceneStageProps> = ({
 		const lines = shown ? beatLines(shown) : [];
 		const box = lines.find(line => line.who === undefined);
 		const speakers = lines.filter(line => line.who !== undefined);
+		const names = new Map<string, string | undefined>();
 		const specs = (characterBubble: (who: string) => BubbleStyle | undefined) =>
 			speakers.map(line => ({
 				style: mergeBubbleStyle(
 					mergeBubbleStyle(bubbleDefaults, characterBubble(line.who!)),
 					line.style
 				),
+				name: names.get(line.who!) ?? rendererRef.current?.characterOf(line.who!)?.name,
+				page: shown && linePage(beats ?? [], shown.index, line.who!),
 				text: line.text,
 				who: line.who!
 			}));
@@ -406,12 +417,16 @@ export const SceneStage: React.FC<SceneStageProps> = ({
 				offStage.map(line =>
 					assetsRef.current
 						.character(line.who!)
-						.then(character => [line.who!, character?.bubble] as const)
+						.then(character => {
+							names.set(line.who!, character?.name);
+
+							return [line.who!, character?.bubble] as const;
+						})
 				)
 			).then(found => {
 				const library = new Map(found);
 
-				if (live && found.some(([, bubble]) => bubble)) {
+				if (live && (names.size > 0 || found.some(([, bubble]) => bubble))) {
 					dialogue.setBubbles(specs(who => onStage(who) ?? library.get(who)));
 				}
 			});

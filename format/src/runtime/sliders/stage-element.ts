@@ -13,9 +13,11 @@ import {
 	beatTiming,
 	beatTransitions,
 	diffStages,
+	linePage,
 	resolveStage,
 	runBeats,
-	timeTransitions
+	timeTransitions,
+	wordsBeat
 } from '@sliders/scene-core';
 import type {BeatTiming} from '@sliders/scene-core';
 import {
@@ -589,6 +591,9 @@ export class SlidersStage extends CustomElement {
 
 			if (timing.lines.length > 0) {
 				await this.showLine(beat);
+			}
+
+			if (timing.lines.length > 0 || timing.advance === 'reader') {
 				this.waitForReader(timing);
 				return;
 			}
@@ -623,6 +628,7 @@ export class SlidersStage extends CustomElement {
 	 */
 	private async showLine(beat: Beat): Promise<void> {
 		const lines = beatLines(beat);
+		const index = this.scene?.beats?.indexOf(beat) ?? -1;
 		const box = lines.find(line => line.who === undefined);
 		const bubbles = await Promise.all(
 			lines
@@ -639,6 +645,8 @@ export class SlidersStage extends CustomElement {
 						),
 						line.style
 					),
+					name: await this.speakerName(line.who!),
+					page: linePage(this.scene?.beats ?? [], index, line.who!),
 					text: line.text,
 					who: line.who!
 				}))
@@ -687,7 +695,13 @@ export class SlidersStage extends CustomElement {
 		publishStage(target);
 
 		if (index >= 0) {
-			await this.showLine(beats[index]);
+			const words = wordsBeat(beats, index);
+
+			if (words) {
+				await this.showLine(words);
+			} else {
+				this.dialogue?.clear();
+			}
 		} else {
 			this.dialogue?.clear();
 			this.dialogue?.setBox(null);
@@ -732,9 +746,15 @@ export class SlidersStage extends CustomElement {
 	 * no way out that did not involve a mouse.
 	 */
 	canAdvance(): boolean {
+		if (this.beatIndex < (this.scene?.beats?.length ?? 0)) {
+			return true;
+		}
+
+		// The step after the last line only brings the links up. With `show: never` there is
+		// nothing to bring up, so that step is the way out itself.
 		return (
-			this.beatIndex < (this.scene?.beats?.length ?? 0) ||
-			this.hasAttribute('data-waiting')
+			this.hasAttribute('data-waiting') &&
+			!(this.scene?.linkList?.show === 'never' && this.soleWayOut())
 		);
 	}
 
@@ -782,6 +802,12 @@ export class SlidersStage extends CustomElement {
 	 * narrator speaks without standing anywhere, and their character exists only in the
 	 * manifest.
 	 */
+	private async speakerName(who: string): Promise<string | undefined> {
+		return (
+			this.renderer?.characterOf(who) ?? (await manifestResolver.character(who))
+		)?.name;
+	}
+
 	private async bubbleDefaults(who: string) {
 		const onStage = this.renderer?.characterOf(who);
 

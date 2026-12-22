@@ -328,8 +328,35 @@ beats:
 | `z` | numeric escape hatch within a layer |
 | `grade` | live colour grade on the art, bytes untouched. Map, merges per key on a beat. See Colour grade. |
 | `emit` | particle emitter overrides, on an emitter asset only. Map, merges per key on a beat, `emit: ~` clears. See [19](19-particles.md). |
+| `text` | words on the stage: a string, or a map. Merges per key on a beat, `text: ~` clears. See Text, below. |
 | `video` | a linked video: `url` + booleans `play` `autoplay` `controls` `muted` `loop`. Merges per key on a beat, `video: ~` resets. See Video, below. |
 | `if` | on stage only when the condition holds. Its beats go with it. See Conditions. |
+
+### Text — `text:`
+
+Words that belong to the stage, not to a speaker: a sign, a label, a title card, a log. The
+entity needs no asset. It moves, fades and stacks like any prop.
+
+```yaml
+props:
+  sign: {at: [0, 0.4], text: NO ENTRY}
+  card: {at: [0, 0], text: {say: "EPIC 01\nRAMP IT UP", as: title}}
+  log: {at: [0.5, 0], text: {say: "Fix the ==truck==", as: terminal, name: "> LOG"}}
+beats:
+  - sign: {text: OPEN}      # only the words change
+  - sign: {text: ~}         # words gone
+```
+
+| Key | Does |
+|---|---|
+| `say` | the words. Same inline marks as a line |
+| `as` | look: `caption` (default, no plate), `title`, `terminal`, or any speech style |
+| `name` | heading, on looks that have a plate for one |
+| `w` `h` | box, fractions of the stage |
+| `align` `valign` `bg` `accent` `color` `font` `size` | as in `bubble:` |
+
+Type is fitted to the box. `size` caps it. So a longer language gets smaller letters, not a
+bigger box.
 
 ### Video — `video:`
 
@@ -664,6 +691,7 @@ No parallax. A plane does not counter-translate with the camera (yet).
 | `- mira: {pose: angry, at: -0.25, say: "…"}` | mutate stage **and** speak, one beat |
 | `- box: "text"` | narration box, no speaker |
 | `- wait: 0.5` | pause, seconds |
+| `- wait: click` | hold for the reader. The words on screen stay up (`box: ""` would clear them) |
 | `- fx: thunder` | fire an effect |
 | `- mark: tense` | name this state so `from:` can target it. Renders nothing. |
 | `- sfx: door` | one-shot sound |
@@ -814,11 +842,23 @@ without moving the text inside it.
 | Name | Looks like |
 |---|---|
 | `comic` | fat squircle balloon, thick ink outline, straight spike |
-| `shard` | hard panel on an offset colour plate, lightning-bolt tail |
-| `impact` | `shard` plus an accent mark at the corner opposite the tail |
+| `shard` | jagged white panel, black edge, accent line, square in the corner, lightning-bolt tail |
+| `impact` | `shard` with a big `!` over its right end |
+| `comms` | radio panel: name tab, page counter. Stands at the bottom, off centre |
+| `terminal` | dark panel with a heading line |
+| `title` | title card |
 | `thought` | scalloped cloud, a trail of shrinking puffs instead of a tail |
 
 A shape and a CSS preset cannot be combined — one token, and a shape replaces the box.
+
+Each brings its own font, box and place (`STYLE_DEFAULTS`). A key on the line wins.
+
+- Name on `comms` / `terminal`: `bubble: {name: …}`, else the character's name, else the id.
+- Counter on `comms` (`2/4`): counted from the run of lines by one speaker. Never typed.
+
+Korean: each comic font names a Korean one behind it. The player fetches those only when the
+story has Hangul, and waits for the fonts (max 5 s) before the first scene. No network = the
+system's own Korean font.
 
 ### Comic fonts
 

@@ -9,8 +9,16 @@
  *     editor can put a dot in the gutter and a squiggle under the range.
  */
 
-import {LineCounter, isAlias, isMap, isScalar, isSeq, parseDocument} from 'yaml';
-import type {Pair, Scalar, YAMLMap, YAMLSeq} from 'yaml';
+import {
+	LineCounter,
+	YAMLMap,
+	isAlias,
+	isMap,
+	isScalar,
+	isSeq,
+	parseDocument
+} from 'yaml';
+import type {Pair, Scalar, YAMLSeq} from 'yaml';
 import {parseCondition} from './condition';
 import {
 	BUBBLE_ALIGNS,
@@ -32,9 +40,11 @@ import {
 	EMIT_RANGES,
 	VIDEO_FLAGS,
 	VIDEO_KEYS,
-	videoEntityIds,
+	TEXT_KEYS,
+	assetlessEntityIds,
 	videoSource,
 	type EntityVideo,
+	type EntityText,
 	clampEmitValue,
 	normalizeHex,
 	type EmitNumberKey,
@@ -133,6 +143,7 @@ export const ENTITY_KEYS = [
 	'grade',
 	'emit',
 	'video',
+	'text',
 	'motion',
 	'locked',
 	'ref',
@@ -1226,6 +1237,7 @@ function parseBubbleStyle(
 				break;
 			}
 
+			case 'name':
 			case 'bg':
 			case 'accent':
 			case 'color':
@@ -2106,6 +2118,21 @@ function parseEntityBody(
 				break;
 			}
 
+			case 'text': {
+				if (isNullNode(pair.value)) {
+					body.patch.text = null;
+					break;
+				}
+
+				const text = parseEntityText(ctx, pair.value);
+
+				if (text) {
+					body.patch.text = text;
+				}
+
+				break;
+			}
+
 			case 'emit': {
 				// Like `grade:`: a map merged per key, `emit: ~` clears.
 				if (isNullNode(pair.value)) {
@@ -2413,6 +2440,46 @@ function parseGrade(ctx: Ctx, node: unknown): EntityGrade | undefined {
 	}
 
 	return grade;
+}
+
+/**
+ * `text: HEAVY OBJECT` or `text: {say: HEAVY OBJECT, as: caption, w: 0.2, h: 0.06}`.
+ *
+ * The style keys are a bubble's, read by the bubble parser so the two cannot drift.
+ */
+function parseEntityText(ctx: Ctx, node: unknown): EntityText | undefined {
+	if (!isMap(node)) {
+		const say = asString(ctx, node, 'text');
+
+		return say === undefined ? undefined : {say};
+	}
+
+	const style = new YAMLMap();
+	let say: string | undefined;
+
+	for (const pair of (node as YAMLMap).items as Pair<unknown, unknown>[]) {
+		const key = keyName(pair);
+
+		if (key === 'say') {
+			say = asString(ctx, pair.value, 'text');
+		} else if (key !== undefined && !(TEXT_KEYS as readonly string[]).includes(key)) {
+			const fix = keyFix(key, TEXT_KEYS);
+
+			addError(ctx, 'unknown-key', `Unknown text key '${key}'.`, pair.key, {
+				...fix,
+				hint: fix.hint ?? `text takes ${TEXT_KEYS.join(', ')}.`
+			});
+		} else {
+			style.items.push(pair as never);
+		}
+	}
+
+	const text: EntityText = {
+		...(say !== undefined ? {say} : {}),
+		...(style.items.length > 0 ? parseBubbleStyle(ctx, style, 'text') : {})
+	};
+
+	return Object.keys(text).length > 0 ? text : undefined;
 }
 
 /**
@@ -3959,6 +4026,10 @@ function parseBeat(
 		}
 
 		case 'wait': {
+			if (isScalar(pair.value) && pair.value.value === 'click') {
+				return {click: true, index, kind: 'wait', seconds: 0};
+			}
+
 			const seconds = asNumber(ctx, pair.value, 'wait');
 
 			return seconds === undefined
@@ -4894,7 +4965,7 @@ function parseSceneDoc(text: string): ParseResult {
 
 	// Under `from:` the url may be the parent's, which this block cannot see.
 	if (scene.from === undefined && ctx.videoNodes.length > 0) {
-		const linked = videoEntityIds(scene);
+		const linked = assetlessEntityIds(scene);
 
 		for (const {id, node} of ctx.videoNodes) {
 			if (!linked.has(id)) {

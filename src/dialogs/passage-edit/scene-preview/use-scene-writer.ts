@@ -41,6 +41,7 @@ import type {
 } from '@sliders/scene-edit';
 import type {
 	Beat,
+	BubbleStyle,
 	Camera,
 	EntityId,
 	EntityKind,
@@ -360,6 +361,8 @@ export interface BeatSpeakerWrite {
 export interface BeatInsertWrite {
 	insertBeat: number;
 	who: string;
+	/** What the line starts out looking like. */
+	style?: BubbleStyle;
 }
 
 /** One beat gone, `beats[removeBeat]`, every line of it — the scene settings' "delete beat". */
@@ -556,7 +559,12 @@ export function buildWriteEdit(
 	}
 
 	if (isBeatInsertWrite(write)) {
-		return insertBeatLine(context.blockText, write.insertBeat, write.who);
+		return insertBeatLine(
+			context.blockText,
+			write.insertBeat,
+			write.who,
+			write.style
+		);
 	}
 
 	if (isBeatRemoveWrite(write)) {

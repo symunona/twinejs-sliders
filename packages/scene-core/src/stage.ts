@@ -56,6 +56,7 @@ export function cloneEntity(entity: StageEntity): StageEntity {
 		...(entity.grade ? {grade: {...entity.grade}} : {}),
 		...(entity.emit ? {emit: {...entity.emit}} : {}),
 		...(entity.video ? {video: {...entity.video}} : {}),
+		...(entity.text ? {text: {...entity.text}} : {}),
 		...(entity.stretch ? {stretch: cloneVec(entity.stretch)} : {}),
 		...(entity.motion ? {motion: {...entity.motion}} : {})
 	};
@@ -196,6 +197,10 @@ export function mergePatch(
 			patch.video === null ? undefined : {...next.video, ...patch.video};
 	}
 
+	if (patch.text !== undefined) {
+		next.text = patch.text === null ? undefined : {...next.text, ...patch.text};
+	}
+
 	return next;
 }
 
@@ -221,6 +226,7 @@ export function materialize(id: string, patch: EntityPatch): StageEntity {
 		grade: normalizeGrade(patch.grade),
 		emit: normalizeEmit(patch.emit),
 		...(patch.video ? {video: {...patch.video}} : {}),
+		...(patch.text ? {text: {...patch.text}} : {}),
 		pose: patch.pose,
 		poseLoop: patch.poseLoop,
 		ref: patch.ref,

@@ -11,7 +11,8 @@
  * The flanking rule keeps ordinary text ordinary. A mark opens only after the start of the
  * text, a space or punctuation, and before something that is not a space. It closes only
  * after a non-space and before the end, a space or punctuation. So `snake_case`, `2*3*4`,
- * `a==b` and `x == y` all stay as written. An unclosed mark is just its characters.
+ * `a==b` and `x == y` all stay as written. Korean, Japanese and Chinese letters count as a
+ * boundary: `*미라*는` has no space after the mark and never will. An unclosed mark is just its characters.
  * `\*` `\_` `\=` `\~` `\\` spell the character itself.
  */
 
@@ -140,7 +141,10 @@ function isSpace(unit: Unit): boolean {
 
 /** Start or end of the text, a space, or punctuation. A link is a letter. */
 function isBoundary(unit: Unit | undefined): boolean {
-	return unit === undefined || (typeof unit === 'string' && /[\s\p{P}\p{S}]/u.test(unit));
+	return unit === undefined || (typeof unit === 'string' &&
+			/[\s\p{P}\p{S}\p{Script=Hangul}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u.test(
+				unit
+			));
 }
 
 function mergeText(nodes: MarkupNode[]): MarkupNode[] {

@@ -6,8 +6,8 @@ import {
 } from '../bubble-fonts';
 
 describe('BUBBLE_FONTS', () => {
-	it('ships the eight comic faces the dropdown offers', () => {
-		expect(BUBBLE_FONTS).toHaveLength(8);
+	it('ships the eight comic faces and the two deck faces', () => {
+		expect(BUBBLE_FONTS).toHaveLength(10);
 	});
 
 	it('has no duplicate ids — an id is what a story writes into font:', () => {
@@ -31,7 +31,7 @@ describe('BUBBLE_FONTS', () => {
 	// lettering. That is the whole reason the catalogue carries stacks and not bare names.
 	it('ends every stack in a generic fallback', () => {
 		for (const font of BUBBLE_FONTS) {
-			expect(font.stack.endsWith('cursive')).toBe(true);
+			expect(/(cursive|sans-serif)$/.test(font.stack)).toBe(true);
 		}
 	});
 });
@@ -51,7 +51,7 @@ describe('bubbleFont', () => {
 describe('bubbleFontStack', () => {
 	it('expands a catalogue token', () => {
 		expect(bubbleFontStack('bangers')).toBe(
-			"'Bangers', 'Comic Sans MS', cursive"
+			"'Bangers', 'Black Han Sans', 'Comic Sans MS', cursive"
 		);
 	});
 

@@ -16,6 +16,7 @@ import {useTranslation} from 'react-i18next';
 import type {EntityId, Stage} from '@sliders/scene-types';
 import {TextSelect} from '../../../components/control/text-select';
 import {NumberField} from './number-field';
+import {StageTextFields} from './stage-text';
 import {
 	TRANSFORM_MAX_ROT,
 	TRANSFORM_MAX_SCALE,
@@ -76,6 +77,7 @@ export const TransformPanel: React.FC<TransformPanelProps> = props => {
 		<div className="scene-sidebar-section" data-testid="transform-panel">
 			<div className="scene-sidebar-heading">{entity.id}</div>
 			{note && <p className="scene-sidebar-empty">{note}</p>}
+			<StageTextFields disabled={disabled} entity={entity} onWrite={write} />
 			{plane ? (
 				<p className="scene-sidebar-empty">{label('plane')}</p>
 			) : (

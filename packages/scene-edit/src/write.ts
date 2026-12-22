@@ -16,7 +16,12 @@
 import {isMap, isScalar} from 'yaml';
 import type {Pair, Scalar, YAMLMap} from 'yaml';
 import {BOX_KEYS, ENTITY_KEYS} from '@sliders/scene-schema';
-import type {EntityId, EntityKind, EntityPatch} from '@sliders/scene-types';
+import type {
+	BubbleStyle,
+	EntityId,
+	EntityKind,
+	EntityPatch
+} from '@sliders/scene-types';
 import {formatNumber, formatValue} from './format';
 import {
 	BEAT_COMMANDS,
@@ -931,6 +936,7 @@ export function removeEntityBeats(
  */
 export const BUBBLE_KEY_ORDER = [
 	'as',
+	'name',
 	'place',
 	'anchor',
 	'sizing',
@@ -1187,10 +1193,20 @@ export function insertBeatPart(
 export function insertBeatLine(
 	text: string,
 	index: number,
-	who: string
+	who: string,
+	style?: BubbleStyle
 ): TextEdit | undefined {
 	const parsed = parseBlock(text);
-	const line = `- ${who}: ""`;
+	const {as, ...bubble} = style ?? {};
+	const keys = [
+		...(as !== undefined ? [`as: ${formatValue('as', as)}`] : []),
+		...(Object.keys(bubble).length > 0
+			? [`bubble: ${formatBubbleMap(Object.entries(bubble))}`]
+			: [])
+	];
+	const line = keys.length
+		? `- ${who}: {${who === 'box' ? 'text' : 'say'}: "", ${keys.join(', ')}}`
+		: `- ${who}: ""`;
 
 	if (!parsed) {
 		return appendAtEnd(text, `beats:\n  ${line}`);

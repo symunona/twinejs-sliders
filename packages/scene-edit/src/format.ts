@@ -10,6 +10,7 @@ import {stringify} from 'yaml';
 import {
 	EMIT_KEYS,
 	VIDEO_KEYS,
+	TEXT_KEYS,
 	GRADE_KEYS,
 	LAYER_BASELINE,
 	type EntityLink,
@@ -183,6 +184,15 @@ export function formatValue(
 		const emit = value as Record<string, unknown>;
 		const parts = EMIT_KEYS.filter(name => emit[name] !== undefined).map(
 			name => `${name}: ${formatScalar(emit[name])}`
+		);
+
+		return `{${parts.join(', ')}}`;
+	}
+
+	if (key === 'text' && isPlainObject(value)) {
+		const text = value as Record<string, unknown>;
+		const parts = TEXT_KEYS.filter(name => text[name] !== undefined).map(
+			name => `${name}: ${formatScalar(text[name])}`
 		);
 
 		return `{${parts.join(', ')}}`;

@@ -8,7 +8,9 @@
 import {
 	DEFAULT_HIGHLIGHT,
 	HIGHLIGHT_PRESETS,
-	bubbleFontHref
+	bubbleFontHref,
+	bubbleFontStack,
+	hangulFontHref
 } from '@sliders/scene-types';
 
 const STYLE_ID = 'sliders-render-dom-styles';
@@ -651,6 +653,9 @@ ${Object.entries(HIGHLIGHT_PRESETS)
 .sliders-grid-line[data-kind='baseline'] { background: rgba(255, 216, 74, 0.45); }
 `;
 
+const RUSSO = bubbleFontStack('russo-one');
+const TITAN = bubbleFontStack('titan-one');
+
 export const DIALOGUE_CSS = `
 .sliders-dialogue {
 	position: absolute;
@@ -797,6 +802,110 @@ export const DIALOGUE_CSS = `
 .sliders-bubble-body {
 	position: relative;
 	z-index: 1;
+}
+
+/*
+ * The deck looks: drawn panels with a voice of their own. Font, colour and highlight come
+ * with the look; \`font:\`, \`color:\` still win.
+ */
+.sliders-text-plate {
+	position: absolute;
+	inset: 0;
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	background: var(--sliders-bubble-bg, none);
+	color: var(--sliders-bubble-color, #ffffff);
+	font-family: var(--sliders-bubble-font, inherit);
+	line-height: 1.25;
+	white-space: pre-wrap;
+}
+
+.sliders-text-plate[data-shape] { background: none; }
+.sliders-text-plate > .sliders-bubble-body { flex: 0 1 auto; min-height: 0; }
+.sliders-text-plate[data-valign='middle'] { justify-content: safe center; }
+.sliders-text-plate[data-valign='bottom'] { justify-content: safe flex-end; }
+.sliders-text-plate[data-align='left'] { text-align: left; }
+.sliders-text-plate[data-align='centre'],
+.sliders-text-plate[data-align='center'] { text-align: center; }
+.sliders-text-plate[data-align='right'] { text-align: right; }
+
+.sliders-text {
+	position: absolute;
+	inset: 0;
+	container-type: size;
+	font: 16px/1.25 system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+.sliders-bubble[data-style='comms'],
+.sliders-bubble[data-style='terminal'],
+.sliders-text-plate[data-style='comms'],
+.sliders-text-plate[data-style='terminal'],
+.sliders-text-plate[data-style='title'],
+.sliders-bubble[data-style='title'] {
+	--sliders-mark-bg: none;
+	--sliders-mark-color: #ff9900;
+	color: var(--sliders-bubble-color, #00ffff);
+	font-family: var(--sliders-bubble-font, ${RUSSO});
+	text-shadow: 0 0.05em 0.15em rgba(0, 10, 40, 0.7);
+}
+
+.sliders-bubble[data-style='shard'],
+.sliders-bubble[data-style='impact'],
+.sliders-text-plate[data-style='shard'],
+.sliders-text-plate[data-style='impact'] {
+	--sliders-mark-bg: none;
+	--sliders-mark-color: #ff9900;
+	color: var(--sliders-bubble-color, #000000);
+	font-family: var(--sliders-bubble-font, ${TITAN});
+	line-height: 1.15;
+}
+
+.sliders-bubble[data-style='caption'],
+.sliders-box[data-style='caption'],
+.sliders-text-plate[data-style='caption'] {
+	--sliders-mark-bg: none;
+	--sliders-mark-color: #ff9900;
+	background: var(--sliders-bubble-bg, none);
+	box-shadow: none;
+	color: var(--sliders-bubble-color, #ffffff);
+	font-family: var(--sliders-bubble-font, ${RUSSO});
+	text-shadow: 0 0.06em 0.2em rgba(0, 0, 0, 0.7);
+}
+
+.sliders-bubble[data-style='caption'] .sliders-bubble-tail { display: none !important; }
+
+.sliders-bubble-tab {
+	position: absolute;
+	z-index: 1;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	overflow: hidden;
+	color: #00ffc7;
+	line-height: 1;
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+[data-style='terminal'] > .sliders-bubble-tab { justify-content: flex-start; }
+
+.sliders-bubble-page {
+	position: absolute;
+	z-index: 1;
+	right: 2.2em;
+	bottom: 0.7em;
+	line-height: 1;
+}
+
+.sliders-bubble-tab:empty,
+.sliders-bubble-page:empty { display: none; }
+
+/* Korean breaks at spaces, not inside a word. A word wider than the box still breaks. */
+.sliders-bubble-body,
+.sliders-box-body {
+	word-break: keep-all;
+	overflow-wrap: break-word;
 }
 
 .sliders-bubble-name {
@@ -984,9 +1093,10 @@ export const DIALOGUE_CSS = `
  * narration box alike, and the text keeps its own colour. \`--sliders-mark-bg\` to restyle.
  */
 .sliders-bubble mark,
+.sliders-text mark,
 .sliders-box mark {
 	background: var(--sliders-mark-bg, rgba(255, 210, 0, 0.45));
-	color: inherit;
+	color: var(--sliders-mark-color, inherit);
 	border-radius: 2px;
 	padding: 0 0.1em;
 }
@@ -1107,6 +1217,28 @@ export function injectBubbleFonts(
 	link.rel = 'stylesheet';
 	link.href = bubbleFontHref();
 	head.appendChild(link);
+}
+
+const HANGUL_LINK_ID = 'sliders-bubble-fonts-hangul';
+
+/** The Korean faces. Asked for by the first Korean words drawn, not by every page. */
+export function injectHangulFonts(
+	doc: Document | undefined = globalThis.document
+): HTMLLinkElement | undefined {
+	const known = doc?.getElementById(HANGUL_LINK_ID);
+
+	if (!doc || known) {
+		return (known as HTMLLinkElement | null) ?? undefined;
+	}
+
+	const link = doc.createElement('link');
+
+	link.id = HANGUL_LINK_ID;
+	link.rel = 'stylesheet';
+	link.href = hangulFontHref();
+	(doc.head ?? doc.documentElement)?.appendChild(link);
+
+	return link;
 }
 
 /** Idempotent. Safe to call from every mount. */

@@ -590,6 +590,7 @@ describe('half-typed and malformed input', () => {
 			scale: 0.8,
 			stretch: {x: 1.5, y: 0.75},
 			motion: {id: 'scroll_infinite_left', speed: 12},
+			text: {say: 'NO ENTRY', as: 'caption', w: 0.3},
 			locked: true,
 			z: 2
 		};

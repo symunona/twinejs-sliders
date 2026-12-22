@@ -497,52 +497,69 @@ const comic: BubbleShapeFn = input => {
 };
 
 /**
- * The impact panel: a hard-edged slab with an offset colour plate behind it and a jagged
- * bolt for a tail. The reference is a comic caption box, not a balloon — nothing about it
- * is round, and its corners are deliberately a degree or two off square.
+ * The jagged panel: white face, accent plate, black plate, a bolt for a tail. Two looks:
+ * `shard` wears an accent square on the corner away from the tail, `impact` a big "!"
+ * standing on its right end.
+ *
+ * The plates are strokes of ONE outline, widest first, so they follow every corner and
+ * the tail without a second set of points.
  */
 function shardParts(input: BubbleShapeInput, withMark: boolean) {
 	const {width, height, seed} = input;
 	const next = rng(seed);
-	const skew = clamp(Math.min(width, height) * 0.02, 2, 9);
-	const stroke = clamp(Math.min(width, height) * 0.02, 2, 6);
-	const base = clamp(Math.min(width, height) * 0.3, 18, 70);
+	const short = Math.min(width, height);
+	const skew = clamp(short * 0.035, 2, 14);
+	const plate = clamp(short * 0.028, 2, 9);
+	const ink = clamp(short * 0.04, 3, 12);
+	const base = clamp(short * 0.3, 18, 70);
 	const shape = skewedRectPoints(width, height, skew, next);
 	const tail = tailGeometry(input, base);
 	const outline = tail
 		? spliceTail(shape, tail.baseA, tail.baseB, boltPoints(tail, next)).closed
 		: shape;
 	const colour = cssColour(input.color, '#ffffff');
-	const accent = cssColour(input.accent, '#3fc1cd');
-	// The plate sits away from the tail, so the tail still reads against the art.
-	const shiftX = input.side === 'left' ? stroke * 2 : -stroke * 2;
-	const shiftY = input.side === 'above' ? -stroke * 2 : stroke * 2;
-	const plate = outline.map(p => ({x: p.x + shiftX, y: p.y + shiftY}));
-	const mark = withMark ? markPoints(input, next) : [];
-	const all = [...outline, ...plate, ...mark.flat()];
-	const margin = Math.ceil(overshoot(all, width, height) + stroke);
-	const marks = mark
-		.map(m => `<path d="${polyPath(m)}" fill="${accent}"/>`)
-		.join('');
+	const accent = cssColour(input.accent, withMark ? '#713fdd' : '#4fc6ca');
+	const mark = withMark ? markPoints(input, next) : [cornerPoints(input)];
+	const all = [...outline, ...mark.flat()];
+	const margin = Math.ceil(overshoot(all, width, height) + (plate + ink) * 2);
+	const stroke = (pts: Pt[], fill: string, w: number) =>
+		`<path d="${polyPath(pts)}" fill="${fill}" stroke="${fill}" stroke-width="${n(
+			w
+		)}" stroke-linejoin="miter" stroke-miterlimit="6"/>`;
+	const marks =
+		mark.map(m => stroke(m, '#000000', ink * 1.6)).join('') +
+		mark.map(m => `<path d="${polyPath(m)}" fill="${accent}"/>`).join('');
+	const body =
+		stroke(outline, '#000000', (plate + ink) * 2) + stroke(outline, accent, plate * 2);
+	const face = `<path d="${polyPath(outline)}" fill="${colour}"/>`;
+	const inset = plate + short * 0.1;
 
 	return {
-		svg: svgWrap(
-			width,
-			height,
-			margin,
-			`<path d="${polyPath(plate)}" fill="${accent}"/>` +
-				marks +
-				`<path d="${polyPath(outline)}" fill="${colour}" stroke="${accent}" ` +
-				`stroke-width="${n(stroke)}" stroke-linejoin="miter"/>`
-		),
+		svg: svgWrap(width, height, margin, body + face + marks),
 		margin,
 		padding: {
-			top: height * 0.1 + stroke,
-			right: width * 0.07 + stroke,
-			bottom: height * 0.1 + stroke,
-			left: width * 0.07 + stroke
+			top: inset,
+			right: inset + (withMark ? markWidth(input) : 0),
+			bottom: inset,
+			left: inset + (withMark ? 0 : short * 0.06)
 		}
 	};
+}
+
+/** The accent square on the top corner away from the tail. */
+function cornerPoints(input: BubbleShapeInput): Pt[] {
+	const {width, height, side, anchor} = input;
+	const size = clamp(Math.min(width, height) * 0.17, 8, 46);
+	const right = side === 'right' || (!!anchor && side !== 'left' && anchor.x < width / 2);
+	const x = right ? width - size * 0.55 : -size * 0.45;
+	const y = (side === 'below' ? height - size * 0.35 : -size * 0.65);
+
+	return [
+		{x, y: y + size * 0.06},
+		{x: x + size * 1.02, y},
+		{x: x + size * 1.06, y: y + size * 0.94},
+		{x: x + size * 0.08, y: y + size}
+	];
 }
 
 /** The tail is a bolt: out, back across itself, out again. Three vertices do it. */
@@ -565,30 +582,38 @@ function boltPoints(
 	];
 }
 
+/** How much of the face the "!" stands on, so the words keep clear of it. */
+function markWidth(input: BubbleShapeInput): number {
+	return Math.min(input.height * 0.34, input.width * 0.2);
+}
+
 /**
- * The accent mark outside the corner furthest from the tail: a bar and a dot, tilted.
- *
- * It is the loudest thing in the reference art and it carries no text, so it goes where
- * the text is not — and it lives outside the box, which is what `margin` is for.
+ * The "!" on the right end: a tapered bar that sticks out over the top edge, and its dot.
+ * Leans outward. Under a bubble whose tail leaves the top it still sits high: the tail is
+ * thinner than the mark and reads over it.
  */
 function markPoints(input: BubbleShapeInput, next: () => number): Pt[][] {
-	const {width, height, side} = input;
-	const size = clamp(Math.min(width, height) * 0.22, 14, 54);
-	// Away from the tail: `side` names where the BUBBLE is, so `above` means the tail leaves
-	// the bottom edge and the mark belongs at the top.
-	const right = side !== 'left';
-	const top = side !== 'below';
-	const x = right ? width + size * 0.25 : -size * 1.25;
-	const y = top ? -size * 1.35 : height + size * 0.35;
-	const tilt = 0.12 + next() * 0.08;
-	const quad = (ox: number, oy: number, w: number, h: number): Pt[] => [
-		{x: x + ox, y: y + oy},
-		{x: x + ox + w, y: y + oy - w * tilt},
-		{x: x + ox + w + h * tilt, y: y + oy + h - w * tilt},
-		{x: x + ox + h * tilt, y: y + oy + h}
-	];
+	const {width, height} = input;
+	const w = markWidth(input);
+	const lean = w * (0.5 + next() * 0.15);
+	const x = width - w * 0.95;
+	const top = -height * 0.32;
+	const foot = height * 0.5;
 
-	return [quad(0, 0, size * 0.42, size * 0.8), quad(0, size * 0.95, size * 0.42, size * 0.3)];
+	return [
+		[
+			{x: x + lean * 0.5, y: top + height * 0.05},
+			{x: x + w + lean, y: top},
+			{x: x + w * 0.62, y: foot},
+			{x: x + w * 0.02, y: foot - height * 0.04}
+		],
+		[
+			{x: x + w * 0.04, y: foot + height * 0.05},
+			{x: x + w * 0.52, y: foot + height * 0.09},
+			{x: x + w * 0.44, y: foot + height * 0.27},
+			{x: x - w * 0.04, y: foot + height * 0.24}
+		]
+	];
 }
 
 const shard: BubbleShapeFn = input => shardParts(input, false);
@@ -679,6 +704,194 @@ const thought: BubbleShapeFn = input => {
 };
 
 // ---------------------------------------------------------------------------
+// The game panels: comms, terminal, title. No tail, no wobble: they are screens.
+// ---------------------------------------------------------------------------
+
+const HUD_ACCENT = '#00f0ff';
+
+/** A rectangle with its corners cut, clockwise from the top left. */
+function cutRect(x: number, y: number, w: number, h: number, cut: number): Pt[] {
+	return [
+		{x: x + cut, y},
+		{x: x + w - cut, y},
+		{x: x + w, y: y + cut},
+		{x: x + w, y: y + h - cut},
+		{x: x + w - cut, y: y + h},
+		{x: x + cut, y: y + h},
+		{x, y: y + h - cut},
+		{x, y: y + cut}
+	];
+}
+
+function line(pts: Pt[], stroke: string, width: number, extra = ''): string {
+	return `<path d="${polyPath(pts)}" fill="none" stroke="${stroke}" stroke-width="${n(
+		width
+	)}" ${extra}/>`;
+}
+
+/** The name plate's box, for the layer that sets the name on it. */
+export function namePlate(
+	name: string | undefined,
+	width: number,
+	height: number
+): {left: number; top: number; width: number; height: number} | undefined {
+	if (name === 'comms') {
+		const h = height * 0.17;
+
+		return {height: h, left: height * 0.14, top: height * 0.02, width: Math.min(width * 0.45, h * 7)};
+	}
+
+	return name === 'terminal'
+		? {
+				height: Math.min(height * 0.13, width * 0.12),
+				left: width * 0.06,
+				top: width * 0.02,
+				width: width * 0.88
+		  }
+		: undefined;
+}
+
+/** A radio panel: cut-corner glass, the speaker's name on a tab along the top. */
+const comms: BubbleShapeFn = ({width, height, color, accent}) => {
+	const stroke = clamp(height * 0.016, 1, 5);
+	const glass = cssColour(color, 'rgba(4,44,120,0.72)');
+	const glow = cssColour(accent, HUD_ACCENT);
+	const plate = namePlate('comms', width, height)!;
+	const top = plate.height * 0.55;
+	const cut = height * 0.14;
+	const x1 = plate.left;
+	const x2 = plate.left + plate.width;
+	const slant = plate.height * 0.6;
+	const outline: Pt[] = [
+		{x: x1, y: stroke},
+		{x: x2 - slant, y: stroke},
+		{x: x2, y: top},
+		{x: width - cut, y: top},
+		{x: width - stroke, y: top + cut},
+		{x: width - stroke, y: height - cut},
+		{x: width - cut, y: height - stroke},
+		{x: cut, y: height - stroke},
+		{x: stroke, y: height - cut},
+		{x: stroke, y: cut}
+	];
+	const tab: Pt[] = [
+		{x: x1 + slant * 0.2, y: stroke * 2.5},
+		{x: x2 - slant * 1.1, y: stroke * 2.5},
+		{x: x2 - slant * 0.2, y: plate.height},
+		{x: x1 - slant * 0.6, y: plate.height}
+	];
+	const bar: Pt[] = [
+		{x: x2 + slant * 0.4, y: top * 0.35},
+		{x: width - cut * 1.2, y: top * 0.35},
+		{x: width - cut * 0.9, y: top * 0.75},
+		{x: x2 + slant * 0.8, y: top * 0.75}
+	];
+	const margin = Math.ceil(stroke * 4);
+
+	return {
+		svg: svgWrap(
+			width,
+			height,
+			margin,
+			`<path d="${polyPath(outline)}" fill="${glass}"/>` +
+				`<path d="${polyPath(bar)}" fill="${glow}" opacity="0.28"/>` +
+				`<path d="${polyPath(tab)}" fill="#04123c"/>` +
+				line(outline, glow, stroke * 3.5, 'opacity="0.25"') +
+				line(outline, glow, stroke)
+		),
+		margin,
+		padding: {
+			top: plate.height + height * 0.07,
+			right: height * 0.16,
+			bottom: height * 0.1,
+			left: height * 0.16
+		}
+	};
+};
+
+/** A log screen: a heading bar over a dark sheet. */
+const terminal: BubbleShapeFn = ({width, height, color, accent}) => {
+	const short = Math.min(width, height);
+	const stroke = clamp(short * 0.008, 1, 4);
+	const glass = cssColour(color, 'rgba(3,20,58,0.88)');
+	const glow = cssColour(accent, HUD_ACCENT);
+	const plate = namePlate('terminal', width, height)!;
+	const outline = cutRect(0, 0, width, height, short * 0.05);
+	const y = plate.top + plate.height;
+	const margin = Math.ceil(stroke * 3);
+
+	return {
+		svg: svgWrap(
+			width,
+			height,
+			margin,
+			`<path d="${polyPath(outline)}" fill="${glass}"/>` +
+				line(outline, glow, stroke * 3, 'opacity="0.25"') +
+				line(outline, glow, stroke) +
+				`<path d="M${n(plate.left)} ${n(y)} H${n(plate.left + plate.width)}" stroke="${glow}" ` +
+				`stroke-width="${n(stroke)}"/>`
+		),
+		margin,
+		padding: {
+			top: y + short * 0.04,
+			right: width * 0.06,
+			bottom: short * 0.06,
+			left: width * 0.06
+		}
+	};
+};
+
+/** A title card: a glass octagon, the bottom corners cut deeper than the top. */
+const title: BubbleShapeFn = ({width, height, color, accent}) => {
+	const short = Math.min(width, height);
+	const stroke = clamp(short * 0.012, 1, 5);
+	const glass = cssColour(color, 'rgba(6,96,92,0.72)');
+	const glow = cssColour(accent, '#2ff5e0');
+	const ring = (inset: number): Pt[] => {
+		const low = height * 0.34;
+		const high = height * 0.08;
+		const x = inset;
+		const r = width - inset;
+
+		return [
+			{x: width * 0.18, y: height * 0.09 + inset},
+			{x: width * 0.22, y: inset},
+			{x: width * 0.78, y: inset},
+			{x: width * 0.82, y: height * 0.09 + inset},
+			{x: r - high * 0.3, y: height * 0.09 + inset},
+			{x: r, y: height * 0.09 + high * 0.3 + inset},
+			{x: r, y: height - low},
+			{x: r - low * 0.9, y: height - inset},
+			{x: x + low * 0.9, y: height - inset},
+			{x, y: height - low},
+			{x, y: height * 0.09 + high * 0.3 + inset},
+			{x: x + high * 0.3, y: height * 0.09 + inset}
+		];
+	};
+	const margin = Math.ceil(stroke * 3);
+
+	return {
+		svg: svgWrap(
+			width,
+			height,
+			margin,
+			`<path d="${polyPath(ring(stroke * 4))}" fill="${glass}"/>` +
+				line(ring(0), '#1b2f5c', stroke * 2) +
+				line(ring(stroke * 3), glow, stroke) +
+				`<path d="M${n(width * 0.3)} ${n(height * 0.065)} H${n(width * 0.7)}" stroke="${glow}" ` +
+				`stroke-width="${n(height * 0.04)}" opacity="0.7"/>`
+		),
+		margin,
+		padding: {
+			top: height * 0.17,
+			right: width * 0.13,
+			bottom: height * 0.12,
+			left: width * 0.13
+		}
+	};
+};
+
+// ---------------------------------------------------------------------------
 // Registry
 // ---------------------------------------------------------------------------
 
@@ -686,7 +899,10 @@ export const BUBBLE_SHAPE_FNS: Record<BubbleShapeName, BubbleShapeFn> = {
 	comic,
 	shard,
 	impact,
-	thought
+	thought,
+	comms,
+	terminal,
+	title
 };
 
 export function isBubbleShape(name: string | undefined): name is BubbleShapeName {
