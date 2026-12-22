@@ -12,8 +12,8 @@
  * snapshot taken when the session opened would hand it the story from ten edits ago.
  */
 
-import {buildStoryMap, catalogFromManifest, lintStory} from '@sliders/story-map';
-import type {LintFinding, Manifest, StoryMap} from '@sliders/story-map';
+import {buildStoryMap, lintStory} from '@sliders/story-map';
+import type {LintFinding, StoryMap} from '@sliders/story-map';
 import {extractSceneBlock} from '@sliders/scene-index';
 import {parseScene} from '@sliders/scene-schema';
 import {matchPassageName} from '@sliders/scene-types';
@@ -28,6 +28,7 @@ import {
 	useAssetStore,
 	useLibraryVersion
 } from '../dialogs/sliders-assets/asset-store-context';
+import {storyCatalog} from '../dialogs/sliders-assets/story-catalog';
 import {useServerSyncContext} from '../store/persistence/server';
 import {syncRecord} from '../store/persistence/server/sync-record';
 import {
@@ -75,33 +76,6 @@ export interface UseVoiceToolEnvOptions {
 	story: Story;
 }
 
-/** The story's library as a `story-map` manifest. Built on demand, never cached stale. */
-function manifestOf(
-	assets: {bytes: number; hash: string; id: string; kind: string; mime: string; name: string; tags: string[]; h: number; w: number; ownerCharacter?: string}[],
-	characters: unknown[]
-): Manifest {
-	return {
-		assets: assets.map(asset => ({
-			bytes: asset.bytes,
-			h: asset.h,
-			hash: asset.hash,
-			id: asset.id,
-			kind: asset.kind,
-			mime: asset.mime,
-			name: asset.name,
-			ownerCharacter: asset.ownerCharacter,
-			tags: asset.tags,
-			w: asset.w
-		})),
-		characters,
-		// The editor's library has no "the bytes are gone" state — a blob it lists is a
-		// blob it holds. Missing is a server-side idea, and the panel is not the server.
-		missing: [],
-		rev: 0,
-		version: 1
-	};
-}
-
 export function useVoiceToolEnv(options: UseVoiceToolEnvOptions): VoiceToolEnv {
 	const {getCenter, screenshot, setCenter, story} = options;
 	const {dispatch} = useUndoableStoriesContext();
@@ -147,28 +121,7 @@ export function useVoiceToolEnv(options: UseVoiceToolEnvOptions): VoiceToolEnv {
 	}, []);
 
 	/** The manifest and the parsed scenes, both of which three tools want. */
-	const catalog = React.useCallback(async () => {
-		const [assets, characters, names] = await Promise.all([
-			assetStore.list({includePoseImages: true}),
-			assetStore.listCharacters(),
-			// Test doubles of the store predate the library.
-			assetStore.nameIndex?.()
-		]);
-
-		return catalogFromManifest({
-			...manifestOf(assets, characters),
-			...(names
-				? {
-						ambiguous: names.ambiguous,
-						shadowed: manifestOf(names.shadowed, []).assets,
-						qualified: {
-							assets: names.qualifiedAssets,
-							characters: names.qualifiedCharacters
-						}
-				  }
-				: {})
-		});
-	}, [assetStore]);
+	const catalog = React.useCallback(() => storyCatalog(assetStore), [assetStore]);
 
 	const scenesOf = React.useCallback((): Map<string, Scene> => {
 		const scenes = new Map<string, Scene>();

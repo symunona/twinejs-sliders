@@ -279,6 +279,28 @@
 	font-size: 85%;
 }
 
+/* Too large for a slide. In the flow, not over the art: it has to be read. */
+.sliders-tile-heavy {
+	background: var(--faint-yellow);
+	border-radius: var(--corner-round);
+	color: var(--black);
+	font-size: 80%;
+	line-height: 1.3;
+	padding: 2px 4px;
+}
+
+.sliders-tile-heavy-size {
+	display: block;
+	font-weight: bold;
+}
+
+.sliders-tile-heavy svg {
+	height: 14px;
+	margin-right: 3px;
+	vertical-align: -2px;
+	width: 14px;
+}
+
 /* Every scene this art appears in, on ONE line--the rest is in the tooltip. */
 .sliders-tile-uses {
 	color: var(--gray);

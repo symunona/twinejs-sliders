@@ -72,6 +72,7 @@ import {BeatPanel} from './beat-panel';
 import {applySceneFix} from '../scene-errors/apply-scene-fix';
 import {SceneErrorBadge, SceneErrorPanel} from './scene-error-badge';
 import {ArtLoadingBar} from './art-loading-bar';
+import {SceneWeightWarning} from './scene-weight-warning';
 import {effectiveLocks, lockReason} from './scene-lock';
 import {useStageViewZoom} from './use-stage-view-zoom';
 import {BeatTimeline} from './beat-timeline';
@@ -3277,6 +3278,7 @@ export const ScenePreview: React.FC<ScenePreviewProps> = ({
 			</div>
 			{stageTools}
 			<ArtLoadingBar />
+			<SceneWeightWarning passages={passages} scene={parse.result?.scene} />
 			<SceneErrorBadge
 				errors={parse.errors}
 				onToggle={() => toggleTab('problems')}

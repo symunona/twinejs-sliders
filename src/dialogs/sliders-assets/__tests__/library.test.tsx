@@ -282,6 +282,29 @@ describe('Library rail', () => {
 	});
 });
 
+describe('Library upload', () => {
+	it('adds an oversized file and says so', async () => {
+		const {ana, story} = await setup();
+
+		renderLibrary(story);
+		await screen.findAllByRole('checkbox', {name: 'dialogs.library.attach'});
+
+		const input = document.querySelector<HTMLInputElement>(
+			'.upload-button input[type="file"]'
+		)!;
+
+		fireEvent.change(input, {
+			target: {files: [new File([new Uint8Array(2_100_000)], 'poster.png')]}
+		});
+		expect(
+			await screen.findByText(/dialogs\.slidersAssets\.tooLarge\.uploaded/)
+		).toBeInTheDocument();
+		expect(
+			byName(ana, ana.engine.binding(story.id)!.own, 'poster')
+		).toBeDefined();
+	});
+});
+
 describe('Library tile menu', () => {
 	async function showTavern(s: Setup) {
 		s.ana.engine.bind(s.story.id, [s.tavernId]);

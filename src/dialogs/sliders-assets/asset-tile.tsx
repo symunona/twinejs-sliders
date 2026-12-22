@@ -1,5 +1,6 @@
 import {assetFragment, musicFragment} from '@sliders/asset-store';
 import {AssetMeta} from '@sliders/scene-types';
+import {bytesLabel} from '@sliders/story-map';
 import {
 	IconDots,
 	IconMusic,
@@ -27,6 +28,7 @@ import {setAssetDragData} from '../passage-edit/scene-preview/asset-drag';
 import type {AssetDragPayload} from '../passage-edit/scene-preview/asset-drag';
 import {copyText} from '../../util/copy-text';
 import {AssetPreview} from './asset-preview';
+import {AssetSizeChip} from './asset-size-chip';
 import {LIBRARY_ASSET_MIME} from './library/library-model';
 import {ParticleTilePreview, useParticleHover} from './particle-tile-preview';
 import {SoundPreview} from './sound-preview';
@@ -70,18 +72,6 @@ export interface AssetTileProps {
 	 * still running, which is not the same as "used" — see `useSyncedRefs`.
 	 */
 	unreferenced?: boolean;
-}
-
-function formatBytes(bytes: number): string {
-	if (bytes < 1024) {
-		return `${bytes} B`;
-	}
-
-	if (bytes < 1024 * 1024) {
-		return `${Math.round(bytes / 1024)} KB`;
-	}
-
-	return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 export const AssetTile: React.FC<AssetTileProps> = props => {
@@ -272,7 +262,7 @@ export const AssetTile: React.FC<AssetTileProps> = props => {
 							title={t('dialogs.slidersAssets.assetDetail', {
 								width: meta.w,
 								height: meta.h,
-								size: formatBytes(meta.bytes),
+								size: bytesLabel(meta.bytes),
 								format: meta.mime.replace(/^image\//, '')
 							})}
 						>
@@ -288,6 +278,7 @@ export const AssetTile: React.FC<AssetTileProps> = props => {
 			>
 				{meta.name}
 			</div>
+			<AssetSizeChip assets={[meta]} />
 			<TileUses passages={usedIn ?? []} />
 			<div className="sliders-tile-badges">
 				{badges}

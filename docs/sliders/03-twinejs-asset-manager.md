@@ -69,6 +69,21 @@ Sniff before converting:
 Animated input → store unchanged, mark `animated: true`. Transcoding animations needs a
 real wasm encoder; not v1.
 
+## Size warnings
+
+Advice, never a block. Thresholds + verdict: `packages/story-map/src/asset-size.ts`, one copy.
+
+| what | warns over |
+|---|---|
+| still image | 2 MB |
+| animated image (gif, animated webp) | 5 MB |
+| sound | 5 MB |
+| whole slide: distinct art the scene draws, `from:` included | 15 MB |
+
+Decimal MB. Stored bytes, so after the WebP step. Shown: Library tile (+ how to fix), notice
+right after an upload, scene editor bottom left (click = list), `twine-cli lint`.
+No video: linked by URL, no stored bytes.
+
 ## Asset ids
 
 - Identity: short random id, `a_8f21`. Stable when a file is re-uploaded after an edit.

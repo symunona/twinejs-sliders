@@ -636,6 +636,11 @@
 				"makeDefaultPrompt": "Write this beat's bubble style (style, font, colours, sizing, alignment, enter animation, anchor, size) into the start passage as the story's defaults? No beat or passage is changed."
 			},
 			"scenePreview": {
+				"weight": {
+					"assets": "{{count}} large file on this slide ({{total}} in all)",
+					"assets_plural": "{{count}} large files on this slide ({{total}} in all)",
+					"slide": "Heavy slide: {{total}} to load, aim for under {{limit}}"
+				},
 				"loadingArt": "Loading art… {{done}} of {{total}}",
 				"title": "Scene Editor",
 				"timing": {
@@ -1237,6 +1242,15 @@
 			"openCharacter": "Open {{name}} in the character editor",
 			"search": "Search",
 			"title": "Assets",
+			"tooLarge": {
+				"chip": "Large file: {{size}}",
+				"hint": {
+					"animated": "Over {{limit}}, loads slowly. Use fewer frames or a smaller picture.",
+					"sound": "Over {{limit}}, loads slowly. Trim it or export at a lower bitrate.",
+					"still": "Over {{limit}}, loads slowly. Shrink it or export it again as WebP."
+				},
+				"uploaded": "Added, but large for a slide: {{names}}. The Library tile says how to shrink it."
+			},
 			"unreferenced": "Unused",
 			"unreferencedCharacterTitle": "No scene in this story casts this character.",
 			"unreferencedTitle": "No scene in this story names this asset.",

@@ -35,6 +35,8 @@ import {matchPassageName} from '@sliders/scene-types';
 import type {Scene, SceneError} from '@sliders/scene-types';
 import {resolveSceneAssets, unusedAssets} from './assets';
 import type {AssetCatalog} from './assets';
+import {SCENE_SIZE_LIMIT, weighAssets} from './asset-size';
+import {bytesLabel} from './map';
 import type {PassageLike, StoryLike} from './types';
 
 export interface LintFinding {
@@ -490,10 +492,38 @@ export function lintStory(input: StoryLintInput): LintFinding[] {
 			return matched === undefined ? undefined : byPassage.get(matched);
 		};
 		const seenMissing = new Set<string>();
+		const seenHeavy = new Set<string>();
+
+		const manifestFile = `${ref}/assets.json`;
 
 		for (const entry of scenes) {
 			const rows = resolveSceneAssets(entry.scene, catalog, {scenes: lookup});
 			const file = fileOf(entry.passage);
+			const weight = weighAssets(rows, catalog);
+
+			if (weight.totalOver) {
+				findings.push({
+					file,
+					level: 'warn',
+					line: entry.block.lineOffset + 1,
+					message: `Heavy slide: its art is ${bytesLabel(weight.totalBytes)}, over ${bytesLabel(SCENE_SIZE_LIMIT)}. It loads slowly.`
+				});
+			}
+
+			// Once per asset, on the manifest: the fix is to the file, not to a scene.
+			for (const heavy of weight.oversized) {
+				if (seenHeavy.has(heavy.id)) {
+					continue;
+				}
+
+				seenHeavy.add(heavy.id);
+				findings.push({
+					file: manifestFile,
+					level: 'warn',
+					line: 0,
+					message: `Asset ${heavy.id} '${heavy.name}' is ${bytesLabel(heavy.bytes)}, over ${bytesLabel(heavy.limit)} (${heavy.sizeClass}). It loads slowly.`
+				});
+			}
 
 			// Cast refs name characters, which no row carries by name.
 			for (const [id, patch] of Object.entries(entry.scene.entities ?? {})) {
@@ -552,8 +582,6 @@ export function lintStory(input: StoryLintInput): LintFinding[] {
 				}
 			}
 		}
-
-		const manifestFile = `${ref}/assets.json`;
 
 		for (const id of catalog.missing) {
 			if (seenMissing.has(id)) {
