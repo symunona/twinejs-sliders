@@ -119,3 +119,11 @@ describe('useStorySceneErrors()', () => {
 		expect(result.current).toBe(first);
 	});
 });
+
+it('badges a from: loop, and clears it when another passage breaks it', () => {
+	const a = fakePassage({name: 'a', text: '[scene]\nfrom: b\nbg: x'});
+	const b = fakePassage({name: 'b', text: '[scene]\nfrom: a\nbg: x'});
+
+	expect(storySceneErrors([a, b])).toEqual({[a.id]: 1, [b.id]: 1});
+	expect(storySceneErrors([a, {...b, text: '[scene]\nfrom: ~\nbg: x'}])).toEqual({});
+});

@@ -70,3 +70,26 @@ describe('parseSceneText', () => {
 		expect(result.states.length).toBeGreaterThanOrEqual(1);
 	});
 });
+
+describe('from: loops', () => {
+	const text = '[scene]\nfrom: city\nbg: b';
+
+	it('reports a scene that inherits from itself, with a fix', () => {
+		const {errors, states} = parseSceneText(text, [{name: 'city', text}], 'city');
+
+		expect(errors.filter(error => error.severity === 'error')).toEqual([
+			expect.objectContaining({
+				code: 'from-cycle',
+				fix: expect.objectContaining({replaces: 'city', text: '~'}),
+				line: 2
+			})
+		]);
+		expect(states).toHaveLength(1);
+	});
+
+	it('says nothing about another scene inheriting from it', () => {
+		const passages = [{name: 'city', text: '[scene]\nbg: b'}, {name: 'street', text}];
+
+		expect(parseSceneText(text, passages, 'street').errors).toEqual([]);
+	});
+});

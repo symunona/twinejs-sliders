@@ -99,7 +99,12 @@ export const PassageEditContents: React.FC<
 	 * preview dialog all read it, and parsing three times would let them disagree about what
 	 * the scene currently says.
 	 */
-	const parse = useSceneParse(sceneText, story.passages);
+	const parse = useSceneParse(
+		sceneText,
+		story.passages,
+		undefined,
+		passage.name
+	);
 	/**
 	 * The soft lock (spec 11). `undefined` unless someone else has this passage open, and
 	 * always `undefined` with no server or no socket, which is what makes presence a thing

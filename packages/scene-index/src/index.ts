@@ -16,6 +16,7 @@ import {extractSceneBlock} from './extract-scene-block';
 
 export {extractSceneBlock} from './extract-scene-block';
 export type {SceneBlock} from './extract-scene-block';
+export {fromLoopError} from './from-loop';
 
 export interface SceneIndexEntry {
 	/** Name of the passage the scene was authored in. */

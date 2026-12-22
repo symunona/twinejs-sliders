@@ -134,12 +134,12 @@ export function assetlessEntityIds(
 	scenes?: (name: string) => Scene | undefined
 ): Set<EntityId> {
 	const ids = new Set<EntityId>();
-	const seen = new Set<Scene>();
+	// By name, never by object: `scenes` may parse a fresh Scene on every call, and a scene
+	// that inherits from itself would then never be seen twice.
+	const seen = new Set<string>();
 	let current: Scene | undefined = scene;
 
-	while (current && !seen.has(current)) {
-		seen.add(current);
-
+	while (current) {
 		for (const [id, patch] of Object.entries(current.entities ?? {})) {
 			if (patch?.video?.url || patch?.text?.say !== undefined) {
 				ids.add(id);
@@ -155,9 +155,16 @@ export function assetlessEntityIds(
 		}
 
 		// `Passage@mark` (`splitSceneRef`, which lives above this package).
-		current = current.from
-			? scenes?.(current.from.replace(/(?<=.)@.*$/s, '').trim())
-			: undefined;
+		const parent: string | undefined = current.from
+			?.replace(/(?<=.)@.*$/s, '')
+			.trim();
+
+		if (!parent || seen.has(parent)) {
+			break;
+		}
+
+		seen.add(parent);
+		current = scenes?.(parent);
 	}
 
 	return ids;

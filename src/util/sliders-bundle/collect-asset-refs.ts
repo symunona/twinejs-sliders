@@ -217,7 +217,12 @@ export function collectAssetRefs(story: Story): SceneAssetRefs {
 	const sets = emptyRefSets();
 	const names = story.passages.map(passage => passage.name);
 	// Only for `from:` scenes that patch an inherited video, whose url the parent holds.
+	const parsed = new Map<string, Scene | undefined>();
 	const sceneNamed = (name: string): Scene | undefined => {
+		if (parsed.has(name)) {
+			return parsed.get(name);
+		}
+
 		const matched = matchPassageName(names, name);
 		const block = extractSceneBlock(
 			matched === undefined
@@ -225,7 +230,10 @@ export function collectAssetRefs(story: Story): SceneAssetRefs {
 				: story.passages[names.indexOf(matched)].text
 		);
 
-		return block ? parseScene(block.text).scene : undefined;
+		const scene = block ? parseScene(block.text).scene : undefined;
+
+		parsed.set(name, scene);
+		return scene;
 	};
 
 	for (const passage of story.passages) {

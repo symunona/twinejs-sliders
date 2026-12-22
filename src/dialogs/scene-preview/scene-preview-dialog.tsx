@@ -119,7 +119,12 @@ export const ScenePreviewDialog: React.FC<ScenePreviewDialogProps> & {
 	const text = usePassageDocText(handle) ?? fallback?.text ?? '';
 	// Unconditional, because hooks are. Parsing nothing is cheap and returns the empty parse.
 	// An open editor already parses this Doc; reuse that one so the two never disagree.
-	const fallbackParse = useSceneParse(source ? '' : text, story.passages);
+	const fallbackParse = useSceneParse(
+		source ? '' : text,
+		story.passages,
+		undefined,
+		fallback?.name
+	);
 	const parse = source?.parse ?? fallbackParse;
 	/**
 	 * Spec 11 soft lock: somebody else is in this passage. Read-only until "take edit",

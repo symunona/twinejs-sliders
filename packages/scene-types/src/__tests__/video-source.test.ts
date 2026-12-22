@@ -1,4 +1,5 @@
-import {videoSource, youtubeEmbed} from '../video-source';
+import {assetlessEntityIds, videoSource, youtubeEmbed} from '../video-source';
+import type {Scene} from '../index';
 
 const ID = 'dQw4w9WgXcQ';
 
@@ -53,4 +54,40 @@ it('loops a YouTube video as a playlist of itself', () => {
 		start: '5'
 	});
 	expect(url.searchParams.has('origin')).toBe(false);
+});
+
+describe('assetlessEntityIds', () => {
+	// A new object per call, as a lookup that parses does. Capped, so a regression fails
+	// instead of hanging jest.
+	function lookup(from: Record<string, string>) {
+		let calls = 0;
+
+		return (name: string) => {
+			if (++calls > 50) {
+				throw new Error('from: walk does not end');
+			}
+
+			return {
+				beats: [],
+				entities: {[`${name}-clip`]: {video: {url: 'https://a.test/f.mp4'}}},
+				from: from[name]
+			} as unknown as Scene;
+		};
+	}
+
+	it('ends on a scene that inherits from itself', () => {
+		const scenes = lookup({a: 'a'});
+
+		expect([...assetlessEntityIds(scenes('a'), scenes)]).toEqual(['a-clip']);
+	});
+
+	it('ends on a longer loop, marks included, and still visits every scene', () => {
+		const scenes = lookup({a: 'b@enter', b: 'c', c: 'a@x'});
+
+		expect([...assetlessEntityIds(scenes('a'), scenes)].sort()).toEqual([
+			'a-clip',
+			'b-clip',
+			'c-clip'
+		]);
+	});
 });

@@ -334,3 +334,10 @@ describe('particle sprites', () => {
 		expect(refs.assetRefs).toEqual(['fire', 'lamp-glow', 'p-flame']);
 	});
 });
+
+it('ends on a scene that inherits from itself', () => {
+	const story = storyOf(['[scene]\nfrom: city\nbg: street/day']);
+
+	story.passages[0].name = 'city';
+	expect(collectAssetRefs(story).assetRefs).toEqual(['street/day']);
+});

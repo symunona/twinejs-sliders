@@ -12,7 +12,7 @@
  *     most of them.
  *   - results are cached per passage text, under a key describing everything OUTSIDE the
  *     passage that its errors depend on — the story's passage names (link targets) and
- *     its vars sections (`if:` conditions). Typing inside one scene therefore reparses
+ *     its vars sections (`if:` conditions) and its `from:` lines (loops). Typing inside one scene therefore reparses
  *     that one passage, not the whole story.
  */
 
@@ -25,7 +25,7 @@ import {Passage} from '../../store/stories';
 export type PassageErrorCounts = Record<string, number>;
 
 /**
- * Cache of passage text -> error count, valid only for one story context. Module-level so
+ * Cache of passage name and text -> error count, valid only for one story context. Module-level so
  * that leaving the story map and coming back does not throw the work away.
  */
 let cache = new Map<string, number>();
@@ -36,12 +36,19 @@ const maxCacheEntries = 2000;
 
 /**
  * Everything outside a passage that changes what its errors are: the names other passages
- * can be linked to, and the variables their vars sections set. `passageVariables` gives up
+ * can be linked to, the scenes they inherit (a `from:` loop is every member's error), and
+ * the variables their vars sections set. `passageVariables` gives up
  * on the first line that is not `name: value`, so this stays cheap on prose.
  */
 function storyContextKey(passages: Passage[]): string {
 	return passages
-		.map(passage => `${passage.name} ${passageVariables(passage.text).join(',')}`)
+		.map(passage =>
+			[
+				passage.name,
+				passageVariables(passage.text).join(','),
+				...(passage.text.match(/^[ \t]*from[ \t]*:.*$/gm) ?? [])
+			].join(' ')
+		)
 		.join('\n');
 }
 
@@ -61,13 +68,15 @@ export function storySceneErrors(passages: Passage[]): PassageErrorCounts {
 	const counts: PassageErrorCounts = {};
 
 	for (const passage of passages) {
-		let count = cache.get(passage.text);
+		// The name too: whether `from: X` is a loop depends on who says it.
+		const cached = `${passage.name}\n${passage.text}`;
+		let count = cache.get(cached);
 
 		if (count === undefined) {
-			count = parseSceneText(passage.text, indexed).errors.filter(
+			count = parseSceneText(passage.text, indexed, passage.name).errors.filter(
 				error => error.severity === 'error'
 			).length;
-			cache.set(passage.text, count);
+			cache.set(cached, count);
 		}
 
 		if (count > 0) {

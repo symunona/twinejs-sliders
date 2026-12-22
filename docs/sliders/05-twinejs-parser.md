@@ -69,7 +69,7 @@ Every error carries a position. No bare "parse failed".
 | `unknown-pose` | `pose:` not in that character's poses *(fork only)* |
 | `unknown-link` | `[[name]]` with no `links:` entry and no inline target |
 | `unknown-from` | `from:` target or `@mark` missing *(index only)* |
-| `from-cycle` | `from:` graph is not a DAG *(index only)* |
+| `from-cycle` | `from:` leads back to the scene itself, directly or through others. Editor + map badge, with a fix (`from: ~`); lint via the index |
 
 ## Three validation tiers
 
