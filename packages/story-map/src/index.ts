@@ -12,6 +12,7 @@ export {
 	catalogFromManifest,
 	catalogRows,
 	coverRow,
+	languageRow,
 	referencedAssetIds,
 	resolveSceneAssets,
 	unusedAssets

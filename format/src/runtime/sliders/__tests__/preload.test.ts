@@ -52,6 +52,26 @@ jest.mock('../assets', () => {
 	};
 });
 
+const lang = {codes: [] as string[], text: '', unsaid: false};
+
+jest.mock('../language', () => ({
+	LANGUAGE_EVENT: 'sliders-language',
+	languageText: () => lang.text,
+	languageUnsaid: () => lang.unsaid,
+	languages: () => lang.codes,
+	mountLanguages: () => {
+		if (lang.codes.length < 2) {
+			return undefined;
+		}
+
+		const nav = document.createElement('nav');
+
+		nav.className = 'sliders-languages';
+		document.body.append(nav);
+		return {remove: () => nav.remove()};
+	}
+}));
+
 import {
 	autoplayAllowed,
 	pendingFor,
@@ -101,6 +121,7 @@ beforeAll(() => {
 });
 
 beforeEach(() => {
+	Object.assign(lang, {codes: [], text: '', unsaid: false});
 	downloads.clear();
 	fetched.length = 0;
 	document.body.innerHTML = '';
@@ -316,6 +337,43 @@ describe('player preload', () => {
 			button!.click();
 			await whenRevealed();
 			expect(preloading()).toBe(false);
+		});
+	});
+
+	describe('languages', () => {
+		const flags = () => document.querySelector('.sliders-languages');
+
+		it('waits for Play while the reader has not said which, sound or not', async () => {
+			Object.assign(lang, {codes: ['en', 'ko'], unsaid: true});
+			preloadArt();
+			expect(flags()).not.toBeNull();
+			await flush();
+			await release('hall');
+			await release('theme');
+			await release('mira-idle');
+
+			const button = document.querySelector<HTMLButtonElement>('.sliders-boot__play');
+
+			expect(button?.disabled).toBe(false);
+			expect(preloading()).toBe(true);
+			button!.click();
+			await whenRevealed();
+			expect(preloading()).toBe(false);
+			expect(autoplayAllowed()).toBe(true);
+			expect(flags()).toBeNull();
+		});
+
+		it('goes straight on when they have', async () => {
+			Object.assign(lang, {codes: ['en', 'ko']});
+			await openStory();
+			expect(preloading()).toBe(false);
+			expect(flags()).toBeNull();
+		});
+
+		it('shows no flags for one language', async () => {
+			preloadArt();
+			expect(flags()).toBeNull();
+			await flush();
 		});
 	});
 });

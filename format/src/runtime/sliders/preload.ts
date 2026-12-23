@@ -15,6 +15,9 @@
  * Bytes are counted off the response stream; a response with no `Content-Length` (data:,
  * blob:) counts its manifest `bytes` when it completes.
  *
+ * A story in several languages has its flags on that screen (`language.ts`), and waits for
+ * Play when the reader has not said which one yet.
+ *
  * The story's cover, when it has one, is on screen before any of this runs (`cover.ts`).
  *
  * Debugger: `preload-debug.ts`.
@@ -32,6 +35,13 @@ import {buildPreloadPlan} from './preload-plan';
 import type {PreloadPlan} from './preload-plan';
 import {mountPreloadDebug, preloadDebugOn, preloadDelay} from './preload-debug';
 import {loadStoryFonts} from './fonts';
+import {
+	LANGUAGE_EVENT,
+	languageText,
+	languageUnsaid,
+	languages,
+	mountLanguages
+} from './language';
 import {sceneOf} from './scene-graph';
 
 const {warn} = createLoggers('scene');
@@ -79,9 +89,11 @@ function mountBar() {
 			const percent = total > 0 ? Math.floor((shown / total) * 100) : 0;
 
 			fill.style.width = `${percent}%`;
-			label.textContent = `${megabytes(shown)} / ${megabytes(
-				total
-			)} · ${percent}%`;
+			// No art at all: only the languages hold the screen.
+			label.textContent =
+				total > 0
+					? `${megabytes(shown)} / ${megabytes(total)} · ${percent}%`
+					: '';
 			root.setAttribute('aria-valuenow', String(percent));
 		},
 		remove() {
@@ -93,7 +105,7 @@ function mountBar() {
 
 /**
  * The boot screen: the opening scene has sound and the browser will not play it until the
- * reader interacts. Shown over the bar while the art loads; its button arms once the
+ * reader interacts, or there is a language to pick. Shown over the bar while the art loads; its button arms once the
  * scene is ready, and that click is the gesture the sound deck needs.
  */
 function mountBoot() {
@@ -362,6 +374,13 @@ async function plan0(): Promise<PreloadPlan> {
 	});
 }
 
+/** The faces of the story as the reader's language has it. */
+function storyFonts(): Promise<void> {
+	return loadStoryFonts(
+		[...passages().map(passage => passage.source), languageText()].join('\n')
+	);
+}
+
 async function run(bar: ReturnType<typeof mountBar>): Promise<void> {
 	const started = performance.now();
 
@@ -398,14 +417,17 @@ async function run(bar: ReturnType<typeof mountBar>): Promise<void> {
 		type: 'plan'
 	});
 
-	const fonts = loadStoryFonts(
-		passages()
-			.map(passage => passage.source)
-			.join('\n')
-	);
+	let fonts = storyFonts();
+	const onLanguage = () => {
+		fonts = storyFonts();
+	};
+
+	window.addEventListener(LANGUAGE_EVENT, onLanguage);
+
 	const first = plan.tiers[0]?.assets.map(a => a.url) ?? [];
 	const sound = plan.sound.has(plan.start);
-	const boot = sound ? mountBoot() : undefined;
+	const ask = languageUnsaid();
+	const boot = sound || ask ? mountBoot() : undefined;
 	const verdict = sound ? probeAutoplay() : undefined;
 
 	await loader!.allSettled(first);
@@ -418,15 +440,19 @@ async function run(bar: ReturnType<typeof mountBar>): Promise<void> {
 		soundAllowed = answer === 'allowed';
 		loader!.emit({detail: `${answer} (${via})`, type: 'autoplay'});
 
-		if (!soundAllowed) {
-			loader!.emit({type: 'boot-wait'});
-			boot!.arm();
-			await boot!.clicked;
-			loader!.emit({type: 'boot-click'});
-		}
+	}
+
+	if (ask || (sound && !soundAllowed)) {
+		loader!.emit({type: 'boot-wait'});
+		boot!.arm();
+		await boot!.clicked;
+		loader!.emit({type: 'boot-click'});
 	}
 
 	await coverShown(started);
+	// Again: a flag may have asked for other letters meanwhile.
+	await fonts;
+	window.removeEventListener(LANGUAGE_EVENT, onLanguage);
 	boot?.remove();
 	bar.remove();
 	removeCover();
@@ -443,7 +469,7 @@ export function preloadArt(): void {
 	soundAllowed = false;
 	revealed = Promise.resolve();
 
-	if (Object.keys(urls).length === 0) {
+	if (Object.keys(urls).length === 0 && languages().length < 2) {
 		if (document.querySelector('.sliders-cover')) {
 			revealed = coverShown(performance.now()).then(removeCover);
 		}
@@ -475,6 +501,7 @@ export function preloadArt(): void {
 	}
 
 	const bar = mountBar();
+	const flags = mountLanguages();
 	const progress = () => {
 		if (!preloading()) {
 			return;
@@ -493,11 +520,13 @@ export function preloadArt(): void {
 
 	current.progress = progress;
 	progress();
-	revealed = run(bar).catch(error => {
-		warn(`Preload stopped: ${(error as Error).message}. Art loads as it is shown.`);
-		document.querySelector('.sliders-boot')?.remove();
-		bar.remove();
-		removeCover();
-		current.open(Infinity);
-	});
+	revealed = run(bar)
+		.catch(error => {
+			warn(`Preload stopped: ${(error as Error).message}. Art loads as it is shown.`);
+			document.querySelector('.sliders-boot')?.remove();
+			bar.remove();
+			removeCover();
+			current.open(Infinity);
+		})
+		.then(() => flags?.remove());
 }

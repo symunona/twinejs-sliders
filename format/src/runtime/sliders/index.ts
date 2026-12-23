@@ -12,6 +12,7 @@ import {defineElements} from '../util/custom-element';
 import {resetManifests} from './assets';
 import {slidersDefaults} from './config';
 import {initKeyboard} from './keyboard';
+import {initLanguage} from './language';
 import {preloadArt} from './preload';
 import {initSceneIndex} from './scene-graph';
 import {SlidersStage} from './stage-element';
@@ -23,6 +24,7 @@ export {sceneOnlyBlocks} from './scene-only';
 export function initSliders(): void {
 	setDefaults(slidersDefaults);
 	resetManifests();
+	initLanguage();
 	preloadArt();
 	initSceneIndex();
 	defineElements({'sliders-stage': SlidersStage});

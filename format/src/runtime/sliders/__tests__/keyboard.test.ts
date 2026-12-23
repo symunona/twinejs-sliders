@@ -29,6 +29,10 @@ jest.mock('../../story', () => ({
 	startPassage: () => mockPassages[0]
 }));
 
+let mockPreloading = false;
+
+jest.mock('../preload', () => ({preloading: () => mockPreloading}));
+
 import {clearResume, resumeAtEnd} from '../history';
 import {initKeyboard} from '../keyboard';
 
@@ -358,5 +362,25 @@ describe('keys that are not ours', () => {
 
 		expect(press('ArrowLeft').defaultPrevented).toBe(false);
 		expect(store.trail).toEqual(['Start', 'Hall']);
+	});
+});
+
+describe('while the loading screen is up', () => {
+	afterEach(() => {
+		mockPreloading = false;
+	});
+
+	it('does nothing: the story behind it is not being read yet', () => {
+		passage('<sliders-stage></sliders-stage>');
+		mockPreloading = true;
+
+		const event = press('ArrowRight');
+
+		expect(stage().advanced).toBe(0);
+		expect(event.defaultPrevented).toBe(false);
+
+		mockPreloading = false;
+		press('ArrowRight');
+		expect(stage().advanced).toBe(1);
 	});
 });

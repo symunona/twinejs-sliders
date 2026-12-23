@@ -134,6 +134,7 @@ sliders.fullScreen: false    # stage stays a 16:9 box inside the page
 sliders.showLinks: true      # always draw the list, clickable beats or not (still after the beats)
 sliders.showLinks: false     # never draw it
 sliders.cover: 'dock-night'  # picture shown while the player loads, see 18-player-loading.md
+sliders.languages: 'ko'      # translations of this story, see 20-i18n.md
 ```
 
 A passage with no `[scene]` in it is untouched — still an ordinary Chapbook passage.
@@ -725,6 +726,7 @@ beats:
 | Model | first entity = `who`/`patch`/`text`. Others = `Beat.with` (`BeatPart`). Read all via `beatParts()` / `beatLines()`. |
 | Timing | `dur:`/`ease:` in an entity's body time that entity only (first entity too: `ownDur`/`ownEase`). Beside the keys = every entity without its own. `of:` child = parent's clock. Line hold = the first entity's `dur:`. |
 | Beside the keys | `dur` `ease` `sfx` `bg` `music` = the beat's. Twice (also in a body) = error. |
+| `id:` | beside the keys, and inside `text: {…}`: names the words for a translation. Tools write it (`20-i18n.md`). |
 | Speakers | any number, never the same id twice (YAML refuses a duplicate key). |
 | Kind | a speaker is moved first (`say`). `sfx`/`bg`/`music` + an entity → the entity's beat, the command rides on it. |
 | `box` | may take speakers and movers. |

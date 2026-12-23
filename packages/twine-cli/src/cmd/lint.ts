@@ -11,7 +11,7 @@
 import {existsSync, readFileSync, statSync, writeFileSync} from 'node:fs';
 import {extractSceneBlock} from '@sliders/scene-index';
 import {applyEdit, setEntityKey} from '@sliders/scene-edit';
-import {parseScene, storyCover} from '@sliders/scene-schema';
+import {parseScene, storyCover, storyLanguages} from '@sliders/scene-schema';
 import {loadCatalog, unusedAssets} from '../assets';
 import type {AssetCatalog} from '../assets';
 import {formatFinding, hasErrors, lintPassageText, lintStory} from '../lint';
@@ -264,7 +264,8 @@ async function applyFixes(
 		const unused = unusedAssets(
 			scenes,
 			catalog,
-			storyCover(body.passages.map(passage => ({text: passage.text ?? ''})))
+			storyCover(body.passages.map(passage => ({text: passage.text ?? ''}))),
+			storyLanguages(body.passages.map(passage => ({text: passage.text ?? ''})))
 		);
 
 		if (unused.length > 0) {

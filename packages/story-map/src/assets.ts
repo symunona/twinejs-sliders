@@ -564,8 +564,20 @@ export function coverRow(cover: string, catalog: AssetCatalog): AssetRow {
 	return rowFor(catalog, cover, 'sliders.cover', 'sliders.cover', false, 'bg');
 }
 
+/** One of the story's `sliders.languages`. */
+export function languageRow(name: string, catalog: AssetCatalog): AssetRow {
+	return rowFor(
+		catalog,
+		name,
+		'sliders.languages',
+		'sliders.languages',
+		false,
+		'lang'
+	);
+}
+
 /**
- * Every asset id any scene in the story can reach, and its `cover`'s.
+ * Every asset id any scene in the story can reach, its `cover`'s and its `languages`'.
  *
  * Widened to all poses on purpose: "unused" is a claim about the whole story, and a pose
  * that only a beat patch three scenes away names is still named. Narrow resolution is for
@@ -574,13 +586,18 @@ export function coverRow(cover: string, catalog: AssetCatalog): AssetRow {
 export function referencedAssetIds(
 	scenes: Iterable<Scene>,
 	catalog: AssetCatalog,
-	cover?: string
+	cover?: string,
+	languages: string[] = []
 ): Set<string> {
 	const out = new Set<string>();
-	const front = cover === undefined ? undefined : coverRow(cover, catalog);
 
-	if (front && front.id !== '') {
-		out.add(front.id);
+	for (const row of [
+		...(cover === undefined ? [] : [coverRow(cover, catalog)]),
+		...languages.map(name => languageRow(name, catalog))
+	]) {
+		if (row.id !== '') {
+			out.add(row.id);
+		}
 	}
 
 	for (const scene of scenes) {
@@ -598,9 +615,10 @@ export function referencedAssetIds(
 export function unusedAssets(
 	scenes: Iterable<Scene>,
 	catalog: AssetCatalog,
-	cover?: string
+	cover?: string,
+	languages?: string[]
 ): AssetRow[] {
-	const used = referencedAssetIds(scenes, catalog, cover);
+	const used = referencedAssetIds(scenes, catalog, cover, languages);
 
 	return catalogRows(catalog).filter(row => !used.has(row.id));
 }

@@ -45,7 +45,7 @@ One picture, whole window, while the story loads. Per story, optional.
   would take it down).
 - `object-fit: cover`: a phone held upright crops the sides. Keep the subject in the middle.
 - Play button low, off the subject. Progress label top LEFT: top right corner = free, for the
-  language picker (`20-i18n.md`).
+  language flags (`20-i18n.md`).
 - Counts as used art (sync, bundle, rename, lint). Not a second copy in `SlidersAssets`
   unless a scene draws it too.
 - gslides exporter has its own page writer: does not know the cover.
@@ -59,6 +59,9 @@ One picture, whole window, while the story loads. Per story, optional.
    never runs out unseen.
 
 ## Boot screen (sound on first scene)
+
+Also up in a story with several languages while the reader has not picked one, sound or not
+(`20-i18n.md`). Then Play always waits for the click.
 
 Browsers block audible autoplay until a gesture. Chrome/Edge (unless high media
 engagement, PWA, `--autoplay-policy=no-user-gesture-required` kiosk), Firefox (Block

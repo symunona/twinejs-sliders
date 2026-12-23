@@ -18,6 +18,7 @@ import type {SharedInfo} from '../store/asset-library/story-asset-store';
 import type {Passage} from '../store/stories/stories.types';
 import {renameSceneRefs} from './rename-scene-refs';
 import {renameStoryCover} from './story-cover';
+import {renameStoryLanguage} from './story-languages';
 
 /** `now`: rename without a word. `ask`: one question first, about reach. */
 export type RenameStep = 'now' | 'ask';
@@ -28,8 +29,12 @@ export function planRename(info: SharedInfo | undefined): RenameStep {
 }
 
 function renameArt(text: string, oldName: string, newName: string): string {
-	return renameStoryCover(
-		renameSceneRefs(text, oldName, newName),
+	return renameStoryLanguage(
+		renameStoryCover(
+			renameSceneRefs(text, oldName, newName),
+			oldName,
+			newName
+		),
 		oldName,
 		newName
 	);
@@ -38,7 +43,7 @@ function renameArt(text: string, oldName: string, newName: string): string {
 /**
  * The passage updates a rename needs: only the passages whose text actually changes.
  *
- * `rewrite` is `renameArt` for art (entity keys, `bg:`, `fx:`, sounds, the cover) and
+ * `rewrite` is `renameArt` for art (entity keys, `bg:`, `fx:`, sounds, the cover, a language) and
  * `renameSceneCharacter` for a character, which never names a backdrop.
  */
 export function sceneRenames(

@@ -214,7 +214,7 @@ body.sliders-cinema #page > error-handler.active {
  * first scene is drawn (`preload.ts`). `visibility`, not `display`, so the stage still has a
  * box to lay out and draw into behind it.
  */
-html.sliders-preloading body > :not(.sliders-preload):not(.sliders-preload-debug):not(.sliders-boot):not(.sliders-cover) {
+html.sliders-preloading body > :not(.sliders-preload):not(.sliders-preload-debug):not(.sliders-boot):not(.sliders-cover):not(.sliders-languages) {
 	visibility: hidden;
 }
 
@@ -398,6 +398,56 @@ html.sliders-nav-wait passage-link:not(.sliders-link-loading) {
 /* Busy, but still readable over a picture. */
 .sliders-cover[data-at] ~ .sliders-boot .sliders-boot__play:disabled {
 	opacity: 0.85;
+}
+
+/* The flags (`language.ts`), top right of the loading screen, cover or not. */
+.sliders-languages {
+	position: fixed;
+	top: max(16px, env(safe-area-inset-top));
+	right: max(16px, env(safe-area-inset-right));
+	z-index: 101;
+	display: flex;
+	gap: 4px;
+}
+.sliders-languages a {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	min-width: 48px;
+	min-height: 44px;
+	padding: 6px;
+	color: inherit;
+	font: 600 14px/1 system-ui, sans-serif;
+	text-decoration: none;
+	border: 2px solid transparent;
+	border-radius: 8px;
+	opacity: 0.7;
+}
+.sliders-languages a:hover,
+.sliders-languages a[aria-current] {
+	opacity: 1;
+}
+.sliders-languages a[aria-current] {
+	border-color: currentColor;
+}
+.sliders-languages a:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: 2px;
+}
+.sliders-languages svg {
+	display: block;
+	width: 36px;
+	height: 24px;
+	border-radius: 3px;
+	box-shadow: 0 0 0 1px rgb(0 0 0 / 35%);
+}
+.sliders-cover[data-at] ~ .sliders-languages {
+	color: #fff;
+}
+/* The numbers make room, as they do under a cover. */
+.sliders-preload:has(~ .sliders-languages) .sliders-preload__label {
+	text-align: left;
 }
 
 /* Backstage Grid switch (`grid.ts`), above the sidebar's tabs. */

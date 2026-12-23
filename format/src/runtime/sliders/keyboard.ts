@@ -28,6 +28,7 @@
 
 import {restart} from '../actions';
 import {currentPassage, stepBackPassage, stepBackTo} from './history';
+import {preloading} from './preload';
 import {soleWayIn} from './sole-way-in';
 
 /**
@@ -188,6 +189,8 @@ function leaveBackwards(): boolean {
 
 function onKeyDown(event: KeyboardEvent): void {
 	if (
+		// The story behind the loading screen is not being read yet.
+		preloading() ||
 		event.defaultPrevented ||
 		event.altKey ||
 		event.ctrlKey ||

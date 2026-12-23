@@ -12,8 +12,8 @@ import {ENVELOPE_FIELDS, LibRecord} from './types';
  * | changed | changed, equal | either     |
  * | changed | changed, differ | CONFLICT  |
  *
- * `recipe`, `sidecars` and `poses` merge per key, so one side's mask and the other's effect
- * both survive. `tags` merge as sets. `deleted` against any change on the other side is a
+ * `recipe`, `sidecars`, `poses` and a language's `lines` merge per key, so one side's mask
+ * and the other's effect both survive. `tags` merge as sets. `deleted` against any change on the other side is a
  * conflict of its own ("delete vs edit"): taking the delete silently would drop an edit,
  * taking the edit silently would resurrect something a teammate removed.
  *
@@ -21,7 +21,7 @@ import {ENVELOPE_FIELDS, LibRecord} from './types';
  */
 
 /** Fields merged key by key. A conflict is reported as `recipe.effect`. */
-export const KEYED_FIELDS = new Set(['recipe', 'sidecars', 'poses']);
+export const KEYED_FIELDS = new Set(['recipe', 'sidecars', 'poses', 'lines']);
 
 /** Fields merged as sets of strings. */
 export const SET_FIELDS = new Set(['tags']);

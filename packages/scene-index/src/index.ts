@@ -94,7 +94,11 @@ function keyPosition(
 	return {col: 1, line: lineOffset + 1};
 }
 
-export function buildSceneIndex(passages: IndexedPassage[]): SceneIndex {
+/** `translate` is run on each scene as parsed, before anything inherits from it. */
+export function buildSceneIndex(
+	passages: IndexedPassage[],
+	translate: (scene: Scene) => Scene = scene => scene
+): SceneIndex {
 	const errors: SceneIndexError[] = [];
 	const scenes = new Map<string, SceneIndexEntry>();
 
@@ -133,7 +137,7 @@ export function buildSceneIndex(passages: IndexedPassage[]): SceneIndex {
 			blockText: block.text,
 			lineOffset: block.lineOffset,
 			passage: passage.name,
-			scene: result.scene
+			scene: translate(result.scene)
 		});
 	}
 

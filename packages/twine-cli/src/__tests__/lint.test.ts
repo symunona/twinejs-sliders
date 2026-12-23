@@ -410,6 +410,26 @@ describe('tier 4 — assets', () => {
 		expect(unused(await lint('tavern/night'))).toHaveLength(0);
 	});
 
+	it('reports a line id two scenes share, and an unknown language', async () => {
+		const body = story([
+			passage(
+				'Start',
+				`sliders.languages: 'ko'\n--\n[scene]\nbeats:\n  - box: "a"\n    id: k1\nlinks:\n  go: {to: Street}\n`
+			),
+			passage('Street', `[scene]\nbeats:\n  - box: "b"\n    id: k1\n`, 'street')
+		]);
+		const messages = lintStory({body, catalog: await catalog(), ref: 'ep3'}).map(
+			finding => `${finding.file} ${finding.level} ${finding.message}`
+		);
+
+		expect(messages).toContainEqual(
+			expect.stringMatching(/^ep3\/Street error Line id 'k1' is taken by 'Start'/)
+		);
+		expect(messages).toContainEqual(
+			expect.stringMatching(/^ep3\/Start error Unknown asset 'ko' \(sliders\.languages\)/)
+		);
+	});
+
 	it('reports a scene reference the manifest has never heard of', async () => {
 		const body = story([
 			passage(

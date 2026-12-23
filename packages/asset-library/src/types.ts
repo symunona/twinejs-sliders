@@ -6,6 +6,7 @@ import type {
 	CutoutTuning,
 	Frac2,
 	ImageEdits,
+	LangLine,
 	ParticleSpec,
 	WalkArea
 } from '@sliders/scene-types';
@@ -105,6 +106,10 @@ export interface AssetRecord extends RecordEnvelope {
 	sourceAsset?: string;
 	animated?: boolean;
 	duration?: number;
+	/** `kind: 'lang'`: the language's code, the story's main one, and the lines by id. */
+	lang?: string;
+	main?: string;
+	lines?: Record<string, LangLine>;
 }
 
 export interface CharacterRecord extends RecordEnvelope {

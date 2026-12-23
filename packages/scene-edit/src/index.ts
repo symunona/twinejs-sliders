@@ -34,6 +34,7 @@ export {
 	setBeatText,
 	setEntityKey
 } from './write';
+export {stampLineIds} from './stamp-ids';
 export type {BubbleGeometry} from './write';
 export type {EntityTarget, LineSpan, TextEdit} from './types';
 

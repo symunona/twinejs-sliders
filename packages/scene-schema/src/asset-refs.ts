@@ -247,7 +247,7 @@ function beatSpans(text: string, beat: unknown, out: SceneRefSpan[]) {
 			continue;
 		}
 
-		if (COMMAND_KEYS.includes(key)) {
+		if (COMMAND_KEYS.includes(key) || key === 'id') {
 			continue;
 		}
 

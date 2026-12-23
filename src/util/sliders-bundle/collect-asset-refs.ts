@@ -1,5 +1,6 @@
 /**
- * Every asset-ish name a story writes in its `[scene]` blocks, plus its `sliders.cover`.
+ * Every asset-ish name a story writes in its `[scene]` blocks, plus its `sliders.cover`
+ * and `sliders.languages`.
  *
  * Deliberately a per-passage scan, NOT a `buildSceneIndex()` walk: `from:` inheritance can
  * only carry forward names that some passage already spells out literally, so resolving the
@@ -9,7 +10,7 @@
  */
 
 import {extractSceneBlock} from '@sliders/scene-index';
-import {parseScene, passageCover} from '@sliders/scene-schema';
+import {parseScene, passageCover, passageLanguages} from '@sliders/scene-schema';
 import {
 	beatParts,
 	matchPassageName,
@@ -180,6 +181,11 @@ function addPassage(
 	// The story's cover is a vars line, not scene YAML, and sits in any passage's text.
 	add(sets.assetRefs, passageCover(passageText)?.name);
 
+	// So are its translations. Missed here = absent from the published story.
+	for (const language of passageLanguages(passageText)?.names ?? []) {
+		add(sets.assetRefs, language);
+	}
+
 	const block = extractSceneBlock(passageText);
 
 	if (!block) {
@@ -206,7 +212,7 @@ function freeze(sets: RefSets): SceneAssetRefs {
 	};
 }
 
-/** Refs written in one passage: its `[scene]` block and its cover line. */
+/** Refs written in one passage: its `[scene]` block, cover and languages. */
 export function collectPassageRefs(passageText: string): SceneAssetRefs {
 	const sets = emptyRefSets();
 

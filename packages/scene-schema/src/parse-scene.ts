@@ -2456,12 +2456,15 @@ function parseEntityText(ctx: Ctx, node: unknown): EntityText | undefined {
 
 	const style = new YAMLMap();
 	let say: string | undefined;
+	let id: string | undefined;
 
 	for (const pair of (node as YAMLMap).items as Pair<unknown, unknown>[]) {
 		const key = keyName(pair);
 
 		if (key === 'say') {
 			say = asString(ctx, pair.value, 'text');
+		} else if (key === 'id') {
+			id = asSourceString(ctx, pair.value, 'id');
 		} else if (key !== undefined && !(TEXT_KEYS as readonly string[]).includes(key)) {
 			const fix = keyFix(key, TEXT_KEYS);
 
@@ -2476,6 +2479,7 @@ function parseEntityText(ctx: Ctx, node: unknown): EntityText | undefined {
 
 	const text: EntityText = {
 		...(say !== undefined ? {say} : {}),
+		...(id ? {id} : {}),
 		...(style.items.length > 0 ? parseBubbleStyle(ctx, style, 'text') : {})
 	};
 
@@ -3471,7 +3475,9 @@ function parseBeats(ctx: Ctx, seq: YAMLSeq, scene: Scene): void {
 		// `- wait: 1` has no body map to put one in. Taken out first, so the one-key rule
 		// below never sees it.
 		const gate = all.find(one => keyName(one) === 'if');
-		const pairs = gate ? all.filter(one => one !== gate) : all;
+		// `id:` names the beat's words for a translation. Not a key of the beat either.
+		const idPair = all.find(one => keyName(one) === 'id');
+		const pairs = all.filter(one => one !== gate && one !== idPair);
 
 		if (pairs.length === 0) {
 			addError(
@@ -3521,6 +3527,7 @@ function parseBeats(ctx: Ctx, seq: YAMLSeq, scene: Scene): void {
 
 			if (beat) {
 				applyBeatGate(ctx, beat, gate, index);
+				applyBeatId(ctx, beat, idPair);
 				scene.beats.push(beat);
 				ctx.beatNodes.push(item);
 			}
@@ -3533,6 +3540,7 @@ function parseBeats(ctx: Ctx, seq: YAMLSeq, scene: Scene): void {
 
 		if (beat) {
 			applyBeatGate(ctx, beat, gate, index);
+			applyBeatId(ctx, beat, idPair);
 			scene.beats.push(beat);
 			// The whole `- …` item, not just its value: the highlight covers the beat as
 			// the author sees it, dash and all.
@@ -3561,6 +3569,19 @@ function applyBeatGate(
 	} else if (cond !== undefined) {
 		beat.if = cond;
 		ctx.conditionNodes.push({if: cond, node: gate.value, what: `Beat ${index + 1}`});
+	}
+}
+
+/** `id:` beside a beat's keys. Read from source, so `1e3` stays the id it was written as. */
+function applyBeatId(
+	ctx: Ctx,
+	beat: Beat,
+	pair: Pair<unknown, unknown> | undefined
+): void {
+	const id = pair && asSourceString(ctx, pair.value, 'id');
+
+	if (id) {
+		beat.id = id;
 	}
 }
 

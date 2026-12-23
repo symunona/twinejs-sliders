@@ -104,6 +104,11 @@ export async function withSlidersManifests(
 	const namedMetas: AssetMeta[] = [];
 
 	for (const meta of assets) {
+		// A translation is all in its meta: no bytes to fetch, no scene calls it by name.
+		if (meta.kind === 'lang') {
+			continue;
+		}
+
 		const url = await slidersAssetUrl(store, meta, flavor);
 
 		if (url) {

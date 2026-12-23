@@ -28,6 +28,9 @@ export function assetFragment(meta: AssetMeta): string {
 			return meta.ownerCharacter
 				? `${meta.ownerCharacter}: {at: 0, pose: ${entityKey(meta.name)}}`
 				: `bg: ${meta.name}`;
+
+		case 'lang':
+			return `sliders.languages: ${JSON.stringify(meta.name)}`;
 	}
 }
 

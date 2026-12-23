@@ -68,3 +68,5 @@ export type {
 	ImageSize,
 	WalkPath
 } from './walk-path';
+export {localizeScene, sourceLines} from './localize';
+export type {SourceLine} from './localize';

@@ -116,7 +116,7 @@ export function insertValueAfterKey(
  * indentation. Getting this backwards produces YAML that still parses but reads as if a
  * machine had been through the file, which is the thing this package exists to avoid.
  */
-function insertIntoMap(
+export function insertIntoMap(
 	parsed: Parsed,
 	map: YAMLMap,
 	key: string,
@@ -827,7 +827,7 @@ export function removeEntity(
  * entities are gone is deleted whole; one left with `sfx:`, `bg:`, `wait:` … keeps them as
  * a beat of its own.
  */
-const BEAT_RIDER_KEYS = ['dur', 'ease', 'if'];
+const BEAT_RIDER_KEYS = ['dur', 'ease', 'id', 'if'];
 
 /**
  * Remove every beat part these entities have, as ONE edit — deleting a character "with its

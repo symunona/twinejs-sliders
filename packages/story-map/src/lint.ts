@@ -27,15 +27,22 @@ import type {SceneBlock} from '@sliders/scene-index';
 import {
 	parseScene,
 	passageCover,
+	passageLanguages,
 	scanLinkTargets,
 	scanWikiLinks,
 	sceneEntityLinkTargets,
 	storyCover,
+	storyLanguages,
 	varsValueErrors
 } from '@sliders/scene-schema';
-import {matchPassageName} from '@sliders/scene-types';
+import {beatParts, matchPassageName} from '@sliders/scene-types';
 import type {Scene, SceneError} from '@sliders/scene-types';
-import {coverRow, resolveSceneAssets, unusedAssets} from './assets';
+import {
+	coverRow,
+	languageRow,
+	resolveSceneAssets,
+	unusedAssets
+} from './assets';
 import type {AssetCatalog} from './assets';
 import {SCENE_SIZE_LIMIT, weighAssets} from './asset-size';
 import {bytesLabel} from './map';
@@ -477,6 +484,43 @@ export function lintStory(input: StoryLintInput): LintFinding[] {
 		});
 	}
 
+	// A line id names ONE line of the story: two with the same get the same translation.
+	const idAt = new Map<string, string>();
+
+	for (const entry of scenes) {
+		const {beats, entities} = entry.scene;
+		const ids = new Set<string>();
+
+		for (const id of [
+			...Object.values(entities).map(patch => patch?.text?.id),
+			...beats.flatMap(beat => [
+				beat.id,
+				...beatParts(beat).map(part => part.patch?.text?.id)
+			])
+		]) {
+			if (id === undefined) {
+				continue;
+			}
+
+			const other = idAt.get(id);
+
+			if (other !== undefined && !ids.has(id)) {
+				findings.push({
+					file: fileOf(entry.passage),
+					level: 'error',
+					line: entry.block.lineOffset + 1,
+					message: `Line id '${id}' is taken by ${other}. Both get one translation.`
+				});
+			}
+
+			ids.add(id);
+
+			if (other === undefined) {
+				idAt.set(id, `'${entry.passage.name}'`);
+			}
+		}
+	}
+
 	// --- 4. assets -----------------------------------------------------------
 	if (catalog) {
 		const byPassage = new Map<string, Scene>();
@@ -587,25 +631,35 @@ export function lintStory(input: StoryLintInput): LintFinding[] {
 
 		for (const passage of passages) {
 			const cover = passageCover(passage.text ?? '');
-			const row = cover && coverRow(cover.name, catalog);
+			const spoken = passageLanguages(passage.text ?? '');
 
-			if (!row || row.present === 'present') {
-				continue;
+			for (const {line, row} of [
+				...(cover
+					? [{line: cover.line, row: coverRow(cover.name, catalog)}]
+					: []),
+				...(spoken?.names ?? []).map(name => ({
+					line: spoken!.line,
+					row: languageRow(name, catalog)
+				}))
+			]) {
+				if (row.present === 'present') {
+					continue;
+				}
+
+				if (row.present === 'missing-blob') {
+					seenMissing.add(row.id);
+				}
+
+				findings.push({
+					file: fileOf(passage),
+					level: 'error',
+					line,
+					message:
+						row.present === 'unknown'
+							? `Unknown asset '${row.name}' (${row.via}) — not in the manifest.`
+							: `Asset ${row.id} '${row.name}' (${row.via}) has no blob in the store.`
+				});
 			}
-
-			if (row.present === 'missing-blob') {
-				seenMissing.add(row.id);
-			}
-
-			findings.push({
-				file: fileOf(passage),
-				level: 'error',
-				line: cover.line,
-				message:
-					row.present === 'unknown'
-						? `Unknown asset '${row.name}' (${row.via}) — not in the manifest.`
-						: `Asset ${row.id} '${row.name}' (${row.via}) has no blob in the store.`
-			});
 		}
 
 		for (const id of catalog.missing) {
@@ -626,7 +680,8 @@ export function lintStory(input: StoryLintInput): LintFinding[] {
 		for (const row of unusedAssets(
 			scenes.map(entry => entry.scene),
 			catalog,
-			storyCover(passages.map(passage => ({text: passage.text ?? ''})))
+			storyCover(passages.map(passage => ({text: passage.text ?? ''}))),
+			storyLanguages(passages.map(passage => ({text: passage.text ?? ''})))
 		)) {
 			findings.push({
 				file: manifestFile,

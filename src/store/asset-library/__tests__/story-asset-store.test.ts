@@ -421,3 +421,33 @@ describe('packager through the facade', () => {
 		expect(again.assets.every(item => item.outcome === 'reused')).toBe(true);
 	});
 });
+
+it('keeps a translation line by line, and carries it through a bundle import', async () => {
+	const [, ana] = await World.create(['ana']);
+	const store = facade(ana, 'S1');
+	const lang = {code: 'ko', lines: {a: {review: true, text: '안녕'}}, main: 'en'};
+	const meta = await store.importAsset(
+		{
+			animated: false,
+			bytes: 2,
+			h: 0,
+			hash: '',
+			id: 'x',
+			kind: 'lang',
+			lang,
+			mime: 'text/plain',
+			name: 'ko',
+			tags: [],
+			w: 0
+		},
+		new Blob(['ko'], {type: 'text/plain'})
+	);
+
+	expect(meta.kind).toBe('lang');
+	expect(meta.lang).toEqual(lang);
+	expect((await store.meta(meta.id))?.lang).toEqual(lang);
+	expect(ana.engine.get(meta.id, 'asset')).toMatchObject({
+		lang: 'ko',
+		lines: lang.lines
+	});
+});

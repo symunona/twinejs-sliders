@@ -241,7 +241,30 @@ function toMeta(
 		meta.sidecars = sidecars;
 	}
 
+	if (record.kind === 'lang' && record.lang) {
+		meta.lang = JSON.parse(
+			JSON.stringify({
+				code: record.lang,
+				lines: record.lines ?? {},
+				main: record.main
+			})
+		);
+	}
+
 	return meta;
+}
+
+/** `meta.lang` as the record keeps it: flat, so `lines` merges line by line. */
+function langFields(
+	meta: Pick<AssetMeta, 'lang'>
+): Pick<AssetRecord, 'lang' | 'lines' | 'main'> {
+	return meta.lang
+		? {
+				lang: meta.lang.code,
+				lines: meta.lang.lines,
+				...(meta.lang.main ? {main: meta.lang.main} : {})
+		  }
+		: {};
 }
 
 const CHARACTER_ENVELOPE = [
@@ -1051,6 +1074,7 @@ export class LibraryAssetStore implements AssetStore {
 				w: meta.w,
 				...(uuid ? {id: uuid} : {}),
 				...(meta.duration !== undefined ? {duration: meta.duration} : {}),
+				...langFields(meta),
 				...(meta.ownerCharacter
 					? {ownerCharacter: meta.ownerCharacter}
 					: {}),

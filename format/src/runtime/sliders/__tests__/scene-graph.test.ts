@@ -12,6 +12,10 @@ const mockPassages = [
 	{name: 'End', source: '[scene]\nfrom: Start\n'}
 ];
 
+jest.mock('../language', () => ({
+	LANGUAGE_EVENT: 'sliders-language',
+	translated: (scene: unknown) => scene
+}));
 jest.mock('../../story', () => ({passages: () => mockPassages}));
 
 describe('initSceneIndex', () => {

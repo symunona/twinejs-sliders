@@ -54,6 +54,7 @@ import {
 import {GRID_EVENT, gridOn} from './grid';
 import {currentPassage, resumeAtEnd} from './history';
 import {openExternal} from './external-link';
+import {LANGUAGE_EVENT, translated} from './language';
 import {holdLinkList, holdLinkListAgain, releaseLinkList} from './link-list';
 import {claimDeck, releaseDeck} from './player-deck';
 import {autoplayAllowed, navigateWhenReady, whenRevealed} from './preload';
@@ -161,6 +162,8 @@ export class SlidersStage extends CustomElement {
 	private dialogue?: DialogueLayer;
 	private states: Stage[] = [];
 	private scene?: Scene;
+	/** The scene as written, before the reader's language. */
+	private source?: Scene;
 	private links: Record<string, string> = {};
 	private beatIndex = 0;
 	/** The Chapbook fork under the stage — only a scene WITHOUT `linkList:` has one. */
@@ -172,6 +175,8 @@ export class SlidersStage extends CustomElement {
 	/** `performance.now()` the beat on screen stops moving at. A click before it snaps. */
 	private movingUntil = 0;
 	private cinema = false;
+	/** The opening picture has been handed to the renderer. */
+	private drawn = false;
 	private markReady!: () => void;
 
 	/**
@@ -345,6 +350,41 @@ export class SlidersStage extends CustomElement {
 		}
 	}
 
+	/** The scene and its states, in the reader's language. Returns what it starts from. */
+	private prepare(source: Scene): Stage {
+		const base = stageFrom(source.from);
+
+		this.source = source;
+		this.scene = translated(source);
+
+		// NOT `[entry, ...runBeats(...)]`: runBeats ALREADY returns the entry state as its
+		// first element, so prepending it again made `states[i]` the stage before beat i-1
+		// and every beat's staging landed one beat late — the last beat's never landed at
+		// all. Loudest with a pose step list, where "one beat late" means the sprite keeps
+		// walking through the line that told it to stop.
+		this.states = runBeats(
+			applyScene(base, this.scene),
+			this.scene.beats ?? []
+		);
+		return base;
+	}
+
+	/**
+	 * A flag on the cover (`language.ts`). Nothing has played yet: the opening picture is
+	 * drawn again with its new words, and the beats read theirs from `scene`.
+	 */
+	private handleLanguage = () => {
+		if (!this.source || this.beatIndex > 0) {
+			return;
+		}
+
+		this.prepare(this.source);
+
+		if (this.drawn) {
+			void this.renderer?.apply(resolveStage(this.states[0]), []);
+		}
+	};
+
 	private async connect() {
 		const payload = decodePayload(this.getAttribute('scene') ?? '');
 
@@ -358,7 +398,7 @@ export class SlidersStage extends CustomElement {
 			enterCinema();
 		}
 
-		this.scene = payload.scene;
+		window.addEventListener(LANGUAGE_EVENT, this.handleLanguage);
 		this.links = payload.links ?? {};
 
 		// Before the first `await`: the outgoing stage may already have released the deck,
@@ -378,15 +418,8 @@ export class SlidersStage extends CustomElement {
 			this.linkList = holdLinkList(this);
 		}
 
-		const base = stageFrom(payload.scene.from);
-		const entry = applyScene(base, payload.scene);
+		const base = this.prepare(payload.scene);
 
-		// NOT `[entry, ...runBeats(...)]`: runBeats ALREADY returns the entry state as its
-		// first element, so prepending it again made `states[i]` the stage before beat i-1
-		// and every beat's staging landed one beat late — the last beat's never landed at
-		// all. Loudest with a pose step list, where "one beat late" means the sprite keeps
-		// walking through the line that told it to stop.
-		this.states = runBeats(entry, payload.scene.beats ?? []);
 		this.beatIndex = 0;
 		this.renderer = new DomRenderer({
 			// The player's deck, shared by every passage (`player-deck.ts`), so music carries
@@ -417,6 +450,7 @@ export class SlidersStage extends CustomElement {
 
 		// The scene enters FROM the stage it inherited, so a character already on stage in
 		// the previous scene slides instead of popping.
+		const entry = this.states[0];
 		const from = resolveStage(base);
 		const to = resolveStage(entry);
 
@@ -427,6 +461,7 @@ export class SlidersStage extends CustomElement {
 			'data-sliders-transition'
 		);
 
+		this.drawn = true;
 		await this.renderer.apply(
 			to,
 			underPageTransition ? [] : diffStages(from, to)
@@ -514,6 +549,7 @@ export class SlidersStage extends CustomElement {
 		this.removeEventListener('click', this.handleClick);
 		window.removeEventListener('passage-navigate', this.handleNavigate);
 		window.removeEventListener(GRID_EVENT, this.handleGrid);
+		window.removeEventListener(LANGUAGE_EVENT, this.handleLanguage);
 		// `once` removes it on the way in, never on the way out — a stage that left before
 		// the reader touched anything would otherwise unmute the NEXT stage's renderer
 		// through a closure over a destroyed one.

@@ -317,6 +317,7 @@ export interface StageEntity {
 /** Every key of an entity's `text:` map: the words, then the bubble keys that style them. */
 export const TEXT_KEYS = [
 	'say',
+	'id',
 	'as',
 	'name',
 	'w',
@@ -352,6 +353,8 @@ export interface EntityText
 		| 'size'
 	> {
 	say?: string;
+	/** Names these words for a translation. Tool-made, see `BeatBase.id`. */
+	id?: string;
 }
 
 /** The box of an entity `text:` that states none, in stage fractions. */
@@ -643,6 +646,11 @@ export interface BeatBase {
 	kind: BeatKind;
 	/** Index in the scene's beat list. */
 	index: number;
+	/**
+	 * Names the beat's words for a translation (`docs/sliders/20-i18n.md`). Written by a tool,
+	 * unique in the story. The first line is `id`, every further speaker `id/who`.
+	 */
+	id?: string;
 	/**
 	 * `if:` — the beat plays only when this condition holds. Evaluated by the player alone,
 	 * which drops a failing beat before the scene runs; the editor holds no story state and
@@ -1911,11 +1919,31 @@ export function upgradeCharacter<T extends Character>(character: T): T {
  * server's rows. It means "an image owned by a character" — a pose image. The UI says
  * "pose image"; the word only survives here.
  */
-export type AssetKind = 'bg' | 'object' | 'frame' | 'fx' | 'sound';
+/** `lang` is a translation: its content is `AssetMeta.lang`, its bytes mean nothing. */
+export type AssetKind = 'bg' | 'object' | 'frame' | 'fx' | 'sound' | 'lang';
 
 /** The kinds that are pictures. A `sound` has no pixels, so `w`/`h` mean nothing for it. */
 export function isVisualKind(kind: AssetKind): boolean {
-	return kind !== 'sound';
+	return kind !== 'sound' && kind !== 'lang';
+}
+
+/** One translated line. */
+export interface LangLine {
+	text: string;
+	/** The source words it was made from: how a reworded source is noticed. */
+	src?: string;
+	/** Nobody has proofread it. It plays anyway. */
+	review?: boolean;
+}
+
+/** What a `lang` asset holds: one language of one story. */
+export interface LangSpec {
+	/** BCP 47, `ko`. */
+	code: string;
+	/** The language the scenes are written in. Default `en`. */
+	main?: string;
+	/** By line id, see `BeatBase.id`. */
+	lines: Record<string, LangLine>;
 }
 
 /** A crop rectangle, in source image pixels. */
@@ -2283,6 +2311,8 @@ export interface AssetMeta {
 	 * Like `effect`: says how to draw the bytes, so it survives `replace` and bundles.
 	 */
 	particles?: ParticleSpec;
+	/** `lang` only: the translation. */
+	lang?: LangSpec;
 	/**
 	 * Which extra blobs this asset owns, and what is known about each. An explicit index
 	 * rather than a probe, so that `remove` can delete them without any backend having to

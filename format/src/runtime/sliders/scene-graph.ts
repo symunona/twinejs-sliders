@@ -3,7 +3,7 @@
  * read all of them at once. `@sliders/scene-index` does the work; this is the bridge from
  * Chapbook's story data to it.
  *
- * Built once at startup rather than per render. Scenes are static text — nothing a story
+ * Built at startup (and again when the reader changes the language), not per render. Scenes are static text — nothing a story
  * does at runtime can change them — and rebuilding per passage would re-parse the whole
  * story on every navigation.
  */
@@ -13,6 +13,7 @@ import type {SceneIndex, SceneIndexError} from '@sliders/scene-index';
 import {emptyStage} from '@sliders/scene-types';
 import type {Scene, Stage} from '@sliders/scene-types';
 import {passages} from '../story';
+import {LANGUAGE_EVENT, translated} from './language';
 
 let index: SceneIndex | undefined;
 
@@ -33,11 +34,19 @@ const CROSS_PASSAGE_CODES = new Set(['from-cycle', 'unknown-from']);
  * the test bar do not spy on.
  */
 export function initSceneIndex(): void {
+	buildIndex();
+	// Words on the stage are inherited too, so a new language is a new index.
+	window.removeEventListener(LANGUAGE_EVENT, buildIndex);
+	window.addEventListener(LANGUAGE_EVENT, buildIndex);
+}
+
+function buildIndex(): void {
 	index = buildSceneIndex(
 		passages().map(passage => ({
 			name: passage.name ?? '(unnamed passage)',
 			text: passage.source
-		}))
+		})),
+		translated
 	);
 
 	if (index.errors.length > 0) {
