@@ -1,5 +1,6 @@
 import {get} from '../../state';
-import {GRID_EVENT, GRID_KEY, gridOn, mountGridToggle} from '../grid';
+import {gridOn} from '../grid';
+import {GRID_EVENT, GRID_KEY, setGridOn} from '../grid-setting';
 
 jest.mock('../../state', () => ({get: jest.fn()}));
 
@@ -11,16 +12,7 @@ function testing(on: boolean) {
 	);
 }
 
-function sidebar() {
-	const el = document.createElement('div');
-
-	el.innerHTML = '<div class="content"><div class="tabs"></div></div>';
-	document.body.append(el);
-	return el;
-}
-
 beforeEach(() => {
-	document.body.innerHTML = '';
 	window.localStorage.clear();
 	testing(true);
 });
@@ -42,33 +34,16 @@ describe('gridOn', () => {
 	});
 });
 
-describe('mountGridToggle', () => {
-	it('puts an unpressed Grid switch above the tabs', () => {
-		const el = sidebar();
-
-		mountGridToggle(el);
-
-		const button = el.querySelector<HTMLButtonElement>('.sliders-grid-toggle')!;
-
-		expect(el.querySelector('.content')!.firstElementChild).toBe(button.parentElement);
-		expect(button.getAttribute('aria-pressed')).toBe('false');
-	});
-
-	it('flips the grid, stores it and tells the stages', () => {
-		const el = sidebar();
+describe('setGridOn', () => {
+	it('stores the choice and tells the stages', () => {
 		const heard = jest.fn();
 
 		window.addEventListener(GRID_EVENT, heard);
-		mountGridToggle(el);
-
-		const button = el.querySelector<HTMLButtonElement>('.sliders-grid-toggle')!;
-
-		button.click();
-		expect(button.getAttribute('aria-pressed')).toBe('true');
+		setGridOn(true);
 		expect(gridOn()).toBe(true);
 		expect(heard).toHaveBeenCalledTimes(1);
 
-		button.click();
+		setGridOn(false);
 		expect(gridOn()).toBe(false);
 		expect(window.localStorage.getItem(GRID_KEY)).toBeNull();
 		window.removeEventListener(GRID_EVENT, heard);

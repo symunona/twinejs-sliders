@@ -342,6 +342,8 @@ export class DomRenderer implements Renderer {
 	private camera: Camera = {at: {x: 0, y: 0}, zoom: 1};
 	/** See `setViewScale`. */
 	private viewScale = 1;
+	/** See `setRate`. */
+	private rate = 1;
 
 	private observer?: ResizeObserver;
 	private windowResize?: () => void;
@@ -529,7 +531,7 @@ export class DomRenderer implements Renderer {
 		}
 
 		const gen = ++this.applyGen;
-		const durations = indexTransitions(transitions);
+		const durations = indexTransitions(transitions, this.rate);
 
 		// Resolve everything async FIRST. After this awaits, `measure()` must be correct
 		// immediately, so nothing below may await.
@@ -857,6 +859,59 @@ export class DomRenderer implements Renderer {
 				rec.spin = rec.art.animate(frames, {duration});
 			}
 		}
+	}
+
+	/**
+	 * Everything with an end, at its end: transitions, entrances, a `pose:` list that plays
+	 * once, whatever is on its way out. Endless loops run on.
+	 *
+	 * For a jump into the middle of a scene (`SlidersStage.rewind`), after an `apply()` with
+	 * no transitions: the stage as it stands when nothing is moving any more.
+	 */
+	settle(): void {
+		for (const rec of [...this.entities.values()]) {
+			if (rec.exiting) {
+				this.finishExit(rec);
+				continue;
+			}
+
+			this.finishGradeGhost(rec);
+
+			if (rec.anim?.loop === 'once') {
+				clearTimeout(rec.anim.timer);
+				rec.anim.index = rec.anim.steps.length - 1;
+				this.drawStep(rec);
+			}
+		}
+
+		for (const ghost of this.rootEl?.querySelectorAll('.sliders-ghost') ?? []) {
+			ghost.remove();
+		}
+
+		for (const bg of this.bgLayerEl?.querySelectorAll('.sliders-bg') ?? []) {
+			if (bg !== this.bgEl && bg !== this.bgTwinEl && bg !== this.bgFxEl) {
+				bg.remove();
+			}
+		}
+
+		for (const animation of this.mountEl?.getAnimations?.({subtree: true}) ?? []) {
+			if (animation.effect?.getComputedTiming().endTime !== Infinity) {
+				animation.finish();
+			}
+		}
+	}
+
+	/** Music for a jump. Before the `apply()` of the same stage. See `SoundDeck.jump`. */
+	jumpMusic(music: Stage['music'], elapsed: Record<string, number>): void {
+		this.soundDeck()?.jump(music, elapsed);
+	}
+
+	/**
+	 * Play the stage's own moves slower: 0.5 takes twice as long. From the next `apply()` on.
+	 * CSS loops and animated files keep their pace.
+	 */
+	setRate(rate: number): void {
+		this.rate = rate > 0 ? rate : 1;
 	}
 
 	/**
@@ -1553,7 +1608,7 @@ export class DomRenderer implements Renderer {
 		// movement, so the beat's curve is the right one to leave on the element.
 		this.layout(
 			rec,
-			step.moves ? step.seconds : duration,
+			step.moves ? step.seconds / this.rate : duration,
 			undefined,
 			step.moves ? step.ease ?? ease : ease
 		);
@@ -1588,7 +1643,7 @@ export class DomRenderer implements Renderer {
 			anim.index = last ? 0 : anim.index + 1;
 			this.drawStep(rec);
 			this.scheduleStep(rec);
-		}, current.seconds * 1000);
+		}, (current.seconds * 1000) / this.rate);
 	}
 
 	private exitEntity(
@@ -1604,24 +1659,25 @@ export class DomRenderer implements Renderer {
 		rec.el.style.transitionTimingFunction = ease;
 		rec.el.style.opacity = '0';
 
-		const finish = () => {
-			// Guard: updateEntity() may have revived it while we waited.
-			if (!rec.exiting) {
-				return;
-			}
-
-			rec.el.remove();
-			rec.video?.stop();
-			this.entities.delete(rec.id);
-			this.dropGrade(rec);
-			this.dropParticles(rec);
-		};
-
 		if (duration <= 0) {
-			finish();
+			this.finishExit(rec);
 		} else {
-			rec.exitTimer = setTimeout(finish, duration * 1000);
+			rec.exitTimer = setTimeout(() => this.finishExit(rec), duration * 1000);
 		}
+	}
+
+	private finishExit(rec: EntityRecord): void {
+		// Guard: updateEntity() may have revived it while we waited.
+		if (!rec.exiting) {
+			return;
+		}
+
+		clearTimeout(rec.exitTimer);
+		rec.el.remove();
+		rec.video?.stop();
+		this.entities.delete(rec.id);
+		this.dropGrade(rec);
+		this.dropParticles(rec);
 	}
 
 	/**
@@ -2888,7 +2944,7 @@ interface TransitionIndex {
  * Transitions arrive as a flat list from the differ. Index them so lookups are O(1) and an
  * absent transition means "snap", which is what the preview wants while typing (spec 06).
  */
-function indexTransitions(transitions: Transition[]): TransitionIndex {
+function indexTransitions(transitions: Transition[], rate = 1): TransitionIndex {
 	const byKey = new Map<string, number>();
 	const easeByKey = new Map<string, string>();
 
@@ -2898,7 +2954,9 @@ function indexTransitions(transitions: Transition[]): TransitionIndex {
 		}
 
 		const key = `${t.kind}:${t.entityId ?? ''}`;
-		const seconds = Number.isFinite(t.duration) ? Math.max(0, t.duration) : 0;
+		const seconds = Number.isFinite(t.duration)
+			? Math.max(0, t.duration) / rate
+			: 0;
 
 		byKey.set(key, Math.max(byKey.get(key) ?? 0, seconds));
 

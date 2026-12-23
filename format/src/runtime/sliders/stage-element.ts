@@ -51,7 +51,8 @@ import {
 	muted,
 	storyBubbleDefaults
 } from './config';
-import {GRID_EVENT, gridOn} from './grid';
+import {gridOn} from './grid';
+import {GRID_EVENT} from './grid-setting';
 import {currentPassage, resumeAtEnd} from './history';
 import {openExternal} from './external-link';
 import {LANGUAGE_EVENT, translated} from './language';
@@ -60,6 +61,7 @@ import {claimDeck, releaseDeck} from './player-deck';
 import {autoplayAllowed, navigateWhenReady, whenRevealed} from './preload';
 import {stageFrom} from './scene-graph';
 import {takeStartBeat} from './start-beat';
+import {testHook, type StageTestInfo} from './test-hook';
 import {setLinkTransition} from './transitions';
 import {soleWayOut, undrawnLinks, type WayOut} from './sole-way-out';
 
@@ -174,6 +176,8 @@ export class SlidersStage extends CustomElement {
 	private timer?: number;
 	/** `performance.now()` the beat on screen stops moving at. A click before it snaps. */
 	private movingUntil = 0;
+	/** Bumped by `rewind()`: a beat still being drawn then belongs to a run that is over. */
+	private run = 0;
 	private cinema = false;
 	/** The opening picture has been handed to the renderer. */
 	private drawn = false;
@@ -298,7 +302,7 @@ export class SlidersStage extends CustomElement {
 	 * through `followLink`. They announce themselves with `passage-navigate` just before
 	 * `go()`, so the transition is picked up here, by link name and target.
 	 */
-	/** The backstage Grid switch (`grid.ts`). */
+	/** The Grid switch of a test play (`grid.ts`). */
 	private handleGrid = () => {
 		this.renderer?.setGuides(gridOn());
 	};
@@ -468,6 +472,7 @@ export class SlidersStage extends CustomElement {
 		);
 		this.markReady();
 		publishStage(entry);
+		testHook()?.stage(this);
 		this.addEventListener('click', this.handleClick);
 		window.addEventListener('passage-navigate', this.handleNavigate);
 		window.addEventListener(GRID_EVENT, this.handleGrid);
@@ -510,7 +515,10 @@ export class SlidersStage extends CustomElement {
 			this.unlockSound();
 		}
 
-		void this.play();
+		// The author clicked a beat before the first one had started.
+		if (this.run === 0) {
+			void this.play();
+		}
 	}
 
 	/**
@@ -538,6 +546,9 @@ export class SlidersStage extends CustomElement {
 	}
 
 	disconnectedCallback() {
+		this.run++;
+		testHook()?.gone(this);
+
 		if (this.cinema) {
 			this.cinema = false;
 			leaveCinema();
@@ -582,8 +593,14 @@ export class SlidersStage extends CustomElement {
 		this.linkListLayer?.set([], this.scene?.linkList);
 	}
 
-	/** Run beats until one of them needs to be read, or the scene is over. */
-	async play() {
+	/**
+	 * Run beats until one of them needs to be read, or the scene is over.
+	 *
+	 * `one`: a single beat, and then wait for a click whatever it says (`playOne`).
+	 */
+	async play(one = false) {
+		const run = this.run;
+		const rate = testHook()?.rate ?? 1;
 		const beats: Beat[] = this.scene?.beats ?? [];
 
 		// A click while the beat on screen is still moving finishes the move first (spec 02,
@@ -616,14 +633,21 @@ export class SlidersStage extends CustomElement {
 				last: this.beatIndex === beats.length - 1
 			});
 
+			testHook()?.beat(this, this.beatIndex);
 			this.beatIndex++;
 
 			if (after !== before) {
+				this.renderer?.setRate(rate);
 				await this.renderer?.apply(resolveStage(after), transitions);
+
+				if (run !== this.run) {
+					return;
+				}
+
 				publishStage(after);
 			}
 
-			this.movingUntil = performance.now() + timing.animSec * 1000;
+			this.movingUntil = performance.now() + (timing.animSec * 1000) / rate;
 
 			// Before the switch, not inside it: a sound rides on a line, on a stage move or
 			// on a beat of its own, and all three arrive here.
@@ -633,10 +657,19 @@ export class SlidersStage extends CustomElement {
 
 			if (timing.lines.length > 0) {
 				await this.showLine(beat);
+
+				if (run !== this.run) {
+					return;
+				}
+			}
+
+			if (one) {
+				this.waitForClick();
+				return;
 			}
 
 			if (timing.lines.length > 0 || timing.advance === 'reader') {
-				this.waitForReader(timing);
+				this.waitForReader(timing, rate);
 				return;
 			}
 
@@ -647,7 +680,10 @@ export class SlidersStage extends CustomElement {
 
 			if (hold > 0) {
 				this.setAttribute('data-waiting', 'timer');
-				this.timer = window.setTimeout(() => void this.play(), hold * 1000);
+				this.timer = window.setTimeout(
+					() => void this.play(),
+					(hold * 1000) / rate
+				);
 				return;
 			}
 		}
@@ -669,6 +705,7 @@ export class SlidersStage extends CustomElement {
 	 * deep, and two copies of it would drift.
 	 */
 	private async showLine(beat: Beat): Promise<void> {
+		const run = this.run;
 		const lines = beatLines(beat);
 		const index = this.scene?.beats?.indexOf(beat) ?? -1;
 		const box = lines.find(line => line.who === undefined);
@@ -693,6 +730,10 @@ export class SlidersStage extends CustomElement {
 					who: line.who!
 				}))
 		);
+
+		if (run !== this.run) {
+			return;
+		}
 
 		this.dialogue?.setBubbles(bubbles);
 		this.dialogue?.setBox(
@@ -731,6 +772,8 @@ export class SlidersStage extends CustomElement {
 
 		this.beatIndex = end ? beats.length : index + 1;
 
+		testHook()?.beat(this, this.beatIndex - 1);
+
 		const to = resolveStage(target);
 
 		// A `spin:` is no part of either stage, so the snap below would not stop one.
@@ -767,6 +810,78 @@ export class SlidersStage extends CustomElement {
 			releaseLinkList(this.linkList);
 			this.revealLinkList();
 		}
+	}
+
+	/** For the test tools. See `test-hook.ts`. */
+	testInfo(): StageTestInfo {
+		return {
+			autoAdvanceSec: this.autoAdvanceDelay() / 1000,
+			beats: this.scene?.beats ?? [],
+			ease: this.scene?.ease,
+			next: this.beatIndex,
+			states: this.states
+		};
+	}
+
+	/**
+	 * Stand exactly where a play from the top stands just before beat `index`, from anywhere:
+	 * the stage that beat starts from with nothing left moving, the words still up from the
+	 * last line, the music as far in as it would be. No sound of a beat in between is fired.
+	 *
+	 * Not `showStop`, which is a reader's step back onto a line and shows that line.
+	 */
+	async rewind(
+		index: number,
+		musicElapsed: Record<string, number> = {}
+	): Promise<boolean> {
+		const run = ++this.run;
+		const beats = this.scene?.beats ?? [];
+		const stage = this.states[index];
+
+		if (!stage || !this.renderer) {
+			return false;
+		}
+
+		window.clearTimeout(this.timer);
+		this.movingUntil = 0;
+		this.beatIndex = index;
+		this.removeAttribute('data-waiting');
+		this.renderer.setWaitingForClick(false);
+		holdLinkListAgain(this.linkList);
+		this.hideLinkList();
+		// Before the stage: `apply` hands the deck the same music again, with its fades.
+		this.renderer.jumpMusic(stage.music, musicElapsed);
+		await this.renderer.apply(resolveStage(stage), []);
+
+		if (run !== this.run) {
+			return false;
+		}
+
+		publishStage(stage);
+
+		// A silent beat leaves the last words up, so they are looked for all the way back.
+		const words = beats
+			.slice(0, index)
+			.reverse()
+			.find(beat => beatLines(beat).length > 0);
+
+		if (words) {
+			await this.showLine(words);
+		} else {
+			this.dialogue?.clear();
+		}
+
+		if (run !== this.run) {
+			return false;
+		}
+
+		this.renderer?.settle();
+		return true;
+	}
+
+	/** The next beat with its own animation and sound, and then wait. For the test tools. */
+	playOne(): void {
+		void this.play(true);
 	}
 
 	/**
@@ -902,7 +1017,7 @@ export class SlidersStage extends CustomElement {
 	 * `data-waiting` stays `'beat'` either way, so the marker still says "there is more to
 	 * read" and a click still skips ahead.
 	 */
-	private waitForReader(timing: BeatTiming) {
+	private waitForReader(timing: BeatTiming, rate = 1) {
 		this.setAttribute('data-waiting', 'beat');
 
 		// `reader`: the last beat, or no auto-advance anywhere. `auto` and `timer` already
@@ -916,6 +1031,9 @@ export class SlidersStage extends CustomElement {
 			return;
 		}
 
-		this.timer = window.setTimeout(() => void this.play(), timing.holdSec * 1000);
+		this.timer = window.setTimeout(
+			() => void this.play(),
+			(timing.holdSec * 1000) / rate
+		);
 	}
 }

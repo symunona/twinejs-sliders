@@ -33,12 +33,15 @@ export function missingMarkers(text, list) {
 }
 
 /** Throws when a built format has dropped anything the Sliders layer adds. */
-export function assertSlidersFormat({hydrate, source}) {
+export function assertSlidersFormat({hydrate, source, testTools}) {
 	const problems = [
 		...missingMarkers(hydrate, markers.hydrate).map(
 			line => `${line} [editor extensions]`
 		),
-		...missingMarkers(source, markers.source).map(line => `${line} [runtime]`)
+		...missingMarkers(source, markers.source).map(line => `${line} [runtime]`),
+		...missingMarkers(testTools, markers.testTools).map(
+			line => `${line} [test tools]`
+		)
 	];
 
 	if (problems.length > 0) {

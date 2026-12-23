@@ -2,8 +2,8 @@
  * Builds `format.js` — the file Twine loads as a story format.
  *
  * A format is one JSON object with the whole runtime inlined as `source`, so the build is
- * two Vite passes (the runtime page, and the editor extensions Twine calls `hydrate`)
- * wrapped in a `window.storyFormat()` call. Output goes straight into the editor's
+ * three Vite passes (the runtime page, the editor extensions Twine calls `hydrate`, and the
+ * test tools the editor adds to a test play, `testTools`) wrapped in a `window.storyFormat()` call. Output goes straight into the editor's
  * `public/story-formats/`, because that is the copy the editor and every deploy serve.
  */
 
@@ -35,9 +35,14 @@ const {config: extensionsConfig} = await loadConfigFromFile(
 	{},
 	path.join(root, 'vite.extensions.config.js')
 );
+const {config: testToolsConfig} = await loadConfigFromFile(
+	{},
+	path.join(root, 'vite.test-tools.config.js')
+);
 
 const {output: runtimeOutput} = await build(runtimeConfig);
 const [extensionsOutput] = await build(extensionsConfig);
+const [testToolsOutput] = await build(testToolsConfig);
 
 const format = {
 	source: runtimeOutput[0].source,
@@ -47,6 +52,7 @@ const format = {
 	image: 'logo.svg',
 	name: pkg.name,
 	proofing: false,
+	testTools: testToolsOutput.output[0].code,
 	url: pkg.repository,
 	version: pkg.version
 };

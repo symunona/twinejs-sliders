@@ -1,5 +1,4 @@
 import {go, restart} from './actions';
-import {initBackstage} from './backstage';
 import {initDisplay} from './display';
 import {initExtensibility} from './extensibility';
 import {initLoggerState, loggerDefaults} from './logger';
@@ -66,12 +65,10 @@ export function init() {
   initStory();
   initSliders();
 
-  if (get('config.testing')) {
-    initBackstage();
-  } else {
-    if (canRestoreFromStorage()) {
-      restoreFromStorage();
-    }
+  // Sliders: no backstage. The test tools are a script of their own (`src/test-tools`).
+
+  if (!get('config.testing') && canRestoreFromStorage()) {
+    restoreFromStorage();
   }
 
   // Run story custom code last.

@@ -87,6 +87,8 @@ export interface StoryFormatProperties {
 	name: string;
 	proofing?: boolean;
 	source: string;
+	/** Sliders only: a script for test plays. See `src/util/test-tools.ts`. */
+	testTools?: string;
 	url?: string;
 	version: string;
 }

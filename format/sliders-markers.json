@@ -35,6 +35,11 @@
     {"feature": "Particle emitters drawn by the player (GPU point sprites)", "find": "sliders-particles"},
     {"feature": "Words on the stage: text: on an entity", "find": "sliders-text-plate"},
     {"feature": "Korean faces behind the bubble fonts", "find": "Black Han Sans"},
-    {"feature": "Bubble enter: appear, no glide", "find": "[data-still]"}
+    {"feature": "Bubble enter: appear, no glide", "find": "[data-still]"},
+    {"feature": "Hook the test tools (beat list) plug into", "find": "slidersTestTools"}
+  ],
+  "testTools": [
+    {"feature": "Beat list beside a test play", "find": "sliders-beats__beat"},
+    {"feature": "Beat list plugged into the player", "find": "slidersTestTools"}
   ]
 }

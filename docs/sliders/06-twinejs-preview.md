@@ -122,6 +122,8 @@ on**. Author eight lines into a scene does not click through eight lines to see 
 | Lands on | last STOP before the beat (`currentStop`). Not a stop → nearest before it |
 | Before first line | plays from the top, no snap — reader never stands on the opening stage |
 
+Beside the stage: the beat list, `21-beat-list.md`.
+
 ## Out of scope
 
 Playing the actual story (that's Twine's Play/Test). Audio. Save/load. Multi-passage flow.

@@ -23,7 +23,12 @@ const bundlePath = path.resolve(
 	'format.js'
 );
 
-function builtFormat(): {hydrate: string; source: string; version: string} {
+function builtFormat(): {
+	hydrate: string;
+	source: string;
+	testTools: string;
+	version: string;
+} {
 	const text = fs.readFileSync(bundlePath, 'utf8');
 
 	return JSON.parse(text.slice(text.indexOf('(') + 1, text.lastIndexOf(')')));
@@ -48,4 +53,16 @@ describe('the built format', () => {
 			expect(builtFormat().source).toContain(find);
 		}
 	);
+
+	it.each(markers.testTools.map(m => [m.feature, m.find]))(
+		'still has its test tools: %s',
+		(_feature, find) => {
+			expect(builtFormat().testTools).toContain(find);
+		}
+	);
+
+	it('keeps the beat list out of the page a story is published with', () => {
+		expect(builtFormat().source).not.toContain('sliders-beats');
+		expect(builtFormat().source).not.toContain('backstage-sidebar');
+	});
 });

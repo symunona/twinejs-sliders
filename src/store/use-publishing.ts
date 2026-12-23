@@ -16,6 +16,7 @@ import {getAppInfo} from '../util/app-info';
 import {slidersAssetStore} from '../dialogs/sliders-assets/asset-store-context';
 import {SlidersUrlFlavor, withSlidersManifests} from '../util/sliders-manifest';
 import {insertCover, storyCoverUrl} from '../util/story-cover';
+import {insertTestTools} from '../util/test-tools';
 
 export interface StoryPublishOptions extends PublishOptions {
 	/**
@@ -114,7 +115,12 @@ export function usePublishing(): UsePublishingProps {
 
 				return publishStoryWithFormat(
 					await withSlidersManifests(story, store, {urls}),
-					insertCover(formatProperties.source, cover),
+					insertTestTools(
+						insertCover(formatProperties.source, cover),
+						publishOptions?.formatOptions === 'debug'
+							? formatProperties.testTools
+							: undefined
+					),
 					getAppInfo(),
 					publishOptions
 				);

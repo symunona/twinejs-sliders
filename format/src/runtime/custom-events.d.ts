@@ -86,8 +86,6 @@ declare global {
 	// See https://43081j.com/2020/11/typed-events-in-typescript
 
 	interface WindowEventHandlersEventMap {
-    'backstage-state-recorder-update': CustomEvent;
-    'backstage-state-snapshots-update': CustomEvent;
     'body-content-change': CustomEvent;
     'log-info': CustomEvent<LogEventDetail>;
     'log-warning': CustomEvent<LogEventDetail>;

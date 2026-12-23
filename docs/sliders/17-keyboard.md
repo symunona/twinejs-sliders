@@ -12,6 +12,7 @@ scene or prose.
 | ↑ / ↓ | — (links still held) | move between ways out |
 | Enter | — | follow the focused way out; or the only one if nothing focused |
 | Shift+R | start over | same |
+| R | test play only: replay the beat (`21-beat-list.md`) | same |
 
 Modified arrows (ctrl/alt/cmd) untouched — browser history. Typing in an input untouched.
 

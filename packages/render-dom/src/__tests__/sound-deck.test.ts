@@ -1,6 +1,6 @@
 import type {AssetResolver, MusicTrack, StageMusic} from '@sliders/scene-types';
 import {DomRenderer} from '../dom-renderer';
-import {SoundDeck} from '../sound-deck';
+import {SoundDeck, trackPosition} from '../sound-deck';
 
 /**
  * jsdom implements no playback at all — `play()` throws "not implemented" — so the element
@@ -520,5 +520,96 @@ describe('SoundDeck stop', () => {
 		under.stop();
 
 		expect(paused).toHaveLength(2);
+	});
+});
+
+describe('trackPosition', () => {
+	const at = (loop: MusicTrack['loop'], elapsed: number, start?: number) =>
+		trackPosition({loop, start}, elapsed, 10);
+
+	it('is as far in as it has played', () => {
+		expect(at(false, 4)).toEqual({at: 4, plays: 0});
+		expect(at(false, 4, 3)).toEqual({at: 7, plays: 0});
+	});
+
+	it('has played out', () => {
+		expect(at(false, 10)).toEqual({plays: 1});
+		expect(at(2, 25)).toEqual({plays: 2});
+	});
+
+	it('goes round', () => {
+		expect(at(true, 23)).toEqual({at: 3, plays: 2});
+		expect(at(true, 9, 3)).toEqual({at: 2, plays: 1});
+		expect(at(2, 13)).toEqual({at: 3, plays: 1});
+		expect(at({from: 2, to: 6}, 9)).toEqual({at: 5, plays: 1});
+	});
+
+	it('takes the position as it is while the length is unknown', () => {
+		expect(trackPosition({loop: true}, 99, NaN)).toEqual({at: 99, plays: 0});
+	});
+});
+
+describe('SoundDeck jump', () => {
+	/** The file has arrived, `duration` long. */
+	function ready(el: HTMLAudioElement, duration = 10) {
+		Object.defineProperty(el, 'readyState', {configurable: true, value: 1});
+		Object.defineProperty(el, 'duration', {configurable: true, value: duration});
+		el.dispatchEvent(new Event('loadedmetadata'));
+	}
+
+	it('moves a playing track to where it would be, at its volume', async () => {
+		const under = deck();
+
+		await under.music(main('rain', {amount: 0.5}));
+		ready(played[0]);
+		under.jump(main('rain', {amount: 0.5}), {main: 12});
+
+		expect(played[0].currentTime).toBe(2);
+		expect(played[0].volume).toBe(0.5);
+	});
+
+	it('is part way up inside a fade in', async () => {
+		const under = deck();
+
+		await under.music(main('rain', {fade: 2}));
+		ready(played[0]);
+		under.jump(main('rain', {fade: 2}), {main: 0.5});
+
+		expect(played[0].volume).toBeCloseTo(0.25);
+		under.stop();
+	});
+
+	it('keeps a track that has played out silent', async () => {
+		const under = deck();
+
+		await under.music(main('sting', {loop: false}));
+		ready(played[0]);
+		under.jump(main('sting', {loop: false}), {main: 11});
+
+		expect(under.held()[0].done).toBe(true);
+	});
+
+	it('cuts what the new place does not have, without a fade', async () => {
+		const under = deck();
+
+		await under.music(main('rain', {fade: 5}));
+		await under.cue({amount: 1, id: 'door'});
+		under.jump(undefined);
+
+		expect(under.held()).toEqual([]);
+		expect(paused).toEqual(expect.arrayContaining([played[0], played[1]]));
+	});
+
+	it('takes over a take, so the beat after can restart again', async () => {
+		const under = deck();
+
+		await under.music(main('rain', {take: 3}));
+		ready(played[0]);
+		under.jump(main('rain'));
+		await settle();
+		expect(new Set(played).size).toBe(1);
+
+		await under.music(main('rain', {take: 3}));
+		expect(new Set(played).size).toBe(2);
 	});
 });

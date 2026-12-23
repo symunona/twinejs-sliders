@@ -132,6 +132,8 @@ interface HeldTrack {
 	done: boolean;
 	/** The section-loop poll, while one runs. */
 	poll?: ReturnType<typeof setInterval>;
+	/** From `jump()` until the file is there: seconds it has been playing. */
+	jumpTo?: number;
 }
 
 /** `loop: true` is the element's own loop; every other mode is driven from `ended`. */
@@ -165,6 +167,37 @@ function sameLoop(a: MusicLoop, b: MusicLoop): boolean {
 	}
 
 	return a === b;
+}
+
+/**
+ * Where a track stands in its file after `elapsed` seconds of playing, and how many plays it
+ * has finished. No `at` = played out.
+ */
+export function trackPosition(
+	{loop, start = 0}: Pick<MusicTrack, 'loop' | 'start'>,
+	elapsed: number,
+	duration: number
+): {at?: number; plays: number} {
+	const first = Math.max(0, start);
+	const section = sectionOf(loop);
+	const end = Math.min(section?.to ?? Infinity, duration);
+	const at = first + Math.max(0, elapsed);
+
+	if (!(at >= end)) {
+		return {at, plays: 0};
+	}
+
+	// The native loop goes back to 0, a section to its `from`, a counted one to `start`.
+	const from = section ? section.from : loop === true ? 0 : first;
+	const lap = end - from;
+
+	if (!Number.isFinite(lap) || lap <= 0) {
+		return {plays: 1};
+	}
+
+	const plays = 1 + Math.floor((at - end) / lap);
+
+	return plays < playsOf(loop) ? {at: from + ((at - end) % lap), plays} : {plays};
 }
 
 export interface SoundDeckOptions {
@@ -364,6 +397,74 @@ export class SoundDeck {
 	}
 
 	/**
+	 * Lands in the middle of a scene (test play, `SlidersStage.rewind`): what `music` says is
+	 * playing, as if it had been playing for `elapsed` seconds per key. Nothing fades over from
+	 * where the author jumped from, and nothing of it is left ringing.
+	 *
+	 * The takes are ADOPTED, so jumping over a `restart: true` does not start the file over,
+	 * and playing that beat again does.
+	 */
+	jump(music: StageMusic | undefined, elapsed: Record<string, number> = {}): void {
+		this.stopVoices();
+
+		for (const [key, track] of Object.entries(music ?? {})) {
+			const held = this.tracks.get(key);
+
+			if (held && held.track.id === track.id) {
+				held.take = track.take;
+			}
+		}
+
+		void this.music(music);
+		this.killLeaving();
+
+		for (const held of this.tracks.values()) {
+			held.jumpTo = Math.max(0, elapsed[held.key] ?? 0);
+
+			if (held.el) {
+				this.land(held, held.el);
+			}
+		}
+	}
+
+	/** Put a jumped-to track where it would be by now, once the file's length is known. */
+	private land(held: HeldTrack, el: HTMLAudioElement): void {
+		if (el.readyState < 1) {
+			el.addEventListener('loadedmetadata', () => this.land(held, el), {once: true});
+			return;
+		}
+
+		if (this.tracks.get(held.key) !== held || held.jumpTo === undefined) {
+			return;
+		}
+
+		const {amount, fade} = held.track;
+		const {at, plays} = trackPosition(held.track, held.jumpTo, el.duration);
+		// Landed inside its fade in: as loud as it had got, and on from there.
+		const fading = Math.max(0, fade - held.jumpTo);
+
+		held.jumpTo = undefined;
+		held.plays = plays;
+		held.done = at === undefined;
+		cancelRamp(el);
+		this.stopPoll(held);
+
+		if (at === undefined) {
+			el.pause();
+			return;
+		}
+
+		this.rewind(el, at);
+		el.volume = clamp01(fading > 0 ? amount * (1 - fading / fade) : amount);
+
+		if (!this.muted) {
+			this.startPoll(held);
+			void this.play(el);
+			void fadeTo(el, amount, fading, this.win);
+		}
+	}
+
+	/**
 	 * Fires a one-shot. Never queues and never waits: a sound that missed its moment is
 	 * worse than a sound that did not play.
 	 */
@@ -440,6 +541,11 @@ export class SoundDeck {
 		// resolving has already updated `held.track`.
 		el.loop = nativeLoop(held.track.loop);
 		this.rewind(el, held.track.start);
+
+		if (held.jumpTo !== undefined) {
+			this.land(held, el);
+			return;
+		}
 
 		await this.begin(held, el);
 	}

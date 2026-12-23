@@ -368,3 +368,70 @@ describe('a pose that owns steps', () => {
 		).not.toBeNull();
 	});
 });
+
+describe('settle', () => {
+	it('ends a list that plays once, and lets a loop run', async () => {
+		const steps = [
+			{name: 'idle', dur: 1},
+			{name: 'wave', at: {x: 0.5, y: 0}, dur: 1}
+		];
+
+		await renderer.apply(
+			stage(
+				entity({id: 'mira', pose: 'idle', poseLoop: 'once', steps}),
+				entity({id: 'joren', pose: 'idle', poseLoop: 'all', steps})
+			)
+		);
+		renderer.settle();
+
+		const once = transformOf(mount);
+		const loop = transformOf(mount, 'joren');
+
+		expect(once).not.toBe(loop);
+		jest.advanceTimersByTime(1000);
+		expect(transformOf(mount)).toBe(once);
+		expect(transformOf(mount, 'joren')).not.toBe(loop);
+	});
+
+	it('takes away what was on its way out', async () => {
+		await renderer.apply(stage(entity({id: 'mira'}), entity({id: 'joren'})));
+		await renderer.apply(stage(entity({id: 'mira'})), [
+			{duration: 5, entityId: 'joren', kind: 'exit'}
+		]);
+		expect(mount.querySelector('[data-entity-id="joren"]')).not.toBeNull();
+		renderer.settle();
+		expect(mount.querySelector('[data-entity-id="joren"]')).toBeNull();
+	});
+});
+
+describe('setRate', () => {
+	it('stretches steps and transitions', async () => {
+		renderer.setRate(0.5);
+		await renderer.apply(
+			stage(
+				entity({
+					id: 'mira',
+					pose: 'idle',
+					poseLoop: 'all',
+					steps: [{name: 'idle', dur: 1}, {name: 'wave', dur: 1, at: {x: 0.5, y: 0}}]
+				}),
+				entity({id: 'joren'})
+			)
+		);
+
+		const first = transformOf(mount);
+
+		jest.advanceTimersByTime(1500);
+		expect(transformOf(mount)).toBe(first);
+		jest.advanceTimersByTime(600);
+		expect(transformOf(mount)).not.toBe(first);
+
+		await renderer.apply(stage(entity({id: 'joren', at: {x: 0.4, y: 0}})), [
+			{duration: 2, entityId: 'joren', kind: 'move'}
+		]);
+		expect(
+			mount.querySelector<HTMLElement>('[data-entity-id="joren"]')!.style
+				.transitionDuration
+		).toContain('4s');
+	});
+});
