@@ -972,6 +972,8 @@ panel, press lit icon again = back to default.
 - `enter: appear` = simply there. No fade, no glide, new or kept bubble. Google Slides'
   "Appear". Speaker walks while talking → bubble is at the end of the walk at once.
 - `enter: none` = no fade, glide stays.
+- New story in the editor: first passage starts with `sliders.bubble.enter: "appear"`.
+  Player default unchanged (fade + glide), so old stories play the same.
 - Every line, a story or a character: same four layers (`sliders.bubble.enter: 'appear'`).
 - Leaving: always at once, whatever `enter:` says. A passage transition fades / pushes the
   whole page, bubble included.

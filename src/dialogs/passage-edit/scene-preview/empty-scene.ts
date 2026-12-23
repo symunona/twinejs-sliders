@@ -18,6 +18,7 @@ import type {AssetRecord, LibraryEngine} from '@sliders/asset-library';
 import {matchPassageName, poseAssets} from '@sliders/scene-types';
 import {attachCollections} from '../../../store/asset-library/auto-attach';
 import {storyView} from '../../../store/asset-library/story-asset-store';
+import {isBlankButBubbleVars} from '../../../util/story-bubble';
 import {readLastScene} from './use-last-scene';
 
 /** The format's command name. `format/src/twine-extensions/sliders/scene-commands.ts`. */
@@ -41,11 +42,12 @@ export function emptySceneText(bg?: string): string {
 }
 
 /**
- * Is this passage blank -- nothing but whitespace? Only a blank passage gets the template
+ * Is this passage blank -- nothing but whitespace, or the bubble defaults a new story's first
+ * passage starts with? Only a blank passage gets the template
  * when the scene editor opens on it; anything else is the author's and is never touched.
  */
 export function isBlankPassageText(text: string): boolean {
-	return text.trim() === '';
+	return isBlankButBubbleVars(text);
 }
 
 /**

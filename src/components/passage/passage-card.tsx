@@ -9,6 +9,7 @@ import {SelectableCard} from '../container/card/selectable-card';
 import {Passage, TagColors} from '../../store/stories';
 import {TagStripe} from '../tag/tag-stripe';
 import {passageIsEmpty} from '../../util/passage-is-empty';
+import {isBlankButBubbleVars} from '../../util/story-bubble';
 import {passageProse} from '../../util/passage-prose';
 import {passageIsPreviewOnly, passagePreviewsScene} from '../../util/passage-sizes';
 import {PassageCardScene} from './passage-card-scene';
@@ -119,7 +120,7 @@ export const PassageCard: React.FC<PassageCardProps> = React.memo(props => {
 			return null;
 		}
 
-		if (passage.text.trim().length > 0) {
+		if (!isBlankButBubbleVars(passage.text)) {
 			// All machinery and no prose, and no stage to show it off either. The raw text
 			// is a poor excerpt, but the card is not empty and must not claim to be.
 			return passage.text.substring(0, excerptLength);

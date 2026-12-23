@@ -10,6 +10,7 @@ import {PassageDocsProvider} from '../../../store/passage-docs';
 import type {Story} from '../../../store/stories';
 import {FakeStateProvider, fakeStory} from '../../../test-util';
 import {blankPassageScene} from '../../passage-edit/scene-preview/empty-scene';
+import {newStoryText} from '../../../util/story-bubble';
 import {ScenePreviewDialog} from '../scene-preview-dialog';
 import {
 	clearBlankSceneTemplateRequest,
@@ -113,6 +114,20 @@ describe('<ScenePreviewDialog> on a blank passage', () => {
 		expect(doc.getValue()).toBe(blankPassageScene());
 		doc.undo();
 		expect(doc.getValue()).toBe(' \n\t\n');
+	});
+
+	it('a new story’s first passage: scene goes under the bubble default, one undo back', () => {
+		const start = newStoryText('Sliders');
+		const {dialog, ids} = setup([start]);
+
+		mapPick = ids[0];
+
+		const {unmount} = render(dialog());
+		const doc = lastDoc();
+
+		expect(doc.getValue()).toBe(start + blankPassageScene());
+		unmount();
+		expect(doc.getValue()).toBe(start);
 	});
 
 	it('takes its backdrop from the story’s other scenes', () => {

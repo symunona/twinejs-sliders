@@ -10,7 +10,7 @@
  * already uses or sees -- never one that creates or attaches art. One Doc change with its
  * own origin, so one Ctrl-Z takes it back.
  *
- * Only whitespace-only text is filled, and the check is repeated at the moment of writing.
+ * Only blank text is filled (a new story's bubble defaults stay, above the scene), and the check is repeated at the moment of writing.
  *
  * Leaving it untouched leaves nothing: when the dialog moves off the passage or closes and
  * the Doc still reads exactly the template, the write is undone. The hook holds its own ref
@@ -79,11 +79,15 @@ export function useBlankSceneTemplate(
 
 		const doc = handle.doc;
 
-		if (!isBlankPassageText(doc.getValue())) {
+		const before = doc.getValue();
+
+		if (!isBlankPassageText(before)) {
 			return;
 		}
 
-		const text = blankPassageScene(viewSceneBg(currentLibraryEngine(), story));
+		const vars = before.trim() === '' ? '' : `${before.trimEnd()}\n`;
+		const text =
+			vars + blankPassageScene(viewSceneBg(currentLibraryEngine(), story));
 		// Undone and clicked again: the ref already held is still ours.
 		const own =
 			held.current?.own ?? registry.acquire(handle.storyId, handle.passageId);
@@ -91,7 +95,7 @@ export function useBlankSceneTemplate(
 		doc.replaceRange(
 			text,
 			{ch: 0, line: 0},
-			doc.posFromIndex(doc.getValue().length),
+			doc.posFromIndex(before.length),
 			BLANK_TEMPLATE_ORIGIN
 		);
 		held.current = {own, text, undo: doc.historySize().undo};

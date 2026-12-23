@@ -134,6 +134,26 @@ export function writeStoryBubbleVars(
 }
 
 /**
+ * What the first passage of a brand-new story starts with: bubbles that are simply there
+ * (`enter: appear`). Written into the story, not made the player's default: stories that
+ * already exist say nothing and must keep playing with the fade and glide.
+ *
+ * Sliders only. Any other format would print the line to the reader.
+ */
+export function newStoryText(storyFormat: string): string {
+	return storyFormat.toLowerCase() === 'sliders'
+		? writeStoryBubbleVars('', {enter: 'appear'})
+		: '';
+}
+
+/** Nothing in this passage but, at most, the story's bubble defaults. */
+export function isBlankButBubbleVars(text: string): boolean {
+	return (
+		text.trim() === '' || writeStoryBubbleVars(text, undefined).trim() === ''
+	);
+}
+
+/**
  * Swap the vars lines that set `managed` names for `written`, leaving the rest alone.
  * Creates the section when there is none, drops it when nothing is left in it.
  */

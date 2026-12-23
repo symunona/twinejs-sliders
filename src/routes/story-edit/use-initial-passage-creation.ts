@@ -2,6 +2,7 @@ import * as React from 'react';
 import {createUntitledPassage, Story} from '../../store/stories';
 import {useUndoableStoriesContext} from '../../store/undoable-stories';
 import {Point} from '../../util/geometry';
+import {newStoryText} from '../../util/story-bubble';
 
 export function useInitialPassageCreation(
 	story: Story,
@@ -20,7 +21,12 @@ export function useInitialPassageCreation(
 			if (story.passages.length === 0) {
 				const center = getCenter();
 
-				dispatch(createUntitledPassage(story, center.left, center.top));
+				const action = createUntitledPassage(story, center.left, center.top);
+
+				dispatch({
+					...action,
+					props: {...action.props, text: newStoryText(story.storyFormat)}
+				});
 			}
 		}
 	}, [dispatch, getCenter, inited, story]);
