@@ -24,6 +24,7 @@ import {
 	BUBBLE_ALIGNS,
 	BUBBLE_ANCHORS,
 	BUBBLE_ENTERS,
+	BUBBLE_LEAVES,
 	BUBBLE_KEYS,
 	BUBBLE_PLACES,
 	BUBBLE_SIZINGS,
@@ -65,6 +66,7 @@ import {
 	type BeatPart,
 	type BubbleAnchor,
 	type BubbleEnter,
+	type BubbleLeave,
 	type BubblePlace,
 	type BubbleSizing,
 	type BubbleTailMode,
@@ -1151,8 +1153,27 @@ function parseBubbleStyle(
 				break;
 			}
 
-			case 'enterDur': {
-				const seconds = asNumber(ctx, pair.value, 'enterDur');
+			case 'leave': {
+				const leave = asString(ctx, pair.value, 'leave');
+
+				if (leave === undefined) {
+					break;
+				}
+
+				if (!(BUBBLE_LEAVES as readonly string[]).includes(leave)) {
+					addError(ctx, 'bad-value', `Unknown leave '${leave}'.`, pair.value, {
+						hint: `leave: is one of ${BUBBLE_LEAVES.join(', ')}. Default none.`
+					});
+					break;
+				}
+
+				style.leave = leave as BubbleLeave;
+				break;
+			}
+
+			case 'enterDur':
+			case 'leaveDur': {
+				const seconds = asNumber(ctx, pair.value, key);
 
 				if (seconds === undefined) {
 					break;
@@ -1162,14 +1183,14 @@ function parseBubbleStyle(
 					addError(
 						ctx,
 						'bad-value',
-						`enterDur of ${seconds} is not a length of time.`,
+						`${key} of ${seconds} is not a length of time.`,
 						pair.value,
-						{hint: 'enterDur: is the seconds the enter animation takes, e.g. 0.3.'}
+						{hint: `${key}: is the seconds the ${key === 'enterDur' ? 'enter' : 'leave'} animation takes, e.g. 0.3.`}
 					);
 					break;
 				}
 
-				style.enterDur = seconds;
+				style[key] = seconds;
 				break;
 			}
 

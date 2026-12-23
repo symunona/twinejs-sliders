@@ -842,8 +842,10 @@ Two keys on a say beat, and the same two inside a `box:` map:
 | `h` | height, fraction of the stage height. `absolute` / `manual` only. |
 | `align` | words across the box: `left` · `centre` · `right`. Unset = left (`narrator` box centres). |
 | `valign` | words down the box: `top` (default) · `middle` · `bottom`. Only a fixed box (`absolute` / `manual`) has room. |
-| `enter` | how the bubble arrives: `fade` (default) · `appear` · `none` · `pop` · `rise` · `drop` · `zoom`. Once, on appear. |
+| `enter` | how the bubble arrives: `fade` (default) · `appear` · `none` · `pop` · `rise` · `drop` · `zoom`. Slide deck's: `dissolve` · `fly-left` · `fly-right` · `fly-top` · `fly-bottom` · `grow`. Once, on appear. |
 | `enterDur` | enter length, seconds. Default `0.2`. `0` = instant. |
+| `leave` | how the bubble goes: `none` (default) · `fade` · `fly-left` · `fly-right` · `fly-top` · `fly-bottom` · `shrink`. |
+| `leaveDur` | leave length, seconds. Default `0.2`. |
 | `bg` `accent` `color` `font` `size` | one-off overrides. `bg`/`accent` are the pair a drawn shape paints with. |
 
 ### Four layers, widest first
@@ -975,8 +977,14 @@ panel, press lit icon again = back to default.
 - New story in the editor: first passage starts with `sliders.bubble.enter: "appear"`.
   Player default unchanged (fade + glide), so old stories play the same.
 - Every line, a story or a character: same four layers (`sliders.bubble.enter: 'appear'`).
-- Leaving: always at once, whatever `enter:` says. A passage transition fades / pushes the
-  whole page, bubble included.
+- `dissolve`, `fly-*`, `grow` = steady, as Google Slides plays them: constant speed, no glide.
+  `dissolve` = fade. `fly-left` = in FROM the left, one stage width, fading in. `grow` = from 0.
+  Same speaker, other words → new bubble, enters again. Same words → stays, no replay.
+- Leaving: at once, unless the bubble has `leave:`. Then it goes in `leaveDur`, constant speed,
+  while the next line comes. `fly-left` = out TO the left. Also when its speaker says other words.
+  Not waited for: beat's own `dur:` does that. Narration box: no `leave:`.
+- Step back, jump, typing in the editor: no `leave:`, no steady `enter:`.
+- A passage transition fades / pushes the whole page, bubble included.
 - Editor: beat panel BUBBLE ▸ Enter (dropdown) + Duration (s) under it. Scene settings too.
   Defaults: Story ▸ Defaults ▸ Bubble enter, character editor ▸ Bubble Enter.
 

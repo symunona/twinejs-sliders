@@ -29,6 +29,7 @@ import {
 import {
 	BG_MOTIONS,
 	BUBBLE_KEYS,
+	BUBBLE_LEAVES,
 	BUBBLE_ANCHORS,
 	BUBBLE_TAILS,
 	BUBBLE_ALIGNS,
@@ -247,9 +248,13 @@ const BUBBLE_HELP: KeyHelp<typeof BUBBLE_KEYS> = {
 	bg: 'Background colour. Any CSS colour.',
 	enter: `How the bubble arrives: ${BUBBLE_ENTERS.join(
 		', '
-	)}. Default fade. Played once, when the bubble appears. appear = simply there, no fade, no slide. none = no fade, but it still slides into place.`,
+	)}. Default fade. Played once, when the bubble appears. appear = simply there, no fade, no slide. none = no fade, but it still slides into place. dissolve, fly-* (from that side) and grow run at constant speed, never slide, and play again when the speaker says something else: as slide decks do it.`,
 	enterDur:
 		'Seconds the enter animation takes. Default 0.2. 0, enter: none or enter: appear = no animation.',
+	leave: `How the bubble goes: ${BUBBLE_LEAVES.join(
+		', '
+	)}. Default none: gone at once. Also when the same speaker says something else: the old bubble goes, a new one comes. Not for the narration box.`,
+	leaveDur: 'Seconds the leave animation takes. Default 0.2.',
 	color: 'Text colour.',
 	name:
 		'The name on a comms or terminal plate. Unset = the character\u2019s own name. On any other style it is set over the words.',

@@ -201,6 +201,8 @@ export const BEAT_DEFAULT_KEYS = [
 	'valign',
 	'enter',
 	'enterDur',
+	'leave',
+	'leaveDur',
 	'bg',
 	'accent',
 	'color',

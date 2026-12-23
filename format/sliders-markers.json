@@ -36,6 +36,7 @@
     {"feature": "Words on the stage: text: on an entity", "find": "sliders-text-plate"},
     {"feature": "Korean faces behind the bubble fonts", "find": "Black Han Sans"},
     {"feature": "Bubble enter: appear, no glide", "find": "[data-still]"},
+    {"feature": "Bubble leave:, steady entrances", "find": "sliders-leave-fade"},
     {"feature": "Hook the test tools (beat list) plug into", "find": "slidersTestTools"}
   ],
   "testTools": [

@@ -991,6 +991,8 @@ export type BubbleValign = (typeof BUBBLE_VALIGNS)[number];
  * simply there, on a new line and on a line that keeps it. The rest fade too, plus a move:
  * `pop` grows from small with an overshoot, `rise` comes up from below, `drop` down from
  * above, `zoom` shrinks in from large.
+ *
+ * The last six are `BUBBLE_STEADY_ENTERS`, a slide deck's own.
  */
 export const BUBBLE_ENTERS = [
 	'fade',
@@ -999,12 +1001,48 @@ export const BUBBLE_ENTERS = [
 	'pop',
 	'rise',
 	'drop',
-	'zoom'
+	'zoom',
+	'dissolve',
+	'fly-left',
+	'fly-right',
+	'fly-top',
+	'fly-bottom',
+	'grow'
 ] as const;
 
 export type BubbleEnter = (typeof BUBBLE_ENTERS)[number];
 
-/** Seconds an enter animation takes when `enterDur` is unset. */
+/**
+ * Entrances as slide decks play them: constant speed, never a glide, and other words are
+ * another bubble — the same speaker's next line enters too, it does not take over the old
+ * bubble. `fly-*` comes from that side, a whole stage away, fading in. `grow` starts at 0.
+ */
+export const BUBBLE_STEADY_ENTERS: ReadonlySet<string> = new Set([
+	'dissolve',
+	'fly-left',
+	'fly-right',
+	'fly-top',
+	'fly-bottom',
+	'grow'
+]);
+
+/**
+ * How a bubble goes: at constant speed, once a line no longer shows it or its speaker says
+ * something else. Unset = `none`: gone at once. `fly-*` goes to that side, fading out.
+ */
+export const BUBBLE_LEAVES = [
+	'none',
+	'fade',
+	'fly-left',
+	'fly-right',
+	'fly-top',
+	'fly-bottom',
+	'shrink'
+] as const;
+
+export type BubbleLeave = (typeof BUBBLE_LEAVES)[number];
+
+/** Seconds an enter (or leave) animation takes when `enterDur` (`leaveDur`) is unset. */
 export const DEFAULT_BUBBLE_ENTER_DUR = 0.2;
 
 /**
@@ -1045,6 +1083,8 @@ export const BUBBLE_KEYS = [
 	'valign',
 	'enter',
 	'enterDur',
+	'leave',
+	'leaveDur',
 	'bg',
 	'accent',
 	'color',
@@ -1119,6 +1159,10 @@ export interface BubbleStyle {
 	enter?: BubbleEnter;
 	/** Enter animation length, seconds. Default `DEFAULT_BUBBLE_ENTER_DUR`. */
 	enterDur?: number;
+	/** Leave animation. Default `none`. A bubble's, not the narration box's. */
+	leave?: BubbleLeave;
+	/** Leave animation length, seconds. Default `DEFAULT_BUBBLE_ENTER_DUR`. */
+	leaveDur?: number;
 	/** Background colour. Any CSS colour. A drawn shape fills itself with it. */
 	bg?: string;
 	/**

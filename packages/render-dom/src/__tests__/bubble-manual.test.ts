@@ -224,6 +224,114 @@ describe('enter:', () => {
 	});
 });
 
+describe('leave: and the steady entrances', () => {
+	const all = (mount: HTMLElement) => [
+		...mount.querySelectorAll<HTMLElement>('.sliders-bubble')
+	];
+	const words = (mount: HTMLElement) => all(mount).map(el => el.textContent);
+	const FADES = {enter: 'dissolve', enterDur: 1, leave: 'fade', leaveDur: 0.5} as const;
+
+	beforeEach(() => jest.useFakeTimers());
+	afterEach(() => jest.useRealTimers());
+
+	it('without them nothing changes: one bubble per speaker, gone at once', () => {
+		const {mount, dialogue} = setup();
+
+		for (const enter of [undefined, 'fade', 'appear', 'none', 'pop', 'rise', 'drop', 'zoom'] as const) {
+			dialogue.say('mira', 'One.', {style: enter && {enter}});
+
+			const el = all(mount)[0];
+
+			dialogue.say('mira', 'Two.', {style: enter && {enter}});
+			expect(all(mount)).toEqual([el]);
+			expect(el.style.transformOrigin).toBe('');
+			dialogue.setBubbles([]);
+			expect(all(mount)).toEqual([]);
+		}
+	});
+
+	it('goes in its own time, and is not said any more meanwhile', () => {
+		const {mount, dialogue} = setup();
+
+		dialogue.say('mira', 'One.', {style: FADES});
+		expect(all(mount)[0].dataset).toMatchObject({enter: 'dissolve', still: 'true'});
+		expect(all(mount)[0].style.getPropertyValue('--sliders-enter-dur')).toBe('1s');
+
+		dialogue.setBubbles([]);
+		expect(all(mount)[0].dataset.leave).toBe('fade');
+		expect(all(mount)[0].dataset.enter).toBeUndefined();
+		expect(all(mount)[0].getAttribute('aria-hidden')).toBe('true');
+		// A late start is not cut short: its own end counts, not the clock.
+		jest.advanceTimersByTime(700);
+		expect(all(mount)).toHaveLength(1);
+		all(mount)[0].firstElementChild!.dispatchEvent(new Event('animationend', {bubbles: true}));
+		expect(all(mount)).toHaveLength(1);
+		all(mount)[0].dispatchEvent(new Event('animationend', {bubbles: true}));
+		expect(all(mount)).toHaveLength(0);
+		expect(jest.getTimerCount()).toBe(0);
+	});
+
+	it('goes even where no animation ever ends', () => {
+		const {mount, dialogue} = setup();
+
+		dialogue.say('mira', 'One.', {style: FADES});
+		dialogue.setBubbles([]);
+		jest.advanceTimersByTime(1500);
+		expect(all(mount)).toHaveLength(0);
+	});
+
+	it('other words: the old one goes while the new one comes. Same words: nothing', () => {
+		const {mount, dialogue} = setup();
+
+		dialogue.say('mira', 'One.', {style: FADES});
+
+		const el = all(mount)[0];
+
+		dialogue.say('mira', 'One.', {style: FADES});
+		expect(all(mount)).toEqual([el]);
+		expect(el.dataset.leave).toBeUndefined();
+
+		dialogue.say('mira', 'Two.', {style: FADES});
+		expect(words(mount)).toEqual(['One.', 'Two.']);
+		expect(all(mount).map(e => e.dataset.leave)).toEqual(['fade', undefined]);
+		expect(all(mount)[1].dataset.enter).toBe('dissolve');
+		jest.advanceTimersByTime(1500);
+		expect(words(mount)).toEqual(['Two.']);
+	});
+
+	it('flies a whole stage, and grows about its own middle', () => {
+		const {mount, dialogue} = setup();
+
+		dialogue.say('mira', 'One.', {
+			style: {enter: 'fly-left', sizing: 'manual', w: 0.25, h: 0.2, at: {x: 0.5, y: 0.5}}
+		});
+
+		const {style} = all(mount)[0];
+
+		expect(style.getPropertyValue('--sliders-fly-x')).toBe('1600px');
+		expect(style.transformOrigin).toBe('800px 450px');
+	});
+
+	it('a jump, clear and destroy leave nothing behind', () => {
+		const {mount, dialogue} = setup();
+
+		dialogue.say('mira', 'One.', {style: FADES});
+		dialogue.say('mira', 'Two.', {style: FADES});
+		dialogue.setBubbles([{who: 'mira', text: 'Three.', style: FADES}], {snap: true});
+		expect(words(mount)).toEqual(['Three.']);
+		expect(all(mount)[0].dataset.enter).toBeUndefined();
+
+		dialogue.setBubbles([]);
+		dialogue.clear();
+		expect(all(mount)).toHaveLength(0);
+
+		dialogue.say('mira', 'One.', {style: FADES});
+		dialogue.setBubbles([]);
+		dialogue.destroy();
+		expect(jest.getTimerCount()).toBe(0);
+	});
+});
+
 describe('tail:', () => {
 	it('aims the tail at the stage point instead of at the speaker', () => {
 		const {mount, dialogue} = setup(() => ({x: 1500, y: 800}));

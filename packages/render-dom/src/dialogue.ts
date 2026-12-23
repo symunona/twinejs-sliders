@@ -18,6 +18,7 @@ import type {
 	Vec2
 } from '@sliders/scene-types';
 import {
+	BUBBLE_STEADY_ENTERS,
 	bubbleFontStack,
 	DEFAULT_BUBBLE_ENTER_DUR,
 	NAMED_SHAPES,
@@ -158,6 +159,9 @@ const PAD_X = 14 / 900;
 const BOX_PAD_Y = 16 / 900;
 const BOX_PAD_X = 22 / 900;
 
+/** ms a leaving bubble may start late before it is taken for one that never plays. */
+const LEAVE_GRACE = 1000;
+
 interface BubbleRecord {
 	el: HTMLDivElement;
 	body: HTMLDivElement;
@@ -189,6 +193,8 @@ export class DialogueLayer {
 	private renderer?: MeasuringRenderer;
 
 	private bubbles = new Map<EntityId, BubbleRecord>();
+	/** On the way out (`leave:`): nobody's bubble any more, only waiting to be removed. */
+	private leaving = new Map<BubbleRecord, ReturnType<typeof setTimeout>>();
 	private unsubscribe?: () => void;
 	private observer?: ResizeObserver;
 	private fonts?: FontFaceSet;
@@ -244,8 +250,13 @@ export class DialogueLayer {
 		this.setBubbles([{who, text, ...opts}]);
 	}
 
-	/** Reconciled against what is already on screen — unchanged bubbles are never rebuilt. */
-	setBubbles(specs: BubbleSpec[]): void {
+	/**
+	 * Reconciled against what is already on screen — unchanged bubbles are never rebuilt.
+	 *
+	 * `snap`: the picture as it is once everything has run, for a step back or an edit. No
+	 * `leave:`, no steady `enter:`. The older entrances play as they always did.
+	 */
+	setBubbles(specs: BubbleSpec[], {snap = false}: {snap?: boolean} = {}): void {
 		if (!this.rootEl || !this.doc) {
 			return;
 		}
@@ -261,6 +272,16 @@ export class DialogueLayer {
 
 			let rec = this.bubbles.get(spec.who);
 
+			// Other words, and one of the two asks for it: another bubble, not this one reworded.
+			if (
+				rec &&
+				rec.spec.text !== spec.text &&
+				(isSteady(spec.style) || leaves(rec.spec.style))
+			) {
+				this.dismiss(rec, snap);
+				rec = undefined;
+			}
+
 			const fresh = !rec;
 
 			if (!rec) {
@@ -271,7 +292,7 @@ export class DialogueLayer {
 			rec.spec = spec;
 			this.renderBubbleContent(rec);
 
-			if (fresh) {
+			if (fresh && !(snap && isSteady(spec.style))) {
 				applyEnter(rec.el, spec.style);
 			}
 
@@ -280,12 +301,58 @@ export class DialogueLayer {
 
 		for (const [who, rec] of this.bubbles) {
 			if (!seen.has(who)) {
-				rec.el.remove();
+				this.dismiss(rec, snap);
 				this.bubbles.delete(who);
 			}
 		}
 
+		if (snap) {
+			this.dropLeaving();
+		}
+
 		this.reposition();
+	}
+
+	/** Take a bubble off the stage: at once, or by its own `leave:`. */
+	private dismiss(rec: BubbleRecord, snap: boolean): void {
+		const style = rec.spec.style;
+
+		if (snap || !leaves(style)) {
+			rec.el.remove();
+			return;
+		}
+
+		const dur = style?.leaveDur ?? DEFAULT_BUBBLE_ENTER_DUR;
+
+		delete rec.el.dataset.enter;
+		rec.el.dataset.leave = style!.leave;
+		// Its words are no longer said, and its links no longer lead anywhere.
+		rec.el.setAttribute('aria-hidden', 'true');
+		rec.el.style.setProperty('--sliders-leave-dur', `${dur}s`);
+
+		// Its own end, not a clock from here: a busy first frame starts the animation late, and
+		// the bubble would be cut off half faded. The clock is for when no end is ever heard.
+		const done = () => {
+			clearTimeout(this.leaving.get(rec));
+			rec.el.remove();
+			this.leaving.delete(rec);
+		};
+
+		rec.el.addEventListener('animationend', event => {
+			if (event.target === rec.el && rec.el.dataset.leave) {
+				done();
+			}
+		});
+		this.leaving.set(rec, setTimeout(done, dur * 1000 + LEAVE_GRACE));
+	}
+
+	private dropLeaving(): void {
+		for (const [rec, timer] of this.leaving) {
+			clearTimeout(timer);
+			rec.el.remove();
+		}
+
+		this.leaving.clear();
 	}
 
 	/** The narration bar. `null` hides it. */
@@ -336,6 +403,7 @@ export class DialogueLayer {
 		}
 
 		this.bubbles.clear();
+		this.dropLeaving();
 		this.setBox(null);
 	}
 
@@ -358,6 +426,7 @@ export class DialogueLayer {
 		this.boxEl = undefined;
 		this.boxBody = undefined;
 		this.bubbles.clear();
+		this.dropLeaving();
 		this.renderer = undefined;
 		this.mountEl = undefined;
 	}
@@ -378,6 +447,10 @@ export class DialogueLayer {
 		const box = this.renderer.stageBox();
 
 		for (const rec of this.bubbles.values()) {
+			this.positionBubble(rec, box);
+		}
+
+		for (const rec of this.leaving.keys()) {
 			this.positionBubble(rec, box);
 		}
 
@@ -414,9 +487,7 @@ export class DialogueLayer {
 		if (!pinned && !anchor) {
 			// Speaker is not on stage (bad `who`, or an exit already finished). Still show the
 			// line — losing dialogue is worse than a mispositioned bubble.
-			el.style.transform = `translate(${box.left + (box.width - w) / 2}px, ${
-				box.top + margin
-			}px)`;
+			moveTo(rec, box, box.left + (box.width - w) / 2, box.top + margin, w, h);
 			this.hideTail(rec, w, h);
 
 			return;
@@ -440,7 +511,7 @@ export class DialogueLayer {
 			  });
 		const rect = pinned ?? placed!;
 
-		el.style.transform = `translate(${rect.left}px, ${rect.top}px)`;
+		moveTo(rec, box, rect.left, rect.top, w, h);
 
 		// What the tail reaches for. A pinned bubble's tail still points home when the
 		// speaker is on stage — a bubble parked on the left with a tail reaching right reads
@@ -1009,7 +1080,7 @@ export function applyEnter(el: HTMLElement, style: BubbleStyle | undefined): voi
 }
 
 /**
- * `enter: appear`: no glide either. Every line, not once: a kept bubble glides from its last
+ * `enter: appear` and the steady entrances: no glide either. Every line, not once: a kept bubble glides from its last
  * place, and a new one from the stage's top left (measuring it flushes style before it has a
  * place). Leftover `data-enter` goes, or a fade still running from the last line plays on.
  */
@@ -1017,8 +1088,42 @@ function applyStill(el: HTMLElement, style: BubbleStyle | undefined): void {
 	if (style?.enter === 'appear') {
 		el.dataset.still = 'true';
 		delete el.dataset.enter;
+	} else if (isSteady(style)) {
+		el.dataset.still = 'true';
 	} else {
 		delete el.dataset.still;
+	}
+}
+
+const isSteady = (style: BubbleStyle | undefined) =>
+	style?.enter !== undefined && BUBBLE_STEADY_ENTERS.has(style.enter);
+
+const leaves = (style: BubbleStyle | undefined) =>
+	style?.leave !== undefined &&
+	style.leave !== 'none' &&
+	(style.leaveDur ?? DEFAULT_BUBBLE_ENTER_DUR) > 0;
+
+/**
+ * Put a bubble in its place. The steady entrances and `leave:` also need to know how far a
+ * whole stage is, and where the bubble's middle is: `scale` comes before `transform`, so its
+ * own default origin is the middle of a bubble still in the stage's corner.
+ */
+function moveTo(
+	rec: BubbleRecord,
+	box: StageBox,
+	left: number,
+	top: number,
+	w: number,
+	h: number
+): void {
+	const {el, spec} = rec;
+
+	el.style.transform = `translate(${left}px, ${top}px)`;
+
+	if (isSteady(spec.style) || leaves(spec.style)) {
+		el.style.transformOrigin = `${left + w / 2}px ${top + h / 2}px`;
+		el.style.setProperty('--sliders-fly-x', `${box.width}px`);
+		el.style.setProperty('--sliders-fly-y', `${box.height}px`);
 	}
 }
 

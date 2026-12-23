@@ -948,6 +948,8 @@ export const BUBBLE_KEY_ORDER = [
 	'valign',
 	'enter',
 	'enterDur',
+	'leave',
+	'leaveDur',
 	'bg',
 	'accent',
 	'color',
@@ -982,6 +984,10 @@ export interface BubbleGeometry {
 	enter?: string | null;
 	/** Enter animation length, seconds. */
 	enterDur?: number | null;
+	/** Leave animation: `none` · `fade` · `fly-left` · … */
+	leave?: string | null;
+	/** Leave animation length, seconds. */
+	leaveDur?: number | null;
 	/** Fill. Any CSS colour — a drawn shape fills itself with it. */
 	bg?: string | null;
 	/** A drawn shape's outline, slab or highlight. Meaningless to the CSS presets. */

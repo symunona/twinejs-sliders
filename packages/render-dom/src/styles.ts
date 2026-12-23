@@ -738,9 +738,112 @@ export const DIALOGUE_CSS = `
 	to { opacity: 1; scale: 1; }
 }
 
+/* Steady entrances (BUBBLE_STEADY_ENTERS) and \`leave:\`: a slide deck's, constant speed. */
+.sliders-bubble[data-enter='dissolve'],
+.sliders-box[data-enter='dissolve'] {
+	animation-name: sliders-enter-fade;
+	animation-timing-function: linear;
+}
+.sliders-bubble[data-enter='fly-left'],
+.sliders-box[data-enter='fly-left'] {
+	animation-name: sliders-enter-fly-left;
+	animation-timing-function: linear;
+}
+.sliders-bubble[data-enter='fly-right'],
+.sliders-box[data-enter='fly-right'] {
+	animation-name: sliders-enter-fly-right;
+	animation-timing-function: linear;
+}
+.sliders-bubble[data-enter='fly-top'],
+.sliders-box[data-enter='fly-top'] {
+	animation-name: sliders-enter-fly-top;
+	animation-timing-function: linear;
+}
+.sliders-bubble[data-enter='fly-bottom'],
+.sliders-box[data-enter='fly-bottom'] {
+	animation-name: sliders-enter-fly-bottom;
+	animation-timing-function: linear;
+}
+.sliders-bubble[data-enter='grow'],
+.sliders-box[data-enter='grow'] {
+	animation-name: sliders-enter-grow;
+	animation-timing-function: linear;
+}
+
+.sliders-bubble[data-leave] {
+	animation-duration: var(--sliders-leave-dur, 0.2s);
+	animation-fill-mode: both;
+	animation-timing-function: linear;
+	pointer-events: none;
+	transition: none;
+}
+
+.sliders-bubble[data-leave='fade'] { animation-name: sliders-leave-fade; }
+.sliders-bubble[data-leave='fly-left'] { animation-name: sliders-leave-fly-left; }
+.sliders-bubble[data-leave='fly-right'] { animation-name: sliders-leave-fly-right; }
+.sliders-bubble[data-leave='fly-top'] { animation-name: sliders-leave-fly-top; }
+.sliders-bubble[data-leave='fly-bottom'] { animation-name: sliders-leave-fly-bottom; }
+.sliders-bubble[data-leave='shrink'] { animation-name: sliders-leave-shrink; }
+
+@keyframes sliders-enter-fly-left {
+	from { opacity: 0; translate: calc(-1 * var(--sliders-fly-x, 100vw)) 0; }
+	to { opacity: 1; translate: 0 0; }
+}
+
+@keyframes sliders-enter-fly-right {
+	from { opacity: 0; translate: var(--sliders-fly-x, 100vw) 0; }
+	to { opacity: 1; translate: 0 0; }
+}
+
+@keyframes sliders-enter-fly-top {
+	from { opacity: 0; translate: 0 calc(-1 * var(--sliders-fly-y, 100vh)); }
+	to { opacity: 1; translate: 0 0; }
+}
+
+@keyframes sliders-enter-fly-bottom {
+	from { opacity: 0; translate: 0 var(--sliders-fly-y, 100vh); }
+	to { opacity: 1; translate: 0 0; }
+}
+
+@keyframes sliders-enter-grow {
+	from { scale: 0; }
+	to { scale: 1; }
+}
+
+@keyframes sliders-leave-fade {
+	from { opacity: 1; }
+	to { opacity: 0; }
+}
+
+@keyframes sliders-leave-fly-left {
+	from { opacity: 1; translate: 0 0; }
+	to { opacity: 0; translate: calc(-1 * var(--sliders-fly-x, 100vw)) 0; }
+}
+
+@keyframes sliders-leave-fly-right {
+	from { opacity: 1; translate: 0 0; }
+	to { opacity: 0; translate: var(--sliders-fly-x, 100vw) 0; }
+}
+
+@keyframes sliders-leave-fly-top {
+	from { opacity: 1; translate: 0 0; }
+	to { opacity: 0; translate: 0 calc(-1 * var(--sliders-fly-y, 100vh)); }
+}
+
+@keyframes sliders-leave-fly-bottom {
+	from { opacity: 1; translate: 0 0; }
+	to { opacity: 0; translate: 0 var(--sliders-fly-y, 100vh); }
+}
+
+@keyframes sliders-leave-shrink {
+	from { scale: 1; }
+	to { scale: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
 	.sliders-bubble[data-enter],
 	.sliders-box[data-enter] { animation-name: sliders-enter-fade; }
+	.sliders-bubble[data-leave] { animation-name: sliders-leave-fade; }
 }
 
 /* A drawn shape REPLACES the box: no fill, no rounding, no shadow, no CSS tail. The

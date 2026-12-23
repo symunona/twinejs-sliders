@@ -371,8 +371,15 @@ export const SceneStage: React.FC<SceneStageProps> = ({
 		(shown: Beat | undefined) => (() => void) | undefined
 	>();
 
+	/** The beat drawn last. The same one again is an edit: its bubble must not fly in per keystroke. */
+	const shownIndexRef = React.useRef<number>();
+
 	showLinesRef.current = asked => {
 		const dialogue = dialogueRef.current;
+		const snap = asked !== undefined && shownIndexRef.current === asked.index;
+
+		shownIndexRef.current = asked?.index;
+
 		// A `- wait: click` holds the words of the line before it.
 		const shown =
 			asked && beats?.[asked.index]?.kind === 'wait'
@@ -402,7 +409,7 @@ export const SceneStage: React.FC<SceneStageProps> = ({
 			}));
 		const onStage = (who: string) => rendererRef.current?.characterOf(who)?.bubble;
 
-		dialogue.setBubbles(specs(onStage));
+		dialogue.setBubbles(specs(onStage), {snap});
 		dialogue.setBox(
 			box ? box.text : null,
 			box ? mergeBubbleStyle(bubbleDefaults, box.style) : undefined
@@ -429,7 +436,7 @@ export const SceneStage: React.FC<SceneStageProps> = ({
 				const library = new Map(found);
 
 				if (live && (names.size > 0 || found.some(([, bubble]) => bubble))) {
-					dialogue.setBubbles(specs(who => onStage(who) ?? library.get(who)));
+					dialogue.setBubbles(specs(who => onStage(who) ?? library.get(who)), {snap});
 				}
 			});
 

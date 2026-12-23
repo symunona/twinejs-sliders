@@ -101,6 +101,22 @@ describe('bubble: on a beat', () => {
 		expect(scene.beats[0]).toMatchObject({style: {enter: 'appear'}});
 	});
 
+	it('takes leave and leaveDur, and the steady entrances', () => {
+		const {scene, errors} = parseScene(
+			BEAT('{say: "Hi.", bubble: {enter: fly-left, enterDur: 1, leave: fade, leaveDur: 0.5}}')
+		);
+
+		expect(errors).toEqual([]);
+		expect(scene.beats[0]).toMatchObject({
+			style: {enter: 'fly-left', enterDur: 1, leave: 'fade', leaveDur: 0.5}
+		});
+	});
+
+	it('turns down a leave it does not know and a length below 0', () => {
+		expect(parseScene(BEAT('{say: "Hi.", bubble: {leave: melt}}')).errors[0].code).toBe('bad-value');
+		expect(parseScene(BEAT('{say: "Hi.", bubble: {leaveDur: -1}}')).errors[0].message).toContain('leaveDur');
+	});
+
 	it('takes enter and enterDur', () => {
 		const {scene, errors} = parseScene(
 			BEAT('{say: "Hi.", bubble: {enter: pop, enterDur: 0.35}}')

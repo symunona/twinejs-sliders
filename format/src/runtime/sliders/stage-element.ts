@@ -702,9 +702,9 @@ export class SlidersStage extends CustomElement {
 	 *
 	 * Shared by playing forward and by stepping back, so a line the reader returns to looks
 	 * exactly like the line they read the first time — the merge order alone is four layers
-	 * deep, and two copies of it would drift.
+	 * deep, and two copies of it would drift. `snap`: a jump, so no `leave:` plays.
 	 */
-	private async showLine(beat: Beat): Promise<void> {
+	private async showLine(beat: Beat, snap = false): Promise<void> {
 		const run = this.run;
 		const lines = beatLines(beat);
 		const index = this.scene?.beats?.indexOf(beat) ?? -1;
@@ -735,7 +735,7 @@ export class SlidersStage extends CustomElement {
 			return;
 		}
 
-		this.dialogue?.setBubbles(bubbles);
+		this.dialogue?.setBubbles(bubbles, {snap});
 		this.dialogue?.setBox(
 			box ? box.text : null,
 			box ? mergeBubbleStyle(this.sceneBubbleDefaults(), box.style) : undefined
@@ -785,7 +785,7 @@ export class SlidersStage extends CustomElement {
 			const words = wordsBeat(beats, index);
 
 			if (words) {
-				await this.showLine(words);
+				await this.showLine(words, true);
 			} else {
 				this.dialogue?.clear();
 			}
@@ -866,7 +866,7 @@ export class SlidersStage extends CustomElement {
 			.find(beat => beatLines(beat).length > 0);
 
 		if (words) {
-			await this.showLine(words);
+			await this.showLine(words, true);
 		} else {
 			this.dialogue?.clear();
 		}
