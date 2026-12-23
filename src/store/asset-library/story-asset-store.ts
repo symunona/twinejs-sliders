@@ -4,6 +4,7 @@ import {
 	CharacterRecord,
 	CollectionRecord,
 	LibraryEngine,
+	LibrarySnapshot,
 	LockedError,
 	Resolver,
 	sha256Hex,
@@ -398,15 +399,42 @@ export interface StoryView {
 	owners: Map<string, string>;
 }
 
+/** Views per library snapshot: a changed record makes a new snapshot, old views go with it. */
+const views = new WeakMap<LibrarySnapshot, Map<string, StoryView>>();
+
+/** Shared between callers until the library changes. Read only. */
 export function storyView(engine: LibraryEngine, storyId: string): StoryView {
+	const snapshot = engine.snapshot();
+	let known = views.get(snapshot);
+
+	if (!known) {
+		known = new Map();
+		views.set(snapshot, known);
+	}
+
+	let view = known.get(storyId);
+
+	if (!view) {
+		view = buildStoryView(engine, snapshot, storyId);
+		known.set(storyId, view);
+	}
+
+	return view;
+}
+
+function buildStoryView(
+	engine: LibraryEngine,
+	snapshot: LibrarySnapshot,
+	storyId: string
+): StoryView {
 	const resolver = engine.resolver(storyId);
 	const order = resolver.order();
 	const binding = engine.binding(storyId);
 	const collections = new Map(
-		engine.collections().map(collection => [collection.id, collection])
+		snapshot.collections.map(collection => [collection.id, collection])
 	);
-	const allAssets = engine.assets();
-	const allCharacters = engine.characters();
+	const allAssets = snapshot.assets;
+	const allCharacters = snapshot.characters;
 	const names = new Set<string>();
 	const assets: AssetRecord[] = [];
 	const characters: CharacterRecord[] = [];

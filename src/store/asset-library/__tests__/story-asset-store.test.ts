@@ -22,7 +22,8 @@ import type {Passage, Story} from '../../stories';
 import {
 	LibraryAssetStore,
 	SharedAssetError,
-	isSharedAssetError
+	isSharedAssetError,
+	storyView
 } from '../story-asset-store';
 
 // jsdom ships getRandomValues but not SubtleCrypto.
@@ -49,6 +50,57 @@ function facade(browser: Browser, storyId: string) {
 async function bytes(blob: Blob | undefined): Promise<number[]> {
 	return Array.from(new Uint8Array(await blobBytes(blob!)));
 }
+
+describe('storyView', () => {
+	it('is built once per library change, not once per lookup', async () => {
+		const [, ana] = await World.create(['ana']);
+		const store = facade(ana, 'S1');
+		const {id} = await store.putAsset(file('red', 'tavern.png'), {kind: 'bg'});
+		const list = jest.spyOn(ana.engine, 'list');
+		const view = storyView(ana.engine, 'S1');
+
+		for (let i = 0; i < 20; i++) {
+			await store.meta('tavern');
+		}
+
+		expect(storyView(ana.engine, 'S1')).toBe(view);
+		// One copy of each: assets, characters, collections.
+		expect(list.mock.calls.length).toBeLessThanOrEqual(3);
+
+		await store.update(id, {name: 'inn'});
+		expect(storyView(ana.engine, 'S1')).not.toBe(view);
+		expect(await store.meta('tavern')).toBeUndefined();
+		expect((await store.meta('inn'))?.id).toBe(id);
+
+		await store.remove(id);
+		expect(await store.meta('inn')).toBeUndefined();
+	});
+
+	it('sees what another browser changed', async () => {
+		const [world, ana, ben] = await World.create(['ana', 'ben']);
+		const {id} = await facade(ana, 'S1').putAsset(file('red', 'tavern.png'), {
+			kind: 'bg'
+		});
+
+		await world.settle();
+		expect((await facade(ben, 'S1').meta('tavern'))?.id).toBe(id);
+
+		await facade(ana, 'S1').update(id, {name: 'inn'});
+		await world.settle();
+		expect(ben.engine.get(id, 'asset')?.name).toBe('inn');
+		expect(await facade(ben, 'S1').meta('tavern')).toBeUndefined();
+		expect((await facade(ben, 'S1').meta('inn'))?.id).toBe(id);
+	});
+
+	it('hands out metas the caller may edit', async () => {
+		const [, ana] = await World.create(['ana']);
+		const store = facade(ana, 'S1');
+
+		await store.putAsset(file('red', 'tavern.png'), {kind: 'bg', tags: ['a']});
+		(await store.meta('tavern'))!.tags.push('b');
+		expect((await store.meta('tavern'))!.tags).toEqual(['a']);
+	});
+});
 
 describe('putAsset', () => {
 	it('numbers a name clash and dedupes exact hash + kind + owner in the view', async () => {

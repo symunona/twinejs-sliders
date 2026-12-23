@@ -351,6 +351,33 @@ export function uniqueName(base: string, taken: Set<string>, from = 2): string {
 	}
 }
 
+/** Live records by type. See `LibraryEngine.snapshot`. */
+export interface LibrarySnapshot {
+	readonly assets: AssetRecord[];
+	readonly characters: CharacterRecord[];
+	readonly collections: CollectionRecord[];
+}
+
+/** Counts its changes. Stored records are replaced through `set`, never edited in place. */
+class RecordMap extends Map<string, StoredRecord> {
+	version = 0;
+
+	set(key: string, record: StoredRecord): this {
+		this.version++;
+		return super.set(key, record);
+	}
+
+	delete(key: string): boolean {
+		this.version++;
+		return super.delete(key);
+	}
+
+	clear(): void {
+		this.version++;
+		super.clear();
+	}
+}
+
 function nameField(type: RecordType): 'name' | 'charId' {
 	return type === 'character' ? 'charId' : 'name';
 }
@@ -371,7 +398,8 @@ export class LibraryEngine {
 	private newId: () => string;
 	readonly clientName: string;
 
-	private records = new Map<string, StoredRecord>();
+	private records = new RecordMap();
+	private snap?: {version: number; value: LibrarySnapshot};
 	private outbox: string[] = [];
 	private cursor = 0;
 	private knownHead = 0;
@@ -709,11 +737,32 @@ export class LibraryEngine {
 		return this.cursor;
 	}
 
+	/**
+	 * Every live record, one shared copy. Same object until a record changes, so it can key
+	 * a cache. Read only: `list()` and `get()` hand out copies, this does not.
+	 *
+	 * Copying the library per lookup froze the app for 6 s at load (2026-12-23).
+	 */
+	snapshot(): LibrarySnapshot {
+		const {version} = this.records;
+
+		if (this.snap?.version !== version) {
+			this.snap = {
+				value: {
+					assets: this.assets(),
+					characters: this.characters(),
+					collections: this.collections()
+				},
+				version
+			};
+		}
+
+		return this.snap!.value;
+	}
+
 	resolver(storyId: string): Resolver {
 		return new Resolver({
-			collections: this.collections(),
-			assets: this.assets(),
-			characters: this.characters(),
+			...this.snapshot(),
 			binding: this.binding(storyId)
 		});
 	}
