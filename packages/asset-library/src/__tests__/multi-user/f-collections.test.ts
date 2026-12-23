@@ -93,6 +93,34 @@ describe('F. collections and sharing', () => {
 		expect(await bo.blobs.has(await shaOf('gold'))).toBe(true);
 	});
 
+	it('F2d: fetchAssets brings only the assets asked for, stops offline, resumes', async () => {
+		const {world, ana, bo, tavern} = await team();
+		const night = await upload(ana, tavern.id, 'night', 'night');
+		const door = await upload(ana, tavern.id, 'door', 'gold');
+
+		await upload(ana, tavern.id, 'attic', 'green');
+		await world.settle();
+		bo.offline();
+		await expect(
+			bo.engine.fetchAssets([night.id, door.id])
+		).rejects.toMatchObject({code: 'network'});
+
+		await bo.online();
+		await world.settle();
+
+		const seen: {done: number; total: number; bytes: number}[] = [];
+
+		expect(
+			await bo.engine.fetchAssets([night.id, door.id], progress =>
+				seen.push(progress)
+			)
+		).toEqual([]);
+		expect(seen[0]).toMatchObject({bytes: 0, done: 0, total: 2});
+		expect(seen[seen.length - 1]).toMatchObject({done: 2, total: 2});
+		expect(await bo.blobs.has(await shaOf('gold'))).toBe(true);
+		expect(await bo.blobs.has(await shaOf('green'))).toBe(false);
+	});
+
 	it('F3: both create collection `props` offline → second becomes props-2, reported', async () => {
 		const [world, ana, bo] = await World.create(['ana', 'bo']);
 

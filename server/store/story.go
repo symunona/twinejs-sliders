@@ -37,6 +37,10 @@ type Meta struct {
 	// "did the manifest change since the last snapshot?" without reading the snapshot.
 	AssetSnapHash string `json:"assetSnapHash,omitempty"`
 
+	// Tags are the story's own tags, for a library that filters stories it does not hold.
+	// nil = written before the field existed, not "no tags" (that is empty).
+	Tags []string `json:"tags"`
+
 	// RevLabel, RevPinned and RevSummary are the RevisionEntry fields of the CURRENT
 	// rev. The current version has no row in revs/index.json — it is story.json — so its
 	// label, pin and summary wait here, and snapshotLocked moves them onto the index row
@@ -66,6 +70,8 @@ type IndexEntry struct {
 	AssetCount int   `json:"assetCount"`
 	AssetBytes int64 `json:"assetBytes"`
 	Deleted    bool  `json:"deleted"`
+	// Tags is null for a story not written since the field exists. See Meta.
+	Tags []string `json:"tags"`
 }
 
 // PutResult is PutStoryResponse in server.types.ts.
@@ -84,6 +90,7 @@ type storySummary struct {
 	name     string
 	ifid     string
 	passages int
+	tags     []string
 }
 
 // normalizeStory strips `sync` and pulls out the few fields the index needs.
@@ -108,6 +115,10 @@ func normalizeStory(raw []byte) ([]byte, storySummary, error) {
 	var sum storySummary
 	_ = json.Unmarshal(fields["name"], &sum.name)
 	_ = json.Unmarshal(fields["ifid"], &sum.ifid)
+	_ = json.Unmarshal(fields["tags"], &sum.tags)
+	if sum.tags == nil {
+		sum.tags = []string{}
+	}
 	if p, ok := fields["passages"]; ok {
 		var passages []json.RawMessage
 		if err := json.Unmarshal(p, &passages); err == nil {
@@ -189,6 +200,7 @@ func (s *Store) List() ([]IndexEntry, error) {
 			AssetCount:   m.AssetCount,
 			AssetBytes:   m.AssetBytes,
 			Deleted:      m.Deleted,
+			Tags:         m.Tags,
 		})
 	}
 	sort.Slice(out, func(i, j int) bool {
@@ -344,6 +356,7 @@ func (s *Store) writeStoryLocked(m Meta, body []byte, sum storySummary, c Client
 	m.Name = sum.name
 	m.IFID = sum.ifid
 	m.PassageCount = sum.passages
+	m.Tags = sum.tags
 	m.UpdatedAt = nowISO()
 	if m.CreatedBy = s.backfillCreatedBy(m); m.CreatedBy == "" {
 		m.CreatedBy = c.label()

@@ -2,8 +2,10 @@ import {fireEvent, render, screen, within} from '@testing-library/react';
 import {axe} from 'jest-axe';
 import * as React from 'react';
 import {fakeStory} from '../../../test-util';
+import {useStoryCover} from '../../../store/asset-library/use-story-cover';
 import {StoryCard, StoryCardProps} from '../story-card';
 
+jest.mock('../../../store/asset-library/use-story-cover');
 jest.mock('../../tag/tag-button');
 jest.mock('../../../util/is-electron');
 jest.mock('../story-preview');
@@ -84,6 +86,35 @@ describe('<StoryCard>', () => {
 		).toBeInTheDocument();
 		expect(
 			screen.getByTestId('mock-tag-button-mock-tag-2')
+		).toBeInTheDocument();
+	});
+
+	it('folds many tags, versions last, and unfolds them without selecting', () => {
+		const onSelect = jest.fn();
+		const story = fakeStory();
+
+		story.tags = ['ver:1', 'a', 'b', 'c', 'd', 'e'];
+		renderComponent({onSelect, story});
+		expect(screen.getByTestId('mock-tag-button-a')).toBeInTheDocument();
+		expect(screen.queryByTestId('mock-tag-button-ver:1')).toBeNull();
+		fireEvent.click(screen.getByText('components.storyCard.moreTags'));
+		expect(screen.getByTestId('mock-tag-button-ver:1')).toBeInTheDocument();
+		expect(onSelect).not.toHaveBeenCalled();
+	});
+
+	it('shows the cover instead of the preview when the story has one', () => {
+		(useStoryCover as jest.Mock).mockReturnValue('blob:mock-cover');
+
+		const story = fakeStory();
+
+		renderComponent({story});
+		expect(screen.getByTestId('story-card-cover')).toHaveAttribute(
+			'src',
+			'blob:mock-cover'
+		);
+		fireEvent.error(screen.getByTestId('story-card-cover'));
+		expect(
+			screen.getByTestId(`mock-story-preview-${story.name}`)
 		).toBeInTheDocument();
 	});
 

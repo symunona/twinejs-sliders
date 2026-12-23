@@ -100,7 +100,7 @@ Two syncs, one socket.
 | unit | whole story, `rev` If-Match | per record (collection/asset/character/binding), `rev` If-Match |
 | bytes | — | blobs by sha256, write-once, fetched lazily into OPFS |
 | wake | socket `story`/`deleted`/`revived`, poll | socket `{t:'lib', seq}` → `engine.notify`, reconnect, 30 s poll |
-| checkout | text only | nothing: every client holds every record |
+| checkout | text; from a library card (`withArt`) the story's art first, then the text lands | nothing: every client holds every record |
 
 Websocket `/api/v1/events` carries the change bus, presence and advisory locks — it
 **never writes**. Library invariants live in the engine (contract doc, "Client

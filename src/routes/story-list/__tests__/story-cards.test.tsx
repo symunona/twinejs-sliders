@@ -189,6 +189,40 @@ describe('<StoryCards>', () => {
 		expect(onCheckOutGhost).toHaveBeenCalledWith(ghost);
 	});
 
+	it('turns a checked-out ghost into its story card in place', async () => {
+		const first = fakeGhost({id: 'g1', updatedAt: '2026-08-23T00:00:00.000Z'});
+		const second = fakeGhost({id: 'g2', updatedAt: '2026-08-22T00:00:00.000Z'});
+		const third = fakeGhost({id: 'g3', updatedAt: '2026-08-21T00:00:00.000Z'});
+		const cards = (props: Partial<StoryCardsProps>) => (
+			<Router history={createMemoryHistory()}>
+				<FakeStateProvider>
+					<StoryCards onSelectStory={jest.fn()} stories={[]} {...props} />
+				</FakeStateProvider>
+			</Router>
+		);
+		const {rerender} = render(cards({ghosts: [first, second, third]}));
+
+		fireEvent.click(screen.getAllByText('onCheckOut')[1]);
+		rerender(
+			cards({
+				ghosts: [first, third],
+				syncedStories: [{...fakeStory(), id: 'g2', sync: true}]
+			})
+		);
+		expect(
+			[
+				...screen
+					.getByTestId('story-group-ghosts')
+					.querySelectorAll('[data-testid^="mock-"]')
+			].map(card => card.getAttribute('data-testid'))
+		).toEqual([
+			'mock-ghost-story-card-g1',
+			'mock-story-card-g2',
+			'mock-ghost-story-card-g3'
+		]);
+		expect(screen.queryByTestId('story-group-synced')).toBeNull();
+	});
+
 	it('deletes a ghost when its card asks to', async () => {
 		const ghost = fakeGhost();
 		const onDeleteGhost = jest.fn();

@@ -83,6 +83,12 @@ export interface StoryIndexEntry {
 	 * the art it is holding changed.
 	 */
 	assetRev?: number;
+	/**
+	 * The story's tags, so the library can filter stories it does not hold. OPTIONAL: an
+	 * older server leaves it out, and a newer one sends null for a story nobody has written
+	 * since. Both mean "unknown", never "no tags".
+	 */
+	tags?: string[] | null;
 	deleted: boolean;
 }
 

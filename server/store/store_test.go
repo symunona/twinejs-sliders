@@ -261,6 +261,32 @@ func TestCreatedByStaysWithTheFirstWriter(t *testing.T) {
 	}
 }
 
+// Tags travel in the index. A story from before the field says null, not "no tags".
+func TestListCarriesTags(t *testing.T) {
+	s := testStore(t, nil)
+	mustPut(t, s, "story-1", []byte(`{"name":"Lighthouse","passages":[],"tags":["gslides","ver:abc"]}`))
+	mustPut(t, s, "story-2", storyBody("Harbour", "one"))
+
+	if got := listEntry(t, s, "story-1").Tags; len(got) != 2 || got[0] != "gslides" || got[1] != "ver:abc" {
+		t.Fatalf("tags %v, want gslides and ver:abc", got)
+	}
+	if got := listEntry(t, s, "story-2").Tags; got == nil || len(got) != 0 {
+		t.Fatalf("tags %#v, want empty, not nil", got)
+	}
+
+	m, err := s.Meta("story-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	m.Tags = nil
+	if err := writeJSONAtomic(s.metaPath("story-1"), m); err != nil {
+		t.Fatal(err)
+	}
+	if got := listEntry(t, s, "story-1").Tags; got != nil {
+		t.Fatalf("tags %#v, want nil for a story from before the field", got)
+	}
+}
+
 // A story written before createdBy existed takes it from its oldest revision, in the
 // index straight away and on meta.json at its next write.
 func TestCreatedByBackfillsFromOldestRevision(t *testing.T) {

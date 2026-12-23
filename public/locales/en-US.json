@@ -147,12 +147,14 @@
 			"createdBy": "Created by {{name}}",
 			"createdOn": "Created {{date}}",
 			"createdOnOrBefore": "Created on or before {{date}} (oldest kept version)",
+			"fewerTags": "Fewer tags",
 			"lastEditedBy": "Last edited by {{name}}",
 			"lastUpdated": "Last edited on {{date}}",
 			"loadingAssets": "Getting artwork…",
 			"loadingAssetsCount": "Getting artwork… {{done}} of {{total}}",
 			"updatingAssets": "Getting new artwork…",
 			"updatingAssetsCount": "Getting new artwork… {{done}} of {{total}}",
+			"moreTags": "+{{count}} tags",
 			"passageCount": "1 passage",
 			"passageCount_plural": "{{count}} passages",
 			"sync": {
@@ -1865,6 +1867,13 @@
 		"storyList": {
 			"library": "Library",
 			"noStories": "There are no stories saved in Twine right now. To get started, you can either create a new story or import an existing one from a file.",
+			"tagFilter": {
+				"clear": "Clear Filter",
+				"label": "Filter stories by tag",
+				"more": "{{count}} more",
+				"unknown": "1 story on the server is not shown: its tags are not known until it is checked out.",
+				"unknown_plural": "{{count}} stories on the server are not shown: their tags are not known until they are checked out."
+			},
 			"taggedTitleCount": "1 Tagged Story",
 			"taggedTitleCount_0": "No Tagged Stories",
 			"taggedTitleCount_plural": "{{count}} Tagged Stories",
@@ -1895,6 +1904,12 @@
 			"server": {
 				"alsoRemoveFromServer": "Also remove from server",
 				"checkOut": "Check Out",
+				"checkOutArt": "Getting artwork… {{done}} of {{total}} files",
+				"checkOutArtBytes": "Getting artwork… {{done}} of {{total}} files, {{bytes}} of {{totalBytes}}",
+				"checkOutCounting": "Getting artwork…",
+				"checkOutFailed": "Could not check out: {{message}}",
+				"checkOutRetry": "Try Again",
+				"checkOutStory": "Getting the story…",
 				"checkingOut": "Checking Out…",
 				"deleteFromServer": "Delete from Server",
 				"deleteFromServerFailed": "Could not delete: {{message}}",

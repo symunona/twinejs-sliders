@@ -88,4 +88,47 @@ describe('checkoutStory', () => {
 
 		expect(Object.keys(client)).toEqual(['getStory']);
 	});
+
+	it('waits for the art before the story lands, and reports it', async () => {
+		const {client, dispatched} = fakeServer();
+		const seen: unknown[] = [];
+
+		await checkoutStory({
+			client,
+			dispatch: action => dispatched.push(action as StoriesAction),
+			fetchArt: async (story, onProgress) => {
+				expect(story.id).toBe('story-1');
+				onProgress({done: 1, total: 2});
+				expect(dispatched).toHaveLength(0);
+			},
+			onProgress: progress => seen.push(progress),
+			stories: () => [],
+			storyId: 'story-1'
+		});
+
+		expect(dispatched).toHaveLength(1);
+		expect(seen).toEqual([
+			{done: 0, phase: 'story', total: 1},
+			{done: 0, phase: 'art', total: 0},
+			{done: 1, phase: 'art', total: 2}
+		]);
+	});
+
+	it('lands nothing when the art cannot be fetched', async () => {
+		const {client, dispatched} = fakeServer();
+
+		await expect(
+			checkoutStory({
+				client,
+				dispatch: action => dispatched.push(action as StoriesAction),
+				fetchArt: async () => {
+					throw new Error('offline');
+				},
+				stories: [],
+				storyId: 'story-1'
+			})
+		).rejects.toThrow('offline');
+		expect(dispatched).toHaveLength(0);
+		expect(syncRecord('story-1')).toBeUndefined();
+	});
 });

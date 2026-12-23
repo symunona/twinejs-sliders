@@ -3,6 +3,7 @@ import {useTranslation} from 'react-i18next';
 import {IconTag} from '@tabler/icons';
 import {MenuButton} from '../../../../components/control/menu-button';
 import {usePrefsContext} from '../../../../store/prefs';
+import {tagNamespace} from '../../../../util/tag-filter';
 
 export interface TagFilterButtonProps {
 	tags: string[];
@@ -11,10 +12,15 @@ export interface TagFilterButtonProps {
 export const TagFilterButton: React.FC<TagFilterButtonProps> = props => {
 	const {dispatch, prefs} = usePrefsContext();
 	const {t} = useTranslation();
+	// `ver:…` and the like have a menu of their own over the cards. Here they would bury
+	// the rest.
+	const tags = props.tags.filter(
+		tag => !tagNamespace(tag) || prefs.storyListTagFilter.includes(tag)
+	);
 
 	return (
 		<MenuButton
-			disabled={props.tags.length === 0}
+			disabled={tags.length === 0}
 			icon={<IconTag />}
 			items={[
 				{
@@ -25,7 +31,7 @@ export const TagFilterButton: React.FC<TagFilterButtonProps> = props => {
 						dispatch({type: 'update', name: 'storyListTagFilter', value: []})
 				},
 				{separator: true},
-				...props.tags.map(tag => ({
+				...tags.map(tag => ({
 					checkable: true,
 					checked: prefs.storyListTagFilter.includes(tag),
 					label: tag,

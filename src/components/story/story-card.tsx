@@ -8,12 +8,12 @@ import {Story} from '../../store/stories';
 import {Color} from '../../util/color';
 import {CardContent, CardProps} from '../container/card';
 import {SelectableCard} from '../container/card/selectable-card';
-import {TagButton} from '../tag';
 import './story-card.css';
 import {StoryCardAuthors} from './story-card-authors';
 import {StoryCardTitle} from './story-card-title';
-import {StoryPreview} from './story-preview';
+import {StoryCardPicture} from './story-card-picture';
 import {StoryCardPresence, StoryCardSyncBadge} from './story-card-sync-badge';
+import {StoryCardTags} from './story-card-tags';
 
 const dateFormatter = new Intl.DateTimeFormat([]);
 
@@ -82,28 +82,34 @@ export const StoryCard: React.FC<StoryCardProps> = props => {
 			>
 				<CardContent>
 					<div className="story-card-summary">
-						<div className="story-card-summary-preview">
-							<StoryPreview story={story} />
-						</div>
+						<StoryCardPicture story={story} />
 						<div className="story-card-summary-text">
 							<StoryCardTitle
 								created={created}
 								name={story.name}
 								onPeek={onPeekCreated}
 							/>
-							<p>
-								{t('components.storyCard.lastUpdated', {
-									date: dateFormatter.format(story.lastUpdate)
-								})}
-								<br />
-								{t('components.storyCard.passageCount', {
-									count: story.passages.length
-								})}
+							<div className="story-card-facts">
+								<span>
+									{t('components.storyCard.passageCount', {
+										count: story.passages.length
+									})}
+								</span>
+								<span>
+									{t('components.storyCard.lastUpdated', {
+										date: dateFormatter.format(story.lastUpdate)
+									})}
+								</span>
 								<StoryCardAuthors
 									createdBy={createdBy}
 									lastEditedBy={lastEditedBy}
 								/>
-							</p>
+							</div>
+							<StoryCardSyncBadge
+								presence={presence}
+								record={syncRecord}
+								sync={story.sync}
+							/>
 						</div>
 					</div>
 					{loading && (
@@ -149,25 +155,13 @@ export const StoryCard: React.FC<StoryCardProps> = props => {
 							/>
 						</div>
 					)}
-					<div className="story-card-sync">
-						<StoryCardSyncBadge
-							presence={presence}
-							record={syncRecord}
-							sync={story.sync}
-						/>
-					</div>
 					{story.tags && (
-						<div className="tags">
-							{story.tags.map(tag => (
-								<TagButton
-									color={storyTagColors[tag]}
-									key={tag}
-									name={tag}
-									onChangeColor={color => onChangeTagColor(tag, color)}
-									onRemove={() => onRemoveTag(tag)}
-								/>
-							))}
-						</div>
+						<StoryCardTags
+							colors={storyTagColors}
+							onChangeColor={onChangeTagColor}
+							onRemove={onRemoveTag}
+							tags={story.tags}
+						/>
 					)}
 				</CardContent>
 			</SelectableCard>

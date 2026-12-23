@@ -92,6 +92,12 @@ export interface ArtProgress {
 	total: number;
 }
 
+/** `fetchAssets`: files and bytes that were missing here, and how many are in. */
+export interface FetchProgress extends ArtProgress {
+	bytes: number;
+	totalBytes: number;
+}
+
 export type Notice =
 	| {
 			kind: 'renamed-on-clash';
@@ -2578,6 +2584,78 @@ export class LibraryEngine {
 		if (failure !== undefined) {
 			throw failure;
 		}
+	}
+
+	/**
+	 * Fetches the missing blobs (not sidecars) of exactly these assets, a few at a time.
+	 *
+	 * Resolves with the names of assets whose bytes the server could not give: asking again
+	 * would not help, so they do not stop the rest. A network failure rejects at once; what
+	 * did arrive is cached, so a second call only fetches the remainder.
+	 */
+	async fetchAssets(
+		assetIds: string[],
+		onProgress?: (progress: FetchProgress) => void
+	): Promise<string[]> {
+		const missing = new Map<string, AssetRecord>();
+
+		for (const id of assetIds) {
+			const asset = this.get(id, 'asset');
+
+			if (
+				asset &&
+				!asset.deleted &&
+				asset.blob &&
+				!missing.has(asset.blob) &&
+				!(await this.blobs.has(asset.blob))
+			) {
+				missing.set(asset.blob, asset);
+			}
+		}
+
+		const queue = [...missing.values()];
+		const failed: string[] = [];
+		const progress: FetchProgress = {
+			bytes: 0,
+			done: 0,
+			total: queue.length,
+			totalBytes: queue.reduce((sum, asset) => sum + (asset.bytes ?? 0), 0)
+		};
+		let stopped = false;
+
+		onProgress?.({...progress});
+
+		const worker = async () => {
+			for (
+				let asset = queue.shift();
+				asset && !stopped;
+				asset = queue.shift()
+			) {
+				try {
+					await this.blobBytes(asset.blob);
+				} catch (error) {
+					if (isTransient(error)) {
+						stopped = true;
+						throw error;
+					}
+
+					failed.push(asset.name);
+				}
+
+				progress.done++;
+				progress.bytes += asset.bytes ?? 0;
+
+				if (!stopped) {
+					onProgress?.({...progress});
+				}
+			}
+		};
+
+		await Promise.all(
+			Array.from({length: Math.min(PREFETCH_PARALLEL, queue.length)}, worker)
+		);
+
+		return failed;
 	}
 
 	/** A request outside the sync chain got through: back online, kick a waiting retry. */

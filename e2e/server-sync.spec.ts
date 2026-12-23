@@ -101,8 +101,8 @@ test.describe('Server sync: publish, check out, live edits', () => {
 		await expect(ghostCard(bob.page, STORY)).toBeVisible({timeout: 20000});
 		await bob.page.getByTestId('ghost-checkout').click();
 
-		// The card moves out of the dimmed group and into the pinned one.
-		const synced = bob.page.getByTestId('story-group-synced');
+		// The tile turns into the story's card, where it is.
+		const synced = bob.page.locator('.stories .story-card');
 
 		await expect(synced).toContainText(STORY, {timeout: 60000});
 		await expect(ghostCard(bob.page, STORY)).toHaveCount(0);
@@ -134,7 +134,7 @@ test.describe('Server sync: publish, check out, live edits', () => {
 		await refreshServer(bob.page);
 		await expect(ghostCard(bob.page, STORY)).toBeVisible({timeout: 20000});
 		await bob.page.getByTestId('ghost-checkout').click();
-		await expect(bob.page.getByTestId('story-group-synced')).toContainText(
+		await expect(bob.page.locator('.stories .story-card')).toContainText(
 			STORY,
 			{timeout: 60000}
 		);

@@ -6,31 +6,33 @@ export interface StoryCardAuthorsProps {
 	lastEditedBy?: string;
 }
 
+/** The server writes `unknown` for a client that gave no name. That is not an author. */
+function known(name?: string): string | undefined {
+	const trimmed = name?.trim();
+
+	return trimmed && trimmed.toLowerCase() !== 'unknown' ? trimmed : undefined;
+}
+
 /**
- * Who made the story and who touched it last, as lines for a card's summary. Both names
- * come from the server index, so a story that was never synced draws nothing.
+ * Who made the story and who touched it last, for a card's summary. Both names come from
+ * the server index, so a story that was never synced draws nothing.
  */
 export const StoryCardAuthors: React.FC<StoryCardAuthorsProps> = props => {
-	const {createdBy, lastEditedBy} = props;
+	const createdBy = known(props.createdBy);
+	const lastEditedBy = known(props.lastEditedBy);
 	const {t} = useTranslation();
 
 	return (
 		<>
 			{createdBy && (
-				<>
-					<br />
-					<span data-testid="story-card-created-by">
-						{t('components.storyCard.createdBy', {name: createdBy})}
-					</span>
-				</>
+				<span data-testid="story-card-created-by">
+					{t('components.storyCard.createdBy', {name: createdBy})}
+				</span>
 			)}
 			{lastEditedBy && (
-				<>
-					<br />
-					<span data-testid="story-card-last-edited-by">
-						{t('components.storyCard.lastEditedBy', {name: lastEditedBy})}
-					</span>
-				</>
+				<span data-testid="story-card-last-edited-by">
+					{t('components.storyCard.lastEditedBy', {name: lastEditedBy})}
+				</span>
 			)}
 		</>
 	);

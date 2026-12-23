@@ -1,0 +1,43 @@
+@import '../../styles/colors.css';
+@import '../../styles/metrics.css';
+
+.story-card-tags {
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: calc(var(--grid-size) / 2);
+}
+
+.story-card-tags .tag-button,
+.story-card-tags .tag-button .menu-button {
+	display: inline-flex;
+	max-width: 100%;
+}
+
+.story-card-tags .tag-button .menu-button > .icon-button {
+	height: 26px;
+	max-width: 100%;
+	overflow-wrap: anywhere;
+	padding: 0 var(--grid-size);
+}
+
+.story-card-tags .tag-button .menu-button > .icon-button .icon svg {
+	height: 14px;
+	width: 14px;
+}
+
+.story-card-tags .story-card-tags-more {
+	background: none;
+	border: none;
+	border-radius: var(--corner-round);
+	color: var(--dark-blue);
+	cursor: pointer;
+	font: 85% var(--font-system);
+	height: 26px;
+	padding: 0 calc(var(--grid-size) / 2);
+}
+
+.story-card-tags .story-card-tags-more:focus-visible {
+	box-shadow: inset 0 0 0 2px var(--blue);
+	outline: none;
+}

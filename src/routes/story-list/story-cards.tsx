@@ -1,3 +1,4 @@
+import orderBy from 'lodash/orderBy';
 import * as React from 'react';
 import {useTranslation} from 'react-i18next';
 import {useHistory} from 'react-router-dom';
@@ -22,14 +23,12 @@ import './story-cards.css';
 /**
  * How wide a story card should render onscreen as.
  */
-const cardWidth = '360px';
+const cardWidth = 'min(100%, 440px)';
 
 export interface StoryCardsProps {
-	/** How far each in-flight checkout has got, 0 to 1, by story ID. */
-	checkoutProgress?: Record<string, number | undefined>;
 	/**
-	 * Stories whose text has landed but whose art is still downloading, by story ID. Their
-	 * cards show a loader and cannot be selected until the download ends.
+	 * Checkouts in flight, by story ID. A ghost's card shows the progress; a story that is
+	 * already here, being checked out again, cannot be selected until it ends.
 	 */
 	checkingOut?: Record<string, CheckoutProgress | undefined>;
 	/** Art landing in a story that is already open for business. */
@@ -56,7 +55,6 @@ export const StoryCards: React.FC<StoryCardsProps> = props => {
 	const {
 		checkingOut,
 		downloadingAssets,
-		checkoutProgress,
 		ghosts,
 		index,
 		onCheckOutGhost,
@@ -96,15 +94,73 @@ export const StoryCards: React.FC<StoryCardsProps> = props => {
 		[index]
 	);
 	const synced = syncedStories ?? [];
+
+	// A ghost that was checked out here keeps its tile: it turns into the story's card on
+	// the spot instead of jumping to another group under the pointer. Until the library is
+	// opened again, that is--this state goes with it.
+
+	const [landed, setLanded] = React.useState<Record<string, StoryIndexEntry>>(
+		{}
+	);
+	const localById = new Map(
+		[...synced, ...stories].map(story => [story.id, story])
+	);
+	const isLanded = (story?: Story) =>
+		!!story && story.sync === true && !!landed[story.id];
+	const elsewhere = (story: Story) => !isLanded(story);
+	const syncedCards = synced.filter(elsewhere);
+	const localCards = stories.filter(elsewhere);
 	const ghostEntries = ghosts ?? [];
+	const serverEntries = orderBy(
+		[
+			...ghostEntries.map(entry => landed[entry.id] ?? entry),
+			...Object.values(landed).filter(
+				entry =>
+					isLanded(localById.get(entry.id)) &&
+					!ghostEntries.some(ghost => ghost.id === entry.id)
+			)
+		],
+		['updatedAt'],
+		['desc']
+	);
+
+	function handleCheckOut(entry: StoryIndexEntry) {
+		setLanded(current => ({...current, [entry.id]: entry}));
+
+		return onCheckOutGhost?.(entry);
+	}
 
 	// A heading on a single group is noise--they only earn their place when there's
 	// something to tell apart.
 
 	const showHeadings =
-		[synced.length, stories.length, ghostEntries.length].filter(
+		[syncedCards.length, localCards.length, serverEntries.length].filter(
 			length => length > 0
 		).length > 1;
+
+	function storyCard(story: Story) {
+		return (
+			<StoryCard
+				created={created[story.id]}
+				createdBy={indexById.get(story.id)?.createdBy}
+				downloading={downloadingAssets?.[story.id]}
+				key={story.id}
+				lastEditedBy={indexById.get(story.id)?.lastClient}
+				loading={checkingOut?.[story.id]}
+				onChangeTagColor={handleChangeTagColor}
+				onEdit={() => history.push(`/stories/${story.id}`)}
+				onPeekCreated={
+					indexById.has(story.id) ? () => peekCreated(story.id) : undefined
+				}
+				onRemoveTag={name => handleRemoveTag(story, name)}
+				onSelect={() => onSelectStory(story)}
+				presence={presence?.[story.id]}
+				story={story}
+				storyTagColors={prefs.storyTagColors}
+				syncRecord={syncRecords?.[story.id]}
+			/>
+		);
+	}
 
 	function storyCards(list: Story[]) {
 		return (
@@ -112,26 +168,7 @@ export const StoryCards: React.FC<StoryCardsProps> = props => {
 				<TransitionGroup component={null}>
 					{list.map(story => (
 						<CSSTransition classNames="pop" key={story.id} timeout={200}>
-							<StoryCard
-								created={created[story.id]}
-								createdBy={indexById.get(story.id)?.createdBy}
-								downloading={downloadingAssets?.[story.id]}
-								lastEditedBy={indexById.get(story.id)?.lastClient}
-								loading={checkingOut?.[story.id]}
-								onChangeTagColor={handleChangeTagColor}
-								onEdit={() => history.push(`/stories/${story.id}`)}
-								onPeekCreated={
-									indexById.has(story.id)
-										? () => peekCreated(story.id)
-										: undefined
-								}
-								onRemoveTag={name => handleRemoveTag(story, name)}
-								onSelect={() => onSelectStory(story)}
-								presence={presence?.[story.id]}
-								story={story}
-								storyTagColors={prefs.storyTagColors}
-								syncRecord={syncRecords?.[story.id]}
-							/>
+							{storyCard(story)}
 						</CSSTransition>
 					))}
 				</TransitionGroup>
@@ -141,27 +178,27 @@ export const StoryCards: React.FC<StoryCardsProps> = props => {
 
 	return (
 		<>
-			{synced.length > 0 && (
+			{syncedCards.length > 0 && (
 				<section className="story-cards-group" data-testid="story-group-synced">
 					{showHeadings && (
 						<h2 className="story-cards-group-heading">
 							{t('routes.storyList.server.groupSynced')}
 						</h2>
 					)}
-					{storyCards(synced)}
+					{storyCards(syncedCards)}
 				</section>
 			)}
-			{stories.length > 0 && (
+			{localCards.length > 0 && (
 				<section className="story-cards-group" data-testid="story-group-local">
 					{showHeadings && (
 						<h2 className="story-cards-group-heading">
 							{t('routes.storyList.server.groupLocal')}
 						</h2>
 					)}
-					{storyCards(stories)}
+					{storyCards(localCards)}
 				</section>
 			)}
-			{ghostEntries.length > 0 && (
+			{serverEntries.length > 0 && (
 				<section className="story-cards-group" data-testid="story-group-ghosts">
 					{showHeadings && (
 						<h2 className="story-cards-group-heading">
@@ -169,19 +206,25 @@ export const StoryCards: React.FC<StoryCardsProps> = props => {
 						</h2>
 					)}
 					<CardGroup columnWidth={cardWidth}>
-						{ghostEntries.map(entry => (
-							<GhostStoryCard
-								created={created[entry.id]}
-								entry={entry}
-								key={entry.id}
-								onCheckOut={() => onCheckOutGhost?.(entry)}
-								onDelete={
-									onDeleteGhost ? () => onDeleteGhost(entry) : undefined
-								}
-								onPeekCreated={() => peekCreated(entry.id)}
-								progress={checkoutProgress?.[entry.id]}
-							/>
-						))}
+						{serverEntries.map(entry => {
+							const story = localById.get(entry.id);
+
+							return story ? (
+								storyCard(story)
+							) : (
+								<GhostStoryCard
+									created={created[entry.id]}
+									entry={entry}
+									key={entry.id}
+									onCheckOut={() => handleCheckOut(entry)}
+									onDelete={
+										onDeleteGhost ? () => onDeleteGhost(entry) : undefined
+									}
+									onPeekCreated={() => peekCreated(entry.id)}
+									progress={checkingOut?.[entry.id]}
+								/>
+							);
+						})}
 					</CardGroup>
 				</section>
 			)}

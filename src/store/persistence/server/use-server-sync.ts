@@ -26,6 +26,7 @@ import {
 	isPersistablePassageChange,
 	isPersistableStoryChange
 } from '../persistable-changes';
+import {fetchStoryArt} from '../../asset-library/story-art';
 import {applyPulledStory, pullAllowed} from './apply-pull';
 import {checkoutStory, type CheckoutProgress} from './checkout-story';
 import {
@@ -106,23 +107,18 @@ export type {ReconcileAction, ReconcileInput} from './reconcile';
 // ---------------------------------------------------------------------------
 
 /**
- * A checkout in flight. Art is no longer part of it: the shared asset library syncs
- * records on its own and fetches blobs lazily (`store/asset-library`).
+ * A checkout in flight.
  */
 export type SyncProgress = CheckoutProgress;
-
-/** Is this story coming down? The story list blocks its card on it. */
-export function isCheckoutProgress(
-	progress?: SyncProgress
-): progress is CheckoutProgress {
-	return progress?.phase === 'story';
-}
 
 export interface ServerSyncActions {
 	/** Marks a local story synced and writes it to the server for the first time. */
 	publish(story: Story, options?: {newIdentity?: boolean}): Promise<void>;
-	/** Pulls a ghost down. Art follows through the asset library, lazily. */
-	checkout(storyId: string): Promise<void>;
+	/**
+	 * Pulls a ghost down. Its art follows lazily through the asset library, or with
+	 * `withArt` comes first: the story lands only once every file it uses is here.
+	 */
+	checkout(storyId: string, options?: {withArt?: boolean}): Promise<void>;
 	/** Tombstones the story on the server. Local text is untouched. */
 	removeFromServer(storyId: string, purge?: boolean): Promise<void>;
 	/** `PUT ?revive=1` — restarts the same rev chain after a tombstone. */
@@ -1017,7 +1013,7 @@ export function useServerSync(): ServerSyncContextProps {
 	);
 
 	const checkout = React.useCallback(
-		async (storyId: string) => {
+		async (storyId: string, options: {withArt?: boolean} = {}) => {
 			if (!client) {
 				return;
 			}
@@ -1025,9 +1021,11 @@ export function useServerSync(): ServerSyncContextProps {
 			try {
 				await checkoutStory({
 					client,
-					dispatch: dispatchRef.current,
+					// Through the refs: fetching the art can take minutes.
+					dispatch: action => dispatchRef.current(action),
+					fetchArt: options.withArt ? fetchStoryArt : undefined,
 					onProgress: next => setStoryProgress(storyId, next),
-					stories: storiesRef.current,
+					stories: () => storiesRef.current,
 					storyId
 				});
 				setRecords({...allSyncRecords()});

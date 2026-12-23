@@ -1,9 +1,10 @@
 /**
  * Checking a server story out into the local library (spec 11).
  *
- * Text only. Art used to come down here too, through the bundle-import rules, and the
- * card waited for it. The shared asset library (`store/asset-library`) now syncs every
- * record on its own and fetches blobs lazily, so a checkout is one GET and one dispatch.
+ * One GET and one dispatch. The shared asset library (`store/asset-library`) syncs every
+ * record on its own and fetches blobs lazily, so art is not needed for a story to land.
+ * A caller that wants it there first (the story list: the card says "checked out" only
+ * when it is) hands in `fetchArt`, which runs between the two.
  */
 
 import {unusedName} from '../../../util/unused-name';
@@ -12,9 +13,13 @@ import type {ServerClient} from './client';
 import {deleteSyncRecord, storyHash, updateSyncRecord} from './sync-record';
 
 export interface CheckoutProgress {
-	phase: 'story';
+	/** `story`: the text. `art`: the files it uses that are not on this device yet. */
+	phase: 'story' | 'art';
+	/** Files. 0 of 0 = nothing to count yet. */
 	done: number;
 	total: number;
+	bytes?: number;
+	totalBytes?: number;
 }
 
 export interface CheckoutResult {
@@ -26,15 +31,20 @@ export interface CheckoutStoryOptions {
 	client: ServerClient;
 	storyId: string;
 	dispatch: StoriesDispatch;
-	/** Current local stories, for the id and name checks. */
-	stories: Story[];
+	/** Local stories, for the id and name checks. Asked when the story lands. */
+	stories: Story[] | (() => Story[]);
+	/** Fetches the story's art before it lands. A rejection fails the checkout. */
+	fetchArt?: (
+		story: Story,
+		onProgress: (progress: Omit<CheckoutProgress, 'phase'>) => void
+	) => Promise<void>;
 	onProgress?: (progress: CheckoutProgress) => void;
 }
 
 export async function checkoutStory(
 	options: CheckoutStoryOptions
 ): Promise<CheckoutResult> {
-	const {client, dispatch, onProgress, stories, storyId} = options;
+	const {client, dispatch, fetchArt, onProgress, storyId} = options;
 
 	onProgress?.({done: 0, phase: 'story', total: 1});
 
@@ -48,6 +58,16 @@ export async function checkoutStory(
 	}
 
 	const {rev, story} = fetched;
+
+	if (fetchArt) {
+		onProgress?.({done: 0, phase: 'art', total: 0});
+		await fetchArt(story, progress =>
+			onProgress?.({...progress, phase: 'art'})
+		);
+	}
+
+	const stories =
+		typeof options.stories === 'function' ? options.stories() : options.stories;
 	const existing = stories.find(local => local.id === story.id);
 
 	// The server's id and ifid are kept: they are what makes this the same story as
@@ -81,7 +101,9 @@ export async function checkoutStory(
 		state: 'idle'
 	});
 
-	onProgress?.({done: 1, phase: 'story', total: 1});
+	if (!fetchArt) {
+		onProgress?.({done: 1, phase: 'story', total: 1});
+	}
 
 	return {rev, story: local};
 }

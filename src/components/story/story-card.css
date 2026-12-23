@@ -4,45 +4,50 @@
 	user-select: none;
 }
 
-.story-card .card-content {
+.story-card .card-content,
+.ghost-story-card .card-content {
+	display: flex;
+	flex-direction: column;
 	flex-grow: 1;
+	gap: var(--grid-size);
 }
 
 .story-card .story-card-summary {
-	display: grid;
-	grid-gap: var(--grid-size);
-	grid-template-columns: 150px 1fr;
-	height: 150px;
-	margin-bottom: var(--grid-size);
+	align-items: flex-start;
+	display: flex;
+	/* Tags and loaders sit on the bottom edge, whatever the row's tallest card is. */
+	flex-grow: 1;
+	gap: calc(var(--grid-size) * 1.5);
 }
 
-.story-card .story-card-summary svg.story-preview,
 .story-import-card .story-card-summary svg.story-preview {
 	height: 150px;
 	width: 150px;
 }
 
 .story-card .story-card-summary-text {
-	align-self: center;
+	flex: 1 1 0;
+	min-width: 0;
 }
 
-.story-card .tags {
-	margin-bottom: calc(-1 * var(--grid-size));
+/* Never cut: the name is what tells two lessons apart. */
+
+.story-card h2,
+.ghost-story-card h2 {
+	line-height: 1.25;
+	margin: 0 0 calc(var(--grid-size) / 2) 0;
+	overflow-wrap: anywhere;
 }
 
-.story-card .tags .tag-button {
-	display: inline-block;
-	margin-right: var(--grid-size);
-	margin-bottom: var(--grid-size);
-}
-.story-card .story-card-sync {
-	position: absolute;
-	right: var(--grid-size);
-	top: var(--grid-size);
+.story-card-facts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 calc(var(--grid-size) * 1.5);
+	line-height: 1.4;
 }
 
-.story-card .selectable-card > .card {
-	position: relative;
+.story-card .story-card-sync-badge {
+	margin-top: calc(var(--grid-size) / 2);
 }
 
 /* While the art is downloading the card is inert, and the summary is dimmed so it reads as
@@ -50,7 +55,7 @@
    with something to say. */
 
 .story-card.loading .story-card-summary,
-.story-card.loading .tags {
+.story-card.loading .story-card-tags {
 	opacity: 0.5;
 }
 
@@ -58,7 +63,6 @@
 	display: flex;
 	align-items: center;
 	gap: var(--grid-size);
-	margin-bottom: var(--grid-size);
 }
 
 .story-card .story-card-loading-progress {

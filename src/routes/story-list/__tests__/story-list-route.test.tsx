@@ -193,6 +193,27 @@ describe('<StoryListRoute>', () => {
 		).not.toBeInTheDocument();
 	});
 
+	it('filters ghosts by tag, and says how many have unknown tags', () => {
+		renderComponent(
+			{prefs: {storyListTagFilter: ['a']}, stories: [fakeStory()]},
+			{
+				ghosts: [
+					fakeGhost({id: 'has', tags: ['a']}),
+					fakeGhost({id: 'has-not', tags: ['b']}),
+					fakeGhost({id: 'old-server', tags: undefined}),
+					fakeGhost({id: 'old-row', tags: null})
+				]
+			}
+		);
+
+		expect(
+			screen
+				.getAllByTestId('mock-ghost-story-card')
+				.map(ghost => ghost.dataset.id)
+		).toEqual(['has']);
+		expect(screen.getByTestId('untagged-ghosts')).toBeInTheDocument();
+	});
+
 	it('is accessible', async () => {
 		const {container} = renderComponent();
 

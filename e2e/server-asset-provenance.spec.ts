@@ -434,7 +434,7 @@ async function shareStoryWithArt(
 	await refreshServer(bob.page);
 	await expect(ghostCard(bob.page, STORY)).toBeVisible({timeout: 20000});
 	await bob.page.getByTestId('ghost-checkout').click();
-	await expect(bob.page.getByTestId('story-group-synced')).toContainText(
+	await expect(bob.page.locator('.stories .story-card')).toContainText(
 		STORY,
 		{timeout: 60000}
 	);

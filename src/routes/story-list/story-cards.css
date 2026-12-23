@@ -5,6 +5,12 @@
 	margin-top: calc(var(--grid-size) * 2);
 }
 
+/* A row is as high as its own tallest card, not as the tallest of the library. */
+
+.story-cards-group .card-group {
+	grid-auto-rows: auto;
+}
+
 /* Quiet on purpose--this is a divider, not a title. */
 
 .story-cards-group .story-cards-group-heading {

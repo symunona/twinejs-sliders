@@ -14,7 +14,7 @@ import {
 	uniqueName
 } from '@sliders/asset-library';
 import * as React from 'react';
-import {collectAssetRefs, resolveBundleRefs} from '../../util/sliders-bundle';
+import {collectAssetRefs} from '../../util/sliders-bundle';
 import {usePrefsContext} from '../prefs';
 import {useServerSyncContext} from '../persistence/server/use-server-sync';
 import {useStoriesContext, type Story} from '../stories';
@@ -28,11 +28,8 @@ import {
 } from './engine-registry';
 import {attachForNames} from './auto-attach';
 import {inertClock, OfflineTransport} from './offline-transport';
-import {
-	placeholderCollectionName,
-	setStoryDirectory,
-	storyAssetStore
-} from './story-asset-store';
+import {storyAssetRefs} from './story-art';
+import {placeholderCollectionName, setStoryDirectory} from './story-asset-store';
 
 /**
  * Owns the app session's `LibraryEngine` (asset-library-2-sync.md, "Client").
@@ -118,16 +115,6 @@ export function installLibraryEngine(config: LibraryConfig): LibraryEngine {
 	});
 
 	return engine;
-}
-
-/** The asset ids a story's scenes reach, through its own resolved view. */
-export async function storyAssetRefs(story: Story): Promise<string[]> {
-	const resolved = await resolveBundleRefs(
-		storyAssetStore(story.id),
-		collectAssetRefs(story)
-	);
-
-	return resolved.assets.map(meta => meta.id);
 }
 
 export const LibraryProvider: React.FC<{children?: React.ReactNode}> = ({

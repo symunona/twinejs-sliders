@@ -1,6 +1,8 @@
 import {IconCloudDownload, IconTrash} from '@tabler/icons';
+import classNames from 'classnames';
 import * as React from 'react';
 import {useTranslation} from 'react-i18next';
+import type {CheckoutProgress} from '../../store/persistence/server/checkout-story';
 import type {StoryIndexEntry} from '../../store/persistence/server/server.types';
 import type {StoryCreated} from '../../store/persistence/server/story-created';
 import {ButtonBar} from '../container/button-bar';
@@ -25,10 +27,10 @@ export interface GhostStoryCardProps {
 	/** Asks for `created`. */
 	onPeekCreated?: () => void;
 	/**
-	 * How far the checkout has got, 0 to 1. Undefined draws an indeterminate bar--a
-	 * checkout downloads assets eagerly and can take a while with nothing to report yet.
+	 * The checkout running for this story, if one is. It outlives the card: somebody who
+	 * leaves the library and comes back finds the bar where it is by then.
 	 */
-	progress?: number;
+	progress?: CheckoutProgress;
 }
 
 export function formatBytes(bytes: number): string {
@@ -71,14 +73,59 @@ export function formatRelativeTime(iso: string, now = Date.now()): string {
 	return relativeFormatter.format(0, 'minute');
 }
 
+const CheckoutBar: React.FC<{progress?: CheckoutProgress}> = ({progress}) => {
+	const {t} = useTranslation();
+	// Until the files are counted there is nothing true to show but "busy".
+	const counted = progress?.phase === 'art' && progress.total > 0;
+	const byBytes = counted && !!progress?.totalBytes;
+	let label = t('routes.storyList.server.checkOutStory');
+
+	if (progress?.phase === 'art') {
+		label = counted
+			? t(
+					byBytes
+						? 'routes.storyList.server.checkOutArtBytes'
+						: 'routes.storyList.server.checkOutArt',
+					{
+						bytes: formatBytes(progress.bytes ?? 0),
+						done: progress.done,
+						total: progress.total,
+						totalBytes: formatBytes(progress.totalBytes ?? 0)
+					}
+				)
+			: t('routes.storyList.server.checkOutCounting');
+	}
+
+	return (
+		<div className="ghost-story-card-checkout">
+			<span>{label}</span>
+			<progress
+				aria-label={label}
+				className="ghost-story-card-progress"
+				data-testid="ghost-checkout-progress"
+				max={1}
+				value={
+					counted && progress
+						? byBytes
+							? (progress.bytes ?? 0) / progress.totalBytes!
+							: progress.done / progress.total
+						: undefined
+				}
+			/>
+		</div>
+	);
+};
+
 export const GhostStoryCard: React.FC<GhostStoryCardProps> = props => {
 	const {created, entry, onCheckOut, onDelete, onPeekCreated, progress} = props;
 	const buttonRef = React.useRef<HTMLSpanElement>(null);
 	const deleteRef = React.useRef<HTMLSpanElement>(null);
-	const [busy, setBusy] = React.useState(false);
+	const [asked, setAsked] = React.useState(false);
+	const [checkOutError, setCheckOutError] = React.useState<string>();
 	const [deleting, setDeleting] = React.useState(false);
 	const [deleteError, setDeleteError] = React.useState<string>();
 	const {t} = useTranslation();
+	const busy = asked || !!progress;
 
 	// `IconButton` doesn't take arbitrary DOM props, and widening it for one card isn't
 	// worth it. Same trick as the backend prefs section.
@@ -91,6 +138,16 @@ export const GhostStoryCard: React.FC<GhostStoryCardProps> = props => {
 			?.querySelector('button')
 			?.setAttribute('data-testid', 'ghost-delete');
 	});
+
+	const mounted = React.useRef(true);
+
+	React.useEffect(() => {
+		mounted.current = true;
+
+		return () => {
+			mounted.current = false;
+		};
+	}, []);
 
 	async function handleDelete() {
 		if (!onDelete) {
@@ -110,18 +167,30 @@ export const GhostStoryCard: React.FC<GhostStoryCardProps> = props => {
 	}
 
 	async function handleCheckOut() {
-		setBusy(true);
+		setAsked(true);
+		setCheckOutError(undefined);
+		setDeleteError(undefined);
 
 		try {
 			await onCheckOut();
+		} catch (error) {
+			if (mounted.current) {
+				setCheckOutError(error instanceof Error ? error.message : String(error));
+			}
 		} finally {
-			setBusy(false);
+			// A story that landed took this card with it.
+			if (mounted.current) {
+				setAsked(false);
+			}
 		}
 	}
 
 	return (
 		<div
-			className="ghost-story-card"
+			aria-busy={busy}
+			className={classNames('ghost-story-card', {
+				active: busy || !!checkOutError || !!deleteError
+			})}
 			data-story-name={entry.name}
 			data-testid="ghost-story-card"
 		>
@@ -133,26 +202,37 @@ export const GhostStoryCard: React.FC<GhostStoryCardProps> = props => {
 							name={entry.name}
 							onPeek={onPeekCreated}
 						/>
-						<p>
-							{t('routes.storyList.server.onServer')}
-							<br />
-							{t('components.storyCard.passageCount', {
-								count: entry.passageCount
-							})}
-							<br />
-							{t('routes.storyList.server.ghostSize', {
-								size: formatBytes(entry.bytes + entry.assetBytes)
-							})}
-							<br />
-							{t('routes.storyList.server.ghostUpdated', {
-								time: formatRelativeTime(entry.updatedAt)
-							})}
+						<div className="story-card-facts">
+							<span>{t('routes.storyList.server.onServer')}</span>
+							<span>
+								{t('components.storyCard.passageCount', {
+									count: entry.passageCount
+								})}
+							</span>
+							<span>
+								{t('routes.storyList.server.ghostSize', {
+									size: formatBytes(entry.bytes + entry.assetBytes)
+								})}
+							</span>
+							<span>
+								{t('routes.storyList.server.ghostUpdated', {
+									time: formatRelativeTime(entry.updatedAt)
+								})}
+							</span>
 							<StoryCardAuthors
 								createdBy={entry.createdBy}
 								lastEditedBy={entry.lastClient}
 							/>
-						</p>
+						</div>
 					</div>
+					{busy && <CheckoutBar progress={progress} />}
+					{!busy && checkOutError && (
+						<p className="ghost-story-card-error" role="alert">
+							{t('routes.storyList.server.checkOutFailed', {
+								message: checkOutError
+							})}
+						</p>
+					)}
 					<ButtonBar>
 						<span ref={buttonRef}>
 							<IconButton
@@ -161,6 +241,8 @@ export const GhostStoryCard: React.FC<GhostStoryCardProps> = props => {
 								label={t(
 									busy
 										? 'routes.storyList.server.checkingOut'
+										: checkOutError
+										? 'routes.storyList.server.checkOutRetry'
 										: 'routes.storyList.server.checkOut'
 								)}
 								onClick={handleCheckOut}
@@ -195,14 +277,6 @@ export const GhostStoryCard: React.FC<GhostStoryCardProps> = props => {
 								message: deleteError
 							})}
 						</p>
-					)}
-					{busy && (
-						<progress
-							className="ghost-story-card-progress"
-							data-testid="ghost-checkout-progress"
-							max={1}
-							value={progress}
-						/>
 					)}
 				</CardContent>
 			</Card>

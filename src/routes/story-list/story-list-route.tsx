@@ -10,7 +10,6 @@ import {
 } from '../../dialogs';
 import {StoryCardPresence} from '../../components/story/story-card-sync-badge';
 import {
-	isCheckoutProgress,
 	useServerSyncContext,
 	type CheckoutProgress
 } from '../../store/persistence/server';
@@ -25,7 +24,11 @@ import {
 import {UndoableStoriesContextProvider} from '../../store/undoable-stories';
 import {StoryListToolbar} from './toolbar/story-list-toolbar';
 import {StoryCards} from './story-cards';
+import {StoryTagFilter} from './story-tag-filter';
+import {matchesTagFilter} from '../../util/tag-filter';
 import {ClickAwayListener} from '../../components/click-away-listener';
+
+const noCheckouts: Record<string, CheckoutProgress | undefined> = {};
 
 export const InnerStoryListRoute: React.FC = () => {
 	const {dispatch: dialogsDispatch} = useDialogsContext();
@@ -35,6 +38,8 @@ export const InnerStoryListRoute: React.FC = () => {
 		useServerSyncContext();
 	const {shouldShowDonationPrompt} = useDonationCheck();
 	const {t} = useTranslation();
+
+	const checkingOut = progress ?? noCheckouts;
 
 	const selectedStories = React.useMemo(
 		() => stories.filter(story => story.selected),
@@ -64,7 +69,7 @@ export const InnerStoryListRoute: React.FC = () => {
 		const filteredStories =
 			prefs.storyListTagFilter.length > 0
 				? stories.filter(story =>
-						story.tags.some(tag => prefs.storyListTagFilter.includes(tag))
+						matchesTagFilter(story.tags, prefs.storyListTagFilter)
 					)
 				: stories;
 
@@ -92,37 +97,37 @@ export const InnerStoryListRoute: React.FC = () => {
 	// Ghosts are what the server has and this browser doesn't. With no connection there is
 	// no index to trust, so they simply aren't drawn.
 
-	const visibleGhosts = React.useMemo(
+	const serverGhosts = React.useMemo(
 		() => (connected ? orderBy(ghosts ?? [], ['updatedAt'], ['desc']) : []),
 		[connected, ghosts]
 	);
 
-	const checkoutProgress = React.useMemo(() => {
-		const result: Record<string, number | undefined> = {};
+	// An older server does not send tags. A filter that let those stories through would
+	// look broken, so they go--and a line under the cards says how many.
 
-		for (const [storyId, value] of Object.entries(progress ?? {})) {
-			result[storyId] =
-				value && value.total > 0 ? value.done / value.total : undefined;
-		}
-
-		return result;
-	}, [progress]);
-
-	// A story being checked out is not there yet. Mark it loading until the text lands:
-	// the card says so, and refuses to be selected or opened. (Art no longer blocks it:
-	// the asset library fetches blobs lazily.)
-
-	const checkingOut = React.useMemo(() => {
-		const result: Record<string, CheckoutProgress | undefined> = {};
-
-		for (const [storyId, value] of Object.entries(progress ?? {})) {
-			if (isCheckoutProgress(value)) {
-				result[storyId] = value;
-			}
-		}
-
-		return result;
-	}, [progress]);
+	const visibleGhosts = React.useMemo(
+		() =>
+			prefs.storyListTagFilter.length > 0
+				? serverGhosts.filter(
+						entry =>
+							checkingOut[entry.id] ||
+							(entry.tags &&
+								matchesTagFilter(entry.tags, prefs.storyListTagFilter))
+					)
+				: serverGhosts,
+		[checkingOut, prefs.storyListTagFilter, serverGhosts]
+	);
+	const untaggedGhosts =
+		prefs.storyListTagFilter.length > 0
+			? serverGhosts.filter(entry => !entry.tags && !checkingOut[entry.id]).length
+			: 0;
+	const tagLists = React.useMemo(
+		() => [
+			...stories.map(story => story.tags ?? []),
+			...serverGhosts.map(entry => entry.tags ?? [])
+		],
+		[serverGhosts, stories]
+	);
 
 	// Any stories no longer visible should be deselected.
 
@@ -168,16 +173,18 @@ export const InnerStoryListRoute: React.FC = () => {
 					)}
 				>
 					<SafariWarningCard />
+					<StoryTagFilter tagLists={tagLists} />
 					<div className="stories">
-						{stories.length === 0 && visibleGhosts.length === 0 ? (
+						{stories.length === 0 && serverGhosts.length === 0 ? (
 							<p>{t('routes.storyList.noStories')}</p>
 						) : (
 							<StoryCards
 								checkingOut={checkingOut}
-								checkoutProgress={checkoutProgress}
 								ghosts={visibleGhosts}
 								index={index}
-								onCheckOutGhost={entry => actions.checkout(entry.id)}
+								onCheckOutGhost={entry =>
+									actions.checkout(entry.id, {withArt: true})
+								}
 								onDeleteGhost={entry => actions.removeFromServer(entry.id)}
 								onSelectStory={story => {
 									if (!checkingOut[story.id]) {
@@ -189,6 +196,13 @@ export const InnerStoryListRoute: React.FC = () => {
 								syncedStories={syncedStories}
 								syncRecords={records}
 							/>
+						)}
+						{untaggedGhosts > 0 && (
+							<p data-testid="untagged-ghosts">
+								{t('routes.storyList.tagFilter.unknown', {
+									count: untaggedGhosts
+								})}
+							</p>
 						)}
 					</div>
 				</MainContent>

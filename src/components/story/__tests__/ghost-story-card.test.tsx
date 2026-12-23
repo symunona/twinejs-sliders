@@ -95,6 +95,55 @@ describe('<GhostStoryCard>', () => {
 		).not.toBeInTheDocument();
 	});
 
+	it('counts files and bytes once the art is known', () => {
+		renderComponent({
+			progress: {
+				bytes: 1048576,
+				done: 3,
+				phase: 'art',
+				total: 12,
+				totalBytes: 4194304
+			}
+		});
+
+		const bar = screen.getByTestId('ghost-checkout-progress');
+
+		expect(bar).toHaveValue(0.25);
+		expect(bar).toHaveAccessibleName(/checkOutArtBytes.*"done":3.*"total":12/);
+		expect(screen.getByTestId('ghost-checkout')).toBeDisabled();
+	});
+
+	it('shows no made-up value while there is nothing to count', () => {
+		renderComponent({progress: {done: 0, phase: 'story', total: 1}});
+		expect(screen.getByTestId('ghost-checkout-progress')).not.toHaveAttribute(
+			'value'
+		);
+	});
+
+	it('says why a checkout failed, and tries again', async () => {
+		const onCheckOut = jest
+			.fn()
+			.mockRejectedValueOnce(new Error('offline'))
+			.mockResolvedValue(undefined);
+
+		renderComponent({onCheckOut});
+		fireEvent.click(screen.getByTestId('ghost-checkout'));
+		expect(await screen.findByRole('alert')).toHaveTextContent('offline');
+		expect(screen.getByTestId('ghost-checkout')).toHaveTextContent(
+			'routes.storyList.server.checkOutRetry'
+		);
+		fireEvent.click(screen.getByTestId('ghost-checkout'));
+		expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+		await act(() => Promise.resolve());
+		expect(onCheckOut).toHaveBeenCalledTimes(2);
+	});
+
+	it('does not name an unknown author', () => {
+		renderComponent({entry: fakeEntry({createdBy: 'unknown', lastClient: 'unknown'})});
+		expect(screen.queryByTestId('story-card-created-by')).toBeNull();
+		expect(screen.queryByTestId('story-card-last-edited-by')).toBeNull();
+	});
+
 	it('has no delete button without onDelete', () => {
 		renderComponent();
 		expect(screen.queryByTestId('ghost-delete')).not.toBeInTheDocument();

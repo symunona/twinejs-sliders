@@ -52,3 +52,14 @@
 .menu-button-menu .icon-button.variant-danger:hover:not(:disabled) {
 	background: var(--light-red);
 }
+
+/* A menu built from data (tags, versions) can be longer than the window. */
+.menu-button-menu .button-bar {
+	flex-wrap: nowrap;
+	max-height: 70vh;
+	overflow-y: auto;
+}
+
+.menu-button-menu .button-bar > * {
+	flex-shrink: 0;
+}

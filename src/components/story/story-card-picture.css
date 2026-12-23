@@ -1,0 +1,32 @@
+@import '../../styles/colors.css';
+@import '../../styles/metrics.css';
+
+.story-card-picture {
+	flex: 0 0 auto;
+	width: 64px;
+}
+
+.story-card-picture.cover {
+	width: 168px;
+}
+
+.story-card-picture svg.story-preview {
+	display: block;
+	height: 64px;
+	width: 64px;
+}
+
+.story-card-picture img {
+	aspect-ratio: 16 / 10;
+	background: var(--light-gray);
+	border-radius: var(--corner-round);
+	display: block;
+	object-fit: cover;
+	width: 100%;
+}
+
+@media (max-width: 460px) {
+	.story-card-picture.cover {
+		width: 112px;
+	}
+}

@@ -1,3 +1,4 @@
+@import '../../styles/colors.css';
 @import '../../styles/metrics.css';
 
 /* Dimmed on purpose: a ghost is a story that isn't here yet, and it must never read as an
@@ -8,27 +9,31 @@
 	user-select: none;
 }
 
+/* Something to read on it: a running checkout, or what went wrong. */
+
+.ghost-story-card.active,
 .ghost-story-card:hover,
 .ghost-story-card:focus-within {
 	opacity: 1;
 }
 
-.ghost-story-card .card-content {
+.ghost-story-card .ghost-story-card-summary {
 	flex-grow: 1;
 }
 
-.ghost-story-card .ghost-story-card-summary {
-	margin-bottom: var(--grid-size);
-	min-height: calc(var(--grid-size) * 10);
+.ghost-story-card .ghost-story-card-checkout {
+	color: var(--dark-blue);
+	font-variant-numeric: tabular-nums;
 }
 
 .ghost-story-card .ghost-story-card-progress {
 	display: block;
-	margin-top: var(--grid-size);
+	margin-top: calc(var(--grid-size) / 2);
 	width: 100%;
 }
 
 .ghost-story-card .ghost-story-card-error {
-	color: var(--red);
-	margin: var(--grid-size) 0 0;
+	color: var(--dark-red);
+	margin: 0;
+	overflow-wrap: anywhere;
 }

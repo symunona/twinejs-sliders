@@ -48,7 +48,9 @@ One picture, whole window, while the story loads. Per story, optional.
   language flags (`20-i18n.md`).
 - Counts as used art (sync, bundle, rename, lint). Not a second copy in `SlidersAssets`
   unless a scene draws it too.
-- gslides exporter has its own page writer: does not know the cover.
+- Also the picture on the story's card in the library (`useStoryCover`).
+- gslides exporter has its own page writer: calls `insertCover` from here. Keep it importable
+  without the app.
 
 ## Reveal
 

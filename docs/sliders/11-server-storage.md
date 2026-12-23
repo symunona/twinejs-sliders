@@ -215,7 +215,7 @@ Index entry — enough to draw a card without downloading anything:
 
 ```json
 {"id":"…","ifid":"…","name":"Lighthouse","rev":42,"updatedAt":"…","lastClient":"mira",
- "passageCount":83,"bytes":214880,"assetCount":31,"assetBytes":41221904,"deleted":false}
+ "passageCount":83,"tags":["draft"],"bytes":214880,"assetCount":31,"assetBytes":41221904,"deleted":false}
 ```
 
 Tombstones are included and flagged: a client that has the story must be able to learn it
@@ -390,6 +390,16 @@ ghosts come last, dimmed, newest first.
 | conflict | index rev > local, local dirty | pinned top, red cloud → **Resolve…** |
 | gone | `sync: true`, tombstoned | pinned top, "Removed from server", sync auto-off → **Republish** |
 | error | 3 failed pushes | pinned top, cloud-slash + tooltip → Retry |
+
+- Badge = a line under the facts. Never over the name.
+- Picture = the story's cover (`sliders.cover`, `useStoryCover`: that one file, not the library).
+  None → small passage map. Ghost: no picture, the index does not know the cover.
+- Four tags shown, `+N tags` opens the rest, `ver:…` last.
+- Check out on a ghost: tile stays put, bar in files and bytes. Fails → reason + Try Again on the
+  tile. Done → turns into the real card in the same place, joins Synced on the next visit.
+- Tag filter above the cards. `ns:value` tags (`ver:…`) share one menu per namespace. OR inside a
+  group, AND between groups. Index `tags: null` = written before the field: hidden under a filter,
+  with a line that says how many.
 
 The badge is also the presence spot: when someone else is in that story, their initial sits
 next to the cloud.

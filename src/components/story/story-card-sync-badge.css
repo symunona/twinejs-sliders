@@ -3,14 +3,11 @@
 
 .story-card-sync-badge {
 	align-items: center;
-	background-color: var(--white-translucent);
-	border-radius: var(--control-height);
 	color: var(--dark-gray);
 	display: inline-flex;
-	font-size: 80%;
+	font-size: 90%;
 	gap: calc(var(--grid-size) / 2);
-	padding: calc(var(--grid-size) / 4) calc(var(--grid-size) / 2);
-	white-space: nowrap;
+	max-width: 100%;
 }
 
 .story-card-sync-badge .story-card-sync-badge-icon {
