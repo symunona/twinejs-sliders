@@ -92,8 +92,9 @@ data `server/data` (stories + `lib/`), env `server/.env`.
   ```
 - Check before swapping: `strings twine-story-store-new | grep -c /api/v1/lib` > 0.
 - Back up: `tar czf server/backups/<name>.tgz data twine-story-store .env`.
-- Swap: keep old as `.bak-*`, `mv` the new one in, `pkill -x twine-story-st`.
-  `Restart=always` brings it back; no sudo needed.
+- Swap: keep old as `.bak-*`, `mv` the new one in, `kill $(systemctl show -p MainPID --value twine-story-store)`.
+  `Restart=always` brings it back; no sudo needed. Check that the PID changed: `pkill -x` with the
+  old name here matched nothing (it is cut to `twine-story-sto`).
 - Verify: `/api/v1/lib/changes` 200 with token, `GET /pub/<id>` 404 (not 401) for an
   unpublished story.
 

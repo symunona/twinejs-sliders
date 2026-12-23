@@ -62,15 +62,18 @@ export const GroupStoryButton: React.FC<GroupStoryButtonProps> = ({story}) => {
 				onChangeOpen={handleChangeOpen}
 				open={open}
 			>
-				<form
-					onSubmit={event => {
-						event.preventDefault();
-						setGroup(newName);
-					}}
-				>
+				{/* No <form>: IconButtons in one all submit it, and Enter would press the first
+				    group instead of saving what was typed. */}
+				<div>
 					<CardContent>
 						<TextInput
 							onChange={event => setNewName(event.target.value)}
+							onKeyDown={event => {
+								if (event.key === 'Enter') {
+									event.preventDefault();
+									setGroup(newName);
+								}
+							}}
 							orientation="vertical"
 							value={newName}
 						>
@@ -97,9 +100,9 @@ export const GroupStoryButton: React.FC<GroupStoryButtonProps> = ({story}) => {
 					</CardContent>
 					<ButtonBar>
 						<IconButton
-							buttonType="submit"
 							icon={<IconCheck />}
 							label={t('common.ok')}
+							onClick={() => setGroup(newName)}
 							variant="primary"
 						/>
 						<IconButton
@@ -109,7 +112,7 @@ export const GroupStoryButton: React.FC<GroupStoryButtonProps> = ({story}) => {
 							onClick={() => setGroup('')}
 						/>
 					</ButtonBar>
-				</form>
+				</div>
 			</CardButton>
 		</span>
 	);

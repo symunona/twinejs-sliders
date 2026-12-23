@@ -68,6 +68,15 @@ describe('<GroupStoryButton>', () => {
 		expect(group()).toBe('On Server');
 	});
 
+	it('saves what was typed on Enter, not the first group in the list', () => {
+		renderComponent('A', [{group: 'B'}]);
+		open();
+		expect(document.querySelector('form')).toBeNull();
+		fireEvent.change(screen.getByRole('textbox'), {target: {value: 'New'}});
+		fireEvent.keyDown(screen.getByRole('textbox'), {key: 'Enter'});
+		expect(group()).toBe('New');
+	});
+
 	it('clears the group', () => {
 		renderComponent('A');
 		open();
