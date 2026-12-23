@@ -12,7 +12,8 @@ import {
 	BubbleStyle,
 	Stage,
 	Transition,
-	beatLines
+	beatLines,
+	beatParts
 } from '@sliders/scene-types';
 import {diffStages, linePage, timeBeat, wordsBeat} from '@sliders/scene-core';
 import type {ScrubChannel} from './timing-scrub';
@@ -140,6 +141,7 @@ export const SceneStage: React.FC<SceneStageProps> = ({
 	const timingKey = JSON.stringify([
 		beat?.dur ?? null,
 		beat?.ease ?? null,
+		beat && beatParts(beat).map(part => [part.who, part.spin ?? null]),
 		beat?.with?.map(part => [part.who, part.dur ?? null, part.ease ?? null]) ?? null,
 		sceneEase ?? null
 	]);

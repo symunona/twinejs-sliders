@@ -733,6 +733,8 @@ export class SlidersStage extends CustomElement {
 
 		const to = resolveStage(target);
 
+		// A `spin:` is no part of either stage, so the snap below would not stop one.
+		this.renderer?.finishTransitions?.();
 		await this.renderer?.apply(to, timeTransitions(diffStages(from, to), 0));
 		publishStage(target);
 

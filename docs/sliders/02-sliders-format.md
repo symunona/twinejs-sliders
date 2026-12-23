@@ -444,9 +444,31 @@ beats:
 | Editor | rotate dot on the middle of the selection box's top edge. Drag to tilt, Shift snaps to 15°. Whole degrees, one undo per drag. The origin marker lights orange for the turn. |
 | Absent vs `rot: 0` | the same rotation. A beat gaining `rot: 0` produces no transition. |
 | With `flip` | the mirror is applied FIRST, so a positive `rot` leans the same way on screen whichever way the sprite faces. |
-| Past 360 | accepted with a warning — it draws as `rot % 360`. A spin is a pose list, not one pose. |
+| Past 360 | accepted with a warning — it draws as `rot % 360`. A turn in place is `spin:`. |
 | `of:` children | do not inherit it. |
 | Pose steps | a step of a `pose:` list may carry its own `rot`, like `at`/`scale`/`flip`. |
+
+### Spin — `spin:`
+
+```yaml
+props:
+  portal: {at: [0, 0], scale: 0}
+beats:
+  - portal: {scale: 1, spin: -1, dur: 1, ease: linear}   # zooms in, one turn anticlockwise
+  - portal: {spin: 2}                                    # two turns, 1s
+```
+
+| Rule | |
+|---|---|
+| Where | a beat body only. `unknown-key` in `cast:`/`props:`. |
+| Unit | whole turns, clockwise. `-1` = anticlockwise. A part turn = error, `rot:` does that. Past 20 = warning (degrees?). `0` = none. |
+| Event, not state | like `sfx`. Ends where it began, later beats inherit nothing, repeats freely. Stepping back does not replay it. |
+| Time | default 1s. Entity's `dur:`/`ease:` (`ease: {spin: linear}`). Holds the beat like any animation. |
+| With `at` `scale` `rot` `opacity` | all at once. The art turns, the box moves and zooms (`DomRenderer.startSpins`). |
+| Pivot, `flip`, `of:` | as `rot`: own origin, same way on screen when mirrored, children do not turn. |
+| Not `rot: 360` | draws no turn from rest (CSS has no `rotate()` to start from). Left alone, old stories. |
+| `fit:` plane, particle emitter | not turned. Plane: warned. |
+| Editor | Transform tab, "Spin (turns)", on the beat on screen. |
 
 There is deliberately **no** `transform:` string key. Composition order is the renderer's, so
 that `at`, `scale`, `rot` and `flip` each stay one number the differ can time, the beat

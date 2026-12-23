@@ -1648,7 +1648,7 @@ export function setBeatSpeaker(
 
 				return (
 					key !== undefined &&
-					(ENTITY_KEYS as readonly string[]).includes(key) &&
+					(key === 'spin' || (ENTITY_KEYS as readonly string[]).includes(key)) &&
 					!(BOX_KEYS as readonly string[]).includes(key)
 				);
 			});

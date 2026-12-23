@@ -41,7 +41,9 @@ export const DEFAULT_DURATIONS: Record<Transition['kind'], number> = {
 	// turn where it stands, and a renderer that wants a lean to settle slower than a walk
 	// has nowhere else to say so.
 	rot: 0.3,
-	scale: 0.3
+	scale: 0.3,
+	// A whole turn in 0.3s is a blur.
+	spin: 1
 };
 
 /**

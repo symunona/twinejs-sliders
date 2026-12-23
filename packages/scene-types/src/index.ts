@@ -746,6 +746,8 @@ export interface BeatPart {
 	/** Words. A part with text draws its own bubble, beside the others. */
 	text?: string;
 	style?: BubbleStyle;
+	/** Whole turns. See `SetBeat.spin`. */
+	spin?: number;
 	dur?: number;
 	ease?: BeatEase;
 }
@@ -1142,6 +1144,8 @@ export interface SayBeat extends BeatBase {
 	text: string;
 	/** Stage mutations applied when this beat runs. */
 	patch?: EntityPatchBody;
+	/** Whole turns. See `SetBeat.spin`. */
+	spin?: number;
 	/** Merged over the speaking character's own `bubble:` defaults. */
 	style?: BubbleStyle;
 }
@@ -1193,6 +1197,13 @@ export interface SetBeat extends BeatBase {
 	kind: 'set';
 	who: EntityId;
 	patch: EntityPatchBody;
+	/**
+	 * `spin:` — whole turns the sprite makes during this beat, clockwise positive.
+	 *
+	 * An event like `sfx`, NOT stage state: a whole turn ends where it began, so the stage
+	 * after it is the stage before it. Hence not in `patch`, and never in `from:`.
+	 */
+	spin?: number;
 }
 
 /** `- music: …` — a beat whose whole job is a music change. The change is `music`. */
@@ -1227,10 +1238,15 @@ export function beatParts(beat: Beat): BeatPart[] {
 			who: beat.who,
 			text: beat.text,
 			...(beat.patch ? {patch: beat.patch} : {}),
-			...(beat.style ? {style: beat.style} : {})
+			...(beat.style ? {style: beat.style} : {}),
+			...(beat.spin !== undefined ? {spin: beat.spin} : {})
 		});
 	} else if (beat.kind === 'set') {
-		out.push({who: beat.who, patch: beat.patch});
+		out.push({
+			who: beat.who,
+			patch: beat.patch,
+			...(beat.spin !== undefined ? {spin: beat.spin} : {})
+		});
 	}
 
 	return beat.with ? [...out, ...beat.with] : out;
@@ -1582,6 +1598,7 @@ export type TransitionKind =
 	| 'move'
 	| 'scale'
 	| 'rot'
+	| 'spin'
 	| 'pose'
 	| 'flip'
 	| 'bg'
@@ -1680,7 +1697,9 @@ export const DEFAULT_EASES: Record<TransitionKind, EaseName> = {
 	music: 'linear',
 	pose: 'linear',
 	rot: 'ease_out',
-	scale: 'ease_out'
+	scale: 'ease_out',
+	// Same as `scale`, so an untimed-curve zoom + spin turns in step.
+	spin: 'ease_out'
 };
 
 /**

@@ -230,7 +230,7 @@ export const SAY_KEYS = ['say', 'as', 'bubble'] as const;
  *
  * Not `BEAT_KEYS`: that name is already a local in the format's `scene-mode.ts`.
  */
-export const BEAT_BODY_KEYS = ['dur', 'ease', 'sfx', 'bg', 'music'] as const;
+export const BEAT_BODY_KEYS = ['dur', 'ease', 'spin', 'sfx', 'bg', 'music'] as const;
 
 export const CAMERA_KEYS = ['at', 'zoom'] as const;
 
@@ -311,10 +311,13 @@ const MAX_DUR = 60;
 
 /**
  * A rotation past a full turn draws exactly as `rot % 360` does, so writing one is almost
- * always a misunderstanding — an author reaching for a spin, which is a step list's job,
- * not a pose's. A warning, not an error: the drawing is still well defined.
+ * always a misunderstanding — an author reaching for a spin, which is `spin:` on a beat.
+ * A warning, not an error: the drawing is still well defined.
  */
 const MAX_ROT = 360;
+
+/** More turns than this in one beat = degrees written by mistake (`spin: 360`). Warned. */
+const MAX_SPIN = 20;
 
 interface Ctx {
 	errors: SceneError[];
@@ -614,13 +617,41 @@ function parseRot(ctx: Ctx, node: unknown): number | undefined {
 			`rot of ${rot} draws the same as ${rot % MAX_ROT}.`,
 			node,
 			{
-				hint: 'rot is degrees clockwise about the entity origin. A spin is a pose list, not one pose.',
+				hint: 'rot is degrees clockwise about the entity origin. A turn in place is `spin: 1` on a beat.',
 				severity: 'warning'
 			}
 		);
 	}
 
 	return rot;
+}
+
+/**
+ * `spin:` — whole turns during a beat, clockwise positive. Whole only: the sprite ends
+ * where it began, so a part turn would jump back. A turn that stays is `rot:`.
+ */
+function parseSpin(ctx: Ctx, node: unknown): number | undefined {
+	const spin = asNumber(ctx, node, 'spin');
+
+	if (spin === undefined) {
+		return undefined;
+	}
+
+	if (!Number.isInteger(spin)) {
+		addError(ctx, 'bad-value', `spin of ${spin} is not a whole number of turns.`, node, {
+			hint: 'spin: 1 is one full turn clockwise, -1 the other way. For a part turn that stays, use rot:.'
+		});
+		return undefined;
+	}
+
+	if (Math.abs(spin) > MAX_SPIN) {
+		addError(ctx, 'bad-value', `spin of ${spin} is ${Math.abs(spin)} full turns.`, node, {
+			hint: 'spin counts turns, not degrees. spin: 1 is one full turn.',
+			severity: 'warning'
+		});
+	}
+
+	return spin;
 }
 
 /**
@@ -1301,6 +1332,8 @@ interface EntityBody {
 	dur?: number;
 	/** From `ease:`. Only a beat can carry it, for the same reason `dur` can. */
 	ease?: BeatEase;
+	/** From `spin:`. Only a beat can carry it: an event, so not in `patch` either. */
+	spin?: number;
 	/** From `sfx:`. Only a beat can carry it, for the same reason `dur` can. */
 	sfx?: StageSound;
 	/** From `bg:`. Only a beat can carry it: `cast:` names the backdrop at the top. */
@@ -2303,6 +2336,22 @@ function parseEntityBody(
 				}
 
 				body.ease = parseEase(ctx, pair.value, 'ease');
+				break;
+			}
+
+			case 'spin': {
+				if (!allowSay) {
+					addError(ctx, 'unknown-key', `Unknown key 'spin'.`, pair.key, {
+						hint: 'spin: happens at a moment, so it only belongs to a beat. To stand tilted, use rot:.'
+					});
+					break;
+				}
+
+				if (selfId !== undefined) {
+					ctx.fitIgnored.push({id: selfId, key, node: pair.key});
+				}
+
+				body.spin = parseSpin(ctx, pair.value);
 				break;
 			}
 
@@ -3454,6 +3503,11 @@ function isExplodedBeat(key: string, extras: Pair<unknown, unknown>[]): boolean 
 	return extras.every(extra => {
 		const name = keyName(extra);
 
+		// `spin: {at: 0}` beside a speaker is a sprite called spin, not a missing indent.
+		if (name === 'spin' && !(isScalar(extra.value) && typeof extra.value.value === 'number')) {
+			return false;
+		}
+
 		return name !== undefined && bodyKeys.includes(name);
 	});
 }
@@ -3902,7 +3956,7 @@ function parseBeatPart(
 
 		collectLinks(ctx, body.say, body.sayNode ?? pair.value);
 		ctx.sayBeats.push({id: who, node: body.sayNode ?? pair.value});
-	} else if (!hasPatch) {
+	} else if (!hasPatch && body.spin === undefined) {
 		addError(
 			ctx,
 			'bad-value',
@@ -3917,6 +3971,7 @@ function parseBeatPart(
 		...(hasPatch ? {patch: body.patch} : {}),
 		...(body.say !== undefined ? {text: body.say} : {}),
 		...(body.style ? {style: body.style} : {}),
+		...(body.spin !== undefined ? {spin: body.spin} : {}),
 		...(body.dur !== undefined ? {dur: body.dur} : {}),
 		...(body.ease !== undefined ? {ease: body.ease} : {})
 	};
@@ -4146,6 +4201,7 @@ function parseBeat(
 						who,
 						...(hasPatch ? {patch: body.patch} : {}),
 						...(body.style ? {style: body.style} : {}),
+						...(body.spin !== undefined ? {spin: body.spin} : {}),
 						...(body.dur !== undefined ? {dur: body.dur} : {}),
 						...(body.ease !== undefined ? {ease: body.ease} : {}),
 						...(body.sfx ? {sfx: body.sfx} : {}),
@@ -4155,7 +4211,7 @@ function parseBeat(
 					};
 				}
 
-				if (!hasPatch) {
+				if (!hasPatch && body.spin === undefined) {
 					addError(
 						ctx,
 						'bad-value',
@@ -4201,6 +4257,7 @@ function parseBeat(
 					kind: 'set',
 					patch: body.patch,
 					who,
+					...(body.spin !== undefined ? {spin: body.spin} : {}),
 					...(body.dur !== undefined ? {dur: body.dur} : {}),
 					...(body.ease !== undefined ? {ease: body.ease} : {}),
 					...(body.sfx ? {sfx: body.sfx} : {}),
@@ -4559,7 +4616,7 @@ function checkFitPlanes(ctx: Ctx): void {
 						? 'hang off another entity'
 						: key === 'scale'
 						? 'size'
-						: key === 'rot'
+						: key === 'rot' || key === 'spin'
 						? 'turn'
 						: 'place'
 				}. Drop fit: to place it, or drop ${key}:. z:, opacity: and flip: still work.`,

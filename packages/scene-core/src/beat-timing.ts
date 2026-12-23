@@ -12,7 +12,7 @@
  * and a player that never ran the animation still agree on how long it takes.
  */
 
-import {DEFAULT_STEP_SECONDS, beatLines} from '@sliders/scene-types';
+import {DEFAULT_STEP_SECONDS, beatLines, beatParts} from '@sliders/scene-types';
 import type {
 	Beat,
 	BeatEase,
@@ -22,7 +22,12 @@ import type {
 	Transition,
 	TransitionKind
 } from '@sliders/scene-types';
-import {diffStages, easeTransitions, timeTransitions} from './diff-stages';
+import {
+	DEFAULT_DURATIONS,
+	diffStages,
+	easeTransitions,
+	timeTransitions
+} from './diff-stages';
 import {resolveStage} from './resolve-stage';
 
 /**
@@ -68,7 +73,25 @@ function partTiming(
 }
 
 /**
- * A beat's transitions, timed and eased per entity.
+ * The beat's `spin:`s as transitions, `to` = turns. No two stages differ by one, so the
+ * differ cannot find it. Nobody on stage, or a `fit:` plane: nothing to turn.
+ */
+function spinTransitions(beat: Beat, after: Stage | undefined): Transition[] {
+	return beatParts(beat)
+		.filter(
+			({spin, who}) =>
+				!!spin && (!after || (!!after.entities[who] && !after.entities[who].fit))
+		)
+		.map(({spin, who}) => ({
+			duration: DEFAULT_DURATIONS.spin,
+			entityId: who,
+			kind: 'spin',
+			to: spin
+		}));
+}
+
+/**
+ * A beat's transitions, timed and eased per entity, plus the beat's own `spin:`s.
  *
  * `after` is the beat's own (unresolved) stage, read only for `of:` chains; without it a
  * child keeps the beat's timing.
@@ -83,7 +106,7 @@ export function timeBeat(
 		return easeTransitions(transitions, undefined, sceneEase);
 	}
 
-	return transitions.map(transition => {
+	return [...transitions, ...spinTransitions(beat, after)].map(transition => {
 		const {dur, ease} = partTiming(beat, transition.entityId, after);
 
 		return easeTransitions(timeTransitions([transition], dur), ease, sceneEase)[0];

@@ -17,6 +17,7 @@
 | 1 | `<label>` wrapping a number box AND a range gives its name to the FIRST labelable child only. | e2e must target the `spinbutton`, not the slider. |
 | 1 | A parent's ref attaches AFTER its children's layout effects run — first measure sees null. | One-tick `mounted` state. |
 | 1 | `display: none` and `visibility: hidden` give a subtree NO LAYOUT, so anything that rasterises it draws nothing. An offscreen render host that is "hidden" produces a blank PNG and the model describes it confidently. | Park it at `left: -20000px`, which keeps the box measurable. `voice-screenshot-host`. |
+| 1 | `el.animate({transform})` on an element whose `transform` is in a CSS transition stops that transition: the position jumps to its end, even with `composite: 'add'`. The angle still measures right. | Animate another element (`.sliders-entity-art`) or the separate `rotate` / `scale` / `translate` property. |
 
 ## Tests
 
@@ -36,6 +37,7 @@
 | 1 | A non-`editable` `AdjustSlider` puts the value readout inside its `<label>`, so the computed name is `label + current number` and never matches. | Find the `.adjust-slider` row by its label text, then its `input[type="range"]`. |
 | 1 | `resetMocks: true` in `jest.config.js` strips a mock's IMPLEMENTATION before every test, not just its calls. A `jest.fn(() => stub)` used as a constructor in a `jest.mock` factory hands back an empty object from test one — "renderer.mount is not a function", pointing into the component. | Plain `function` in the factory, and re-arm any `mockResolvedValue` in `beforeEach`. |
 | 1 | An i18n key that does not exist does NOT throw — i18next hands back the key, so an undo button reads "Undo undoChange.editPassage" and every test still passes. Three wrong keys shipped through a green suite and a clean build. | Check a new `t()` key against `public/locales/en-US.json`. Only the browser tells you. |
+| 1 | A jest pattern matches the whole PATH, worktree folder included: `jest spin` in `…-wt-spin` runs the full suite. | `--runTestsByPath` with files. |
 
 ## agent-browser / manual verification
 

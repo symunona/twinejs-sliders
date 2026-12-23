@@ -57,6 +57,8 @@ export const ENTITY_KEY_ORDER = [
 	'scale',
 	'stretch',
 	'rot',
+	// Beats only, never an entry.
+	'spin',
 	'pose',
 	'poseLoop',
 	'flip',

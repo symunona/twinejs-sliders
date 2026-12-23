@@ -769,7 +769,7 @@
 						"objectLink": "Object link (selected object's own link:)",
 						"problems": "Problems",
 						"particles": "Particles: this scene's settings for the selected emitter",
-						"transform": "Transform: exact position, scale, rotation, z"
+						"transform": "Transform: exact position, scale, rotation, spin, z"
 					}
 				},
 				"transform": {
@@ -780,6 +780,9 @@
 					"rot": "Rotation",
 					"scale": "Scale",
 					"singleOnly": "Select one sprite to type its numbers.",
+					"spin": "Spin (turns)",
+					"spinHint": "Full turns during this beat. 1 is clockwise, -1 the other way.",
+					"spinNeedsBeat": "Spin happens on a beat. Step onto one to add it.",
 					"x": "X",
 					"y": "Y",
 					"z": "Z",

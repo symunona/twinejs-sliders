@@ -13,12 +13,14 @@
 
 import * as React from 'react';
 import {useTranslation} from 'react-i18next';
-import type {EntityId, Stage} from '@sliders/scene-types';
+import {beatParts} from '@sliders/scene-types';
+import type {Beat, EntityId, Stage} from '@sliders/scene-types';
 import {TextSelect} from '../../../components/control/text-select';
 import {NumberField} from './number-field';
 import {
 	TRANSFORM_MAX_ROT,
 	TRANSFORM_MAX_SCALE,
+	TRANSFORM_MAX_SPIN,
 	TRANSFORM_MIN_SCALE,
 	atAxisWrite,
 	derivedZ,
@@ -26,6 +28,7 @@ import {
 	parentWrites,
 	rotKeyWrite,
 	scaleKeyWrite,
+	spinKeyWrite,
 	zKeyWrite
 } from './transform-writes';
 import type {EntityKeyWrite} from './use-scene-writer';
@@ -34,6 +37,8 @@ import './beat-props.css';
 export interface TransformPanelProps {
 	editable: boolean;
 	ids: EntityId[];
+	/** The beat on screen. Absent before the first one: a `spin:` needs a moment. */
+	beat?: Beat;
 	/** The stage as AUTHORED: an `of:` child's `at` is its offset, as the YAML says it. */
 	authored: Stage;
 	/** The stage as DRAWN (`resolveStage`): where y-derived z is measured. */
@@ -46,7 +51,7 @@ export interface TransformPanelProps {
 }
 
 export const TransformPanel: React.FC<TransformPanelProps> = props => {
-	const {authored, drawn, editable, ids, note, onWrite, patchScene} = props;
+	const {authored, beat, drawn, editable, ids, note, onWrite, patchScene} = props;
 	const {t} = useTranslation();
 	const id = ids.length === 1 ? ids[0] : undefined;
 	const entity = id === undefined ? undefined : authored?.entities?.[id];
@@ -71,6 +76,7 @@ export const TransformPanel: React.FC<TransformPanelProps> = props => {
 	// A plane has no box to place, size or turn (the parser warns about all three), so its
 	// only number is z.
 	const plane = entity.fit !== undefined;
+	const spin = beat && beatParts(beat).find(part => part.who === entity.id)?.spin;
 
 	return (
 		<div className="scene-sidebar-section" data-testid="transform-panel">
@@ -160,6 +166,21 @@ export const TransformPanel: React.FC<TransformPanelProps> = props => {
 							value={entity.rot ?? 0}
 						/>
 					</div>
+					<div className="scene-sidebar-row" data-testid="transform-spin">
+						<NumberField
+							disabled={disabled || !beat}
+							label={label('spin')}
+							max={TRANSFORM_MAX_SPIN}
+							min={-TRANSFORM_MAX_SPIN}
+							onCommit={turns => write(spinKeyWrite(entity, spin, turns))}
+							placeholder="0"
+							step={1}
+							value={spin ?? 0}
+						/>
+					</div>
+					<p className="scene-sidebar-empty">
+						{label(beat ? 'spinHint' : 'spinNeedsBeat')}
+					</p>
 				</>
 			)}
 			<div className="scene-sidebar-row" data-testid="transform-z">

@@ -7,7 +7,7 @@
  * the same timed transitions the renderer is handed, so the scrubbed picture is the frame
  * the player would draw at that time.
  *
- * Continuous kinds (`move`, `scale`, `rot`, `camera`, an `enter`/`exit` fade) are eased and
+ * Continuous kinds (`move`, `scale`, `rot`, `spin`, `camera`, an `enter`/`exit` fade) are eased and
  * interpolated. Discrete kinds (`pose`, `flip`, `grade`, `bg`, `fx`, `music`) are a
  * cross-fade in the renderer and switch at their midpoint here. Pure.
  */
@@ -265,6 +265,13 @@ export function stageAt(
 
 		if ((a.rot ?? 0) !== (b.rot ?? 0)) {
 			entity.rot = lerp(a.rot ?? 0, b.rot ?? 0, rot);
+		}
+
+		const spin = transitions.find(one => one.kind === 'spin' && one.entityId === id);
+
+		// Over or not begun = no turn at all, so the end picture is exactly `after`.
+		if (spin && t > 0 && t < spin.duration) {
+			entity.rot = (entity.rot ?? 0) + 360 * Number(spin.to) * progress('spin', id);
 		}
 
 		if (!switched('pose', id)) {

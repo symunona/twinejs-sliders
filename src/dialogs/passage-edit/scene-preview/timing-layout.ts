@@ -56,6 +56,7 @@ const ROW_ORDER = [
 	'move',
 	'scale',
 	'rot',
+	'spin',
 	'pose',
 	'steps',
 	'flip',

@@ -101,6 +101,27 @@ export function rotKeyWrite(
 	return keyWrite(entity, 'rot', next === 0 ? undefined : next, 0);
 }
 
+/** The parser warns past this: degrees written where turns are meant. */
+export const TRANSFORM_MAX_SPIN = 20;
+
+/**
+ * `spin:`, whole turns, on the beat on screen (`now` = what it says today). Empty is
+ * `spin: 0`: deleting the key could leave a beat with nothing in it, which is an error.
+ */
+export function spinKeyWrite(
+	entity: StageEntity,
+	now: number | undefined,
+	value: number | undefined
+): EntityKeyWrite | undefined {
+	const next = Math.round(value ?? 0);
+
+	if (Math.abs(next) > TRANSFORM_MAX_SPIN || next === (now ?? 0)) {
+		return undefined;
+	}
+
+	return keyWrite(entity, 'spin', next);
+}
+
 /**
  * What z the entity would have with no `z:` key: derived from its DRAWN y. `drawn` is the
  * resolved entity — an `of:` child is ordered by where it stands, not by its offset.

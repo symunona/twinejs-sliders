@@ -188,6 +188,8 @@ interface EntityRecord {
 	placeholderLabel?: string;
 	placeholderId?: string;
 	exiting: boolean;
+	/** The running `spin:`, on `art`. */
+	spin?: Animation;
 	exitTimer?: ReturnType<typeof setTimeout>;
 	/** The `grade:` filter on screen, held so its SVG half stays in the document. */
 	grade?: GradeHandle;
@@ -554,6 +556,7 @@ export class DomRenderer implements Renderer {
 		// and a backdrop swap builds a new <img> with no animation on it.
 		this.syncBgFx(stage.bgFx);
 		this.syncEntities(resolved, durations);
+		this.startSpins(transitions, durations);
 		this.syncFx(stage.fx ?? []);
 		// No duration: each track carries its own `fade`, so the music transition is a
 		// signal that something changed and nothing more.
@@ -800,6 +803,58 @@ export class DomRenderer implements Renderer {
 		for (const animation of root.getAnimations({subtree: true})) {
 			if (typeof CSSTransition !== 'undefined' && animation instanceof CSSTransition) {
 				animation.finish();
+			}
+		}
+
+		for (const rec of this.entities.values()) {
+			rec.spin?.finish();
+		}
+	}
+
+	/**
+	 * `spin:` — whole turns in place, on the ART and through the `rotate` property.
+	 *
+	 * Not on the box: a CSS transition from no `rotate()` to `rotate(360deg)` draws nothing,
+	 * and an animation of the box's `transform` stops the move and zoom transition under it.
+	 * Nothing is left behind: a whole turn ends where it began.
+	 */
+	private startSpins(transitions: Transition[], durations: TransitionIndex): void {
+		for (const {entityId, kind, to} of transitions) {
+			const rec = kind === 'spin' && entityId ? this.entities.get(entityId) : undefined;
+			const seconds = rec ? durations.duration('spin', entityId) : 0;
+			const turns = Number(to);
+
+			if (
+				!rec ||
+				rec.exiting ||
+				rec.entity.fit ||
+				seconds <= 0 ||
+				!turns ||
+				typeof rec.art.animate !== 'function'
+			) {
+				continue;
+			}
+
+			// The art sits inside the mirror, which would reverse the turn.
+			const degrees = 360 * turns * (rec.entity.flip ? -1 : 1);
+			// The art fills the box, so the box's origin is the art's.
+			const transformOrigin = rec.el.style.transformOrigin;
+			const frames = [
+				{rotate: '0deg', transformOrigin},
+				{rotate: `${degrees}deg`, transformOrigin}
+			];
+			const duration = seconds * 1000;
+
+			rec.spin?.cancel();
+
+			try {
+				rec.spin = rec.art.animate(frames, {
+					duration,
+					easing: durations.ease('spin', entityId)
+				});
+			} catch {
+				// A curve this browser does not know. A CSS transition ignores it; this throws.
+				rec.spin = rec.art.animate(frames, {duration});
 			}
 		}
 	}

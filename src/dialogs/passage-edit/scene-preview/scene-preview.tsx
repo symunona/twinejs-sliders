@@ -3217,6 +3217,7 @@ export const ScenePreview: React.FC<ScenePreviewProps> = ({
 						content: (
 							<TransformPanel
 								authored={localStage}
+								beat={beat > 0 ? beats[beat - 1] : undefined}
 								drawn={stage}
 								editable={editable}
 								ids={selection}

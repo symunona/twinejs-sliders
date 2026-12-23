@@ -223,7 +223,9 @@ const BEAT_BODY_HELP: KeyHelp<typeof BEAT_BODY_KEYS> = {
 	dur: DUR_HELP,
 	ease: EASE_HELP,
 	music: MUSIC_BEAT_HELP,
-	sfx: SFX_HELP
+	sfx: SFX_HELP,
+	spin:
+		'Full turns in place during this beat \u2014 portal: {scale: 1, spin: 1, dur: 1} zooms in while it turns once. 1 is clockwise, -1 the other way, 2 is two turns. Whole numbers only: it ends where it began. Default 1 second; dur: and ease: time it. For a tilt that stays, use rot:.'
 };
 
 const BUBBLE_HELP: KeyHelp<typeof BUBBLE_KEYS> = {
