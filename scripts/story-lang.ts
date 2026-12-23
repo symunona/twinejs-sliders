@@ -370,7 +370,11 @@ async function main() {
 
 		const status = engine.status();
 
-		console.log(`library: ${JSON.stringify(status)}`);
+		if (status.pending || status.offline) {
+			throw new Error(
+				`library not written (${JSON.stringify(status)}), the story is untouched`
+			);
+		}
 
 		const response = await fetch(`${live.server}/api/v1/stories/${storyId}`, {
 			body: JSON.stringify({
