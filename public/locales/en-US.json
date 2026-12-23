@@ -1486,6 +1486,7 @@
 			"bubbleNone": "\u2014",
 			"bubbleSizing": "Bubble sizing",
 			"bubbleStyle": "Bubble style",
+			"group": "Group",
 			"storyFormatExplanation": "What's a story format?",
 			"snapToGrid": "Snap To Grid",
 			"stats": {
@@ -1867,6 +1868,18 @@
 		"storyList": {
 			"library": "Library",
 			"noStories": "There are no stories saved in Twine right now. To get started, you can either create a new story or import an existing one from a file.",
+			"foundTitleCount": "1 Story Found",
+			"foundTitleCount_0": "No Stories Found",
+			"foundTitleCount_plural": "{{count}} Stories Found",
+			"noGroup": "No group",
+			"nothing": "No story matches these filters.",
+			"nothingFor": "No story matches “{{search}}”.",
+			"nothingForTagged": "No story with these tags matches “{{search}}”.",
+			"search": {
+				"label": "Search stories by name, tag or group",
+				"placeholder": "Search stories"
+			},
+			"showAll": "Clear Search and Filter",
 			"tagFilter": {
 				"clear": "Clear Filter",
 				"label": "Filter stories by tag",
@@ -1893,6 +1906,12 @@
 						"electron": "Are you sure you want to delete “{{storyName}}”? It will be moved to the trash.",
 						"web": "Are you sure you want to delete “{{storyName}}”? It will be deleted forever. This cannot be undone."
 					}
+				},
+				"group": {
+					"button": "Group",
+					"clear": "No Group",
+					"existing": "Existing groups",
+					"prompt": "Which group should this story be in?"
 				},
 				"showAllStories": "Show All Stories",
 				"showTags": "Show Tags",
@@ -2055,6 +2074,7 @@
 				"delete": "Delete Story",
 				"duplicate": "Duplicate Story",
 				"tag": "Tag Story",
+				"group": "Group Story",
 				"undo": "Undo",
 				"redo": "Redo",
 				"findReplace": "Find and Replace",

@@ -89,6 +89,8 @@ export interface StoryIndexEntry {
 	 * since. Both mean "unknown", never "no tags".
 	 */
 	tags?: string[] | null;
+	/** The story's group, `''` for none. OPTIONAL and nullable for the same reasons. */
+	group?: string | null;
 	deleted: boolean;
 }
 

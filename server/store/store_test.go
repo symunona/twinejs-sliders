@@ -261,29 +261,75 @@ func TestCreatedByStaysWithTheFirstWriter(t *testing.T) {
 	}
 }
 
-// Tags travel in the index. A story from before the field says null, not "no tags".
-func TestListCarriesTags(t *testing.T) {
+// Tags and group travel in the index. A story last written before the fields existed gets
+// them off its body, and its meta.json is left as it is.
+func TestListCarriesTagsAndGroup(t *testing.T) {
 	s := testStore(t, nil)
-	mustPut(t, s, "story-1", []byte(`{"name":"Lighthouse","passages":[],"tags":["gslides","ver:abc"]}`))
+	mustPut(t, s, "story-1", []byte(`{"name":"Lighthouse","passages":[],"tags":["gslides","ver:abc"],"group":" Robots 2 "}`))
 	mustPut(t, s, "story-2", storyBody("Harbour", "one"))
 
-	if got := listEntry(t, s, "story-1").Tags; len(got) != 2 || got[0] != "gslides" || got[1] != "ver:abc" {
-		t.Fatalf("tags %v, want gslides and ver:abc", got)
+	check := func(when string) {
+		t.Helper()
+		e := listEntry(t, s, "story-1")
+		if len(e.Tags) != 2 || e.Tags[0] != "gslides" || e.Tags[1] != "ver:abc" {
+			t.Fatalf("%s: tags %v, want gslides and ver:abc", when, e.Tags)
+		}
+		if e.Group == nil || *e.Group != "Robots 2" {
+			t.Fatalf("%s: group %v, want Robots 2", when, e.Group)
+		}
+		e = listEntry(t, s, "story-2")
+		if e.Tags == nil || len(e.Tags) != 0 || e.Group == nil || *e.Group != "" {
+			t.Fatalf("%s: tags %#v group %v, want both empty, not null", when, e.Tags, e.Group)
+		}
 	}
-	if got := listEntry(t, s, "story-2").Tags; got == nil || len(got) != 0 {
-		t.Fatalf("tags %#v, want empty, not nil", got)
-	}
+	check("written")
 
-	m, err := s.Meta("story-1")
+	for _, id := range []string{"story-1", "story-2"} {
+		m, err := s.Meta(id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		m.Tags, m.Group = nil, nil
+		if err := writeJSONAtomic(s.metaPath(id), m); err != nil {
+			t.Fatal(err)
+		}
+	}
+	before, err := os.ReadFile(s.metaPath("story-1"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	m.Tags = nil
-	if err := writeJSONAtomic(s.metaPath("story-1"), m); err != nil {
+	check("from the body")
+	check("from memory")
+	after, err := os.ReadFile(s.metaPath("story-1"))
+	if err != nil {
 		t.Fatal(err)
 	}
-	if got := listEntry(t, s, "story-1").Tags; got != nil {
-		t.Fatalf("tags %#v, want nil for a story from before the field", got)
+	if string(before) != string(after) {
+		t.Fatal("listing rewrote meta.json")
+	}
+}
+
+// The body itself keeps the group as sent, and a patch can set and clear it.
+func TestPatchSetsAndClearsGroup(t *testing.T) {
+	s := testStore(t, nil)
+	mustPut(t, s, "story-1", storyBody("Lighthouse", "one"))
+
+	for i, want := range []string{"Robots", ""} {
+		raw, _ := json.Marshal(want)
+		rev := i + 1
+		if _, err := s.PatchStory("story-1", StoryPatch{Story: map[string]json.RawMessage{"group": raw}}, Client{Name: "mira"}, PatchOptions{IfMatch: &rev}); err != nil {
+			t.Fatal(err)
+		}
+		if e := listEntry(t, s, "story-1"); e.Group == nil || *e.Group != want {
+			t.Fatalf("group %v, want %q", e.Group, want)
+		}
+		body, _, err := s.GetStory("story-1")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(body), `"group":`+string(raw)) {
+			t.Fatalf("body lost the group: %s", body)
+		}
 	}
 }
 

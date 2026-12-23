@@ -1,6 +1,7 @@
 import * as React from 'react';
 import {useTranslation} from 'react-i18next';
 import {CheckboxButton} from '../../components/control/checkbox-button';
+import {TextInput} from '../../components/control/text-input';
 import {ButtonBar} from '../../components/container/button-bar';
 import {CardContent} from '../../components/container/card';
 import {DialogCard} from '../../components/container/dialog-card';
@@ -11,6 +12,8 @@ import {
 	formatWithNameAndVersion,
 	useStoryFormatsContext
 } from '../../store/story-formats';
+import {useServerSyncContext} from '../../store/persistence/server';
+import {groupName, groupsInUse} from '../../util/story-group';
 import {FormatLoader} from '../../store/format-loader';
 import {DialogComponentProps} from '../dialogs.types';
 import {StoryDetailsDialogStats} from './story-stats';
@@ -25,6 +28,26 @@ export const StoryDetailsDialog: React.FC<StoryDetailsDialogProps> = props => {
 	const {formats} = useStoryFormatsContext();
 	const story = storyWithId(stories, storyId);
 	const {t} = useTranslation();
+	const {index} = useServerSyncContext();
+	const group = groupName(story.group);
+	const [groupText, setGroupText] = React.useState(group);
+	const groups = React.useMemo(
+		() => groupsInUse(stories, index),
+		[index, stories]
+	);
+
+	React.useEffect(() => setGroupText(group), [group]);
+
+	// On leaving the field, not per letter: every letter would be a group of its own.
+	function saveGroup() {
+		const next = groupName(groupText);
+
+		setGroupText(next);
+
+		if (next !== group) {
+			dispatch(updateStory(stories, story, {group: next}));
+		}
+	}
 
 	function handleFormatChange(event: React.ChangeEvent<HTMLSelectElement>) {
 		const newFormat = formatWithId(formats, event.target.value);
@@ -64,6 +87,26 @@ export const StoryDetailsDialog: React.FC<StoryDetailsDialogProps> = props => {
 				>
 					{t('dialogs.storyDetails.storyFormatExplanation')}
 				</a>
+			</div>
+			<div className="story-group">
+				<TextInput
+					list={`story-group-list-${storyId}`}
+					onBlur={saveGroup}
+					onChange={event => setGroupText(event.target.value)}
+					onKeyDown={event => {
+						if (event.key === 'Enter') {
+							saveGroup();
+						}
+					}}
+					value={groupText}
+				>
+					{t('dialogs.storyDetails.group')}
+				</TextInput>
+				<datalist id={`story-group-list-${storyId}`}>
+					{groups.map(name => (
+						<option key={name} value={name} />
+					))}
+				</datalist>
 			</div>
 			<ButtonBar>
 				<CheckboxButton

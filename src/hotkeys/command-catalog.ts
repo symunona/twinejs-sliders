@@ -68,6 +68,7 @@ export const commandCatalog: CatalogEntry[] = [
 	{id: 'story.delete', scope: 'story-list'},
 	{id: 'story.duplicate', scope: 'story-list'},
 	{id: 'story.tag', scope: 'story-list'},
+	{id: 'story.group', scope: 'story-list'},
 	{id: 'library.import', scope: 'story-list'},
 	{id: 'library.archive', scope: 'story-list'},
 	{id: 'library.storyTags', scope: 'story-list'},

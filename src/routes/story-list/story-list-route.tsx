@@ -24,8 +24,13 @@ import {
 import {UndoableStoriesContextProvider} from '../../store/undoable-stories';
 import {StoryListToolbar} from './toolbar/story-list-toolbar';
 import {StoryCards} from './story-cards';
+import {StorySearchBox} from './story-search-box';
 import {StoryTagFilter} from './story-tag-filter';
+import {groupName} from '../../util/story-group';
+import {storySearch} from '../../util/story-search';
 import {matchesTagFilter} from '../../util/tag-filter';
+import {IconX} from '@tabler/icons';
+import {IconButton} from '../../components/control/icon-button';
 import {ClickAwayListener} from '../../components/click-away-listener';
 
 const noCheckouts: Record<string, CheckoutProgress | undefined> = {};
@@ -33,7 +38,11 @@ const noCheckouts: Record<string, CheckoutProgress | undefined> = {};
 export const InnerStoryListRoute: React.FC = () => {
 	const {dispatch: dialogsDispatch} = useDialogsContext();
 	const {dispatch: storiesDispatch, stories} = useStoriesContext();
-	const {prefs} = usePrefsContext();
+	const {dispatch: prefsDispatch, prefs} = usePrefsContext();
+	const [search, setSearch] = React.useState('');
+	const matchesSearch = React.useMemo(() => storySearch(search), [search]);
+	const searching = search.trim() !== '';
+	const tagged = prefs.storyListTagFilter.length > 0;
 	const {actions, connected, ghosts, index, presence, progress, records} =
 		useServerSyncContext();
 	const {shouldShowDonationPrompt} = useDonationCheck();
@@ -67,9 +76,12 @@ export const InnerStoryListRoute: React.FC = () => {
 
 	const visibleStories = React.useMemo(() => {
 		const filteredStories =
-			prefs.storyListTagFilter.length > 0
-				? stories.filter(story =>
-						matchesTagFilter(story.tags, prefs.storyListTagFilter)
+			tagged || searching
+				? stories.filter(
+						story =>
+							(!tagged ||
+								matchesTagFilter(story.tags, prefs.storyListTagFilter)) &&
+							matchesSearch(story)
 					)
 				: stories;
 
@@ -79,7 +91,14 @@ export const InnerStoryListRoute: React.FC = () => {
 			case 'name':
 				return orderBy(filteredStories, 'name');
 		}
-	}, [prefs.storyListSort, prefs.storyListTagFilter, stories]);
+	}, [
+		matchesSearch,
+		prefs.storyListSort,
+		prefs.storyListTagFilter,
+		searching,
+		stories,
+		tagged
+	]);
 
 	// Checked-out stories are pinned into their own group above everything else, in
 	// whatever order the person chose for the rest of the library.
@@ -107,20 +126,46 @@ export const InnerStoryListRoute: React.FC = () => {
 
 	const visibleGhosts = React.useMemo(
 		() =>
-			prefs.storyListTagFilter.length > 0
+			tagged || searching
 				? serverGhosts.filter(
 						entry =>
 							checkingOut[entry.id] ||
-							(entry.tags &&
-								matchesTagFilter(entry.tags, prefs.storyListTagFilter))
+							((!tagged ||
+								(entry.tags &&
+									matchesTagFilter(entry.tags, prefs.storyListTagFilter))) &&
+								matchesSearch(entry))
 					)
 				: serverGhosts,
-		[checkingOut, prefs.storyListTagFilter, serverGhosts]
+		[
+			checkingOut,
+			matchesSearch,
+			prefs.storyListTagFilter,
+			searching,
+			serverGhosts,
+			tagged
+		]
 	);
-	const untaggedGhosts =
-		prefs.storyListTagFilter.length > 0
-			? serverGhosts.filter(entry => !entry.tags && !checkingOut[entry.id]).length
-			: 0;
+	const untaggedGhosts = tagged
+		? serverGhosts.filter(
+				entry => !entry.tags && !checkingOut[entry.id] && matchesSearch(entry)
+			).length
+		: 0;
+
+	// Asked of the whole library, not of what the filters leave: a search that only finds
+	// stories without a group should not switch the page to another layout.
+
+	const grouped = React.useMemo(
+		() =>
+			stories.some(story => groupName(story.group)) ||
+			serverGhosts.some(entry => groupName(entry.group)),
+		[serverGhosts, stories]
+	);
+	const shown = visibleStories.length + visibleGhosts.length;
+
+	function clearFilters() {
+		setSearch('');
+		prefsDispatch({name: 'storyListTagFilter', type: 'update', value: []});
+	}
 	const tagLists = React.useMemo(
 		() => [
 			...stories.map(story => story.tags ?? []),
@@ -166,21 +211,47 @@ export const InnerStoryListRoute: React.FC = () => {
 			>
 				<MainContent
 					title={t(
-						prefs.storyListTagFilter.length > 0
-							? 'routes.storyList.taggedTitleCount'
-							: 'routes.storyList.titleCount',
-						{count: visibleStories.length}
+						searching
+							? 'routes.storyList.foundTitleCount'
+							: tagged
+								? 'routes.storyList.taggedTitleCount'
+								: 'routes.storyList.titleCount',
+						{count: searching ? shown : visibleStories.length}
 					)}
 				>
 					<SafariWarningCard />
-					<StoryTagFilter tagLists={tagLists} />
+					{(stories.length > 0 || serverGhosts.length > 0) && (
+						<div className="story-list-filters">
+							<StorySearchBox onChange={setSearch} value={search} />
+							<StoryTagFilter tagLists={tagLists} />
+						</div>
+					)}
 					<div className="stories">
 						{stories.length === 0 && serverGhosts.length === 0 ? (
 							<p>{t('routes.storyList.noStories')}</p>
+						) : shown === 0 ? (
+							<div className="story-list-nothing" data-testid="nothing-matches">
+								<p role="status">
+									{t(
+										!searching
+											? 'routes.storyList.nothing'
+											: tagged
+												? 'routes.storyList.nothingForTagged'
+												: 'routes.storyList.nothingFor',
+										{search: search.trim()}
+									)}
+								</p>
+								<IconButton
+									icon={<IconX />}
+									label={t('routes.storyList.showAll')}
+									onClick={clearFilters}
+								/>
+							</div>
 						) : (
 							<StoryCards
 								checkingOut={checkingOut}
 								ghosts={visibleGhosts}
+								grouped={grouped}
 								index={index}
 								onCheckOutGhost={entry =>
 									actions.checkout(entry.id, {withArt: true})

@@ -54,6 +54,12 @@ export interface Passage {
 
 export interface Story {
 	/**
+	 * Name of the group the library shows this story in. Absent or empty = none. Clearing
+	 * writes `''`: a pull merges into the local copy, and a missing key would leave the old
+	 * name standing. Read it with `groupName()`.
+	 */
+	group?: string;
+	/**
 	 * IFID of the story. An IFID should stay stable when a story is imported or exported.
 	 */
 	ifid: string;

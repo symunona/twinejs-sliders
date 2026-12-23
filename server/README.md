@@ -54,7 +54,7 @@ Base path `/api/v1`. Everything needs `Authorization: Bearer <AUTH_TOKEN>` excep
 |---|---|---|
 | `GET` | `/health` | no auth — the probe that separates "down" from "token rejected" |
 | `GET` | `/ping` | version, counts, limits, `events`, `clients` |
-| `GET` | `/stories` | index; tombstones included and flagged |
+| `GET` | `/stories` | index; tombstones included and flagged; `tags` + `group` per story, read off the body (then kept in memory) when `meta.json` is older than the fields |
 | `GET` | `/stories/{id}` | `ETag: "<rev>"`, honours `If-None-Match`; `?format=html` → 501 |
 | `PUT` | `/stories/{id}` | `{"story":{…},"client":"…"}`; `If-Match`; `?revive=1` |
 | `PATCH` | `/stories/{id}` | `{"patch":{…},"client":"…"}`; **`If-Match` required** |

@@ -1,0 +1,15 @@
+@import '../../../../styles/metrics.css';
+
+.group-story-button .group-story-button-groups {
+	align-items: flex-start;
+	display: flex;
+	flex-direction: column;
+	margin-top: var(--grid-size);
+	max-height: 40vh;
+	overflow-y: auto;
+}
+
+.group-story-button .group-story-button-groups .icon-button {
+	flex-shrink: 0;
+	max-width: 100%;
+}

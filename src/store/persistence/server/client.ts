@@ -156,6 +156,11 @@ export function outgoingStory(story: Story): Story {
 	delete rest.zoom;
 	delete rest.snapToGrid;
 
+	// `incomingStory` spells "no group on the wire" as an undefined key. Not a change.
+	if (rest.group === undefined) {
+		delete rest.group;
+	}
+
 	return rest as Story;
 }
 
@@ -174,6 +179,9 @@ export function incomingStory(raw: unknown): Story {
 
 	return {
 		...story,
+		// Present even when the wire has none: this is merged into the local story, and a
+		// missing key would keep a group that was taken away.
+		group: story.group,
 		lastUpdate: new Date(story.lastUpdate as unknown as string),
 		snapToGrid: defaults.snapToGrid,
 		zoom: defaults.zoom

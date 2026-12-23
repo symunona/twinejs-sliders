@@ -197,6 +197,36 @@ describe('<StoryDetailsDialog>', () => {
 		);
 	});
 
+	it('sets and clears the group on leaving the field', async () => {
+		const story = {...fakeStory(), group: 'Old'};
+
+		await renderComponent(
+			{storyId: story.id},
+			{
+				stories: [story],
+				storyFormats: [
+					fakeLoadedStoryFormat({
+						name: story.storyFormat,
+						version: story.storyFormatVersion
+					})
+				]
+			}
+		);
+
+		const field = screen.getByLabelText('dialogs.storyDetails.group');
+		const group = () =>
+			screen.getByTestId('story-inspector-default').dataset.group;
+
+		expect(field).toHaveValue('Old');
+		fireEvent.change(field, {target: {value: ' New '}});
+		expect(group()).toBe('Old');
+		fireEvent.blur(field);
+		expect(group()).toBe('New');
+		fireEvent.change(field, {target: {value: ''}});
+		fireEvent.keyDown(field, {key: 'Enter'});
+		expect(group()).toBe('');
+	});
+
 	it('is accessible', async () => {
 		const {container} = await renderComponent();
 

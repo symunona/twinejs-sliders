@@ -18,12 +18,16 @@ import {setPref, usePrefsContext} from '../../store/prefs';
 import {Story, updateStory} from '../../store/stories';
 import {useUndoableStoriesContext} from '../../store/undoable-stories';
 import {Color} from '../../util/color';
+import {storySections} from './story-sections';
 import './story-cards.css';
 
 /**
  * How wide a story card should render onscreen as.
  */
 const cardWidth = 'min(100%, 440px)';
+
+// One array, so a memo on it holds.
+const noStories: Story[] = [];
 
 export interface StoryCardsProps {
 	/**
@@ -37,6 +41,11 @@ export interface StoryCardsProps {
 	index?: StoryIndexEntry[];
 	/** Stories on the server with no local copy. Drawn last, dimmed. */
 	ghosts?: StoryIndexEntry[];
+	/**
+	 * Some story in the library has a group: one section per group, in place of synced,
+	 * local and on the server.
+	 */
+	grouped?: boolean;
 	onCheckOutGhost?: (entry: StoryIndexEntry) => Promise<unknown> | unknown;
 	/** Deletes a ghost from the server. Ghosts only: a local story has its own toolbar. */
 	onDeleteGhost?: (entry: StoryIndexEntry) => Promise<unknown> | unknown;
@@ -56,6 +65,7 @@ export const StoryCards: React.FC<StoryCardsProps> = props => {
 		checkingOut,
 		downloadingAssets,
 		ghosts,
+		grouped,
 		index,
 		onCheckOutGhost,
 		onDeleteGhost,
@@ -93,7 +103,7 @@ export const StoryCards: React.FC<StoryCardsProps> = props => {
 		() => new Map((index ?? []).map(entry => [entry.id, entry])),
 		[index]
 	);
-	const synced = syncedStories ?? [];
+	const synced = syncedStories ?? noStories;
 
 	// A ghost that was checked out here keeps its tile: it turns into the story's card on
 	// the spot instead of jumping to another group under the pointer. Until the library is
@@ -122,6 +132,19 @@ export const StoryCards: React.FC<StoryCardsProps> = props => {
 		],
 		['updatedAt'],
 		['desc']
+	);
+
+	const sections = React.useMemo(
+		() =>
+			grouped
+				? storySections(
+						[...synced, ...stories],
+						ghosts ?? [],
+						prefs.storyListSort,
+						landed
+					)
+				: [],
+		[ghosts, grouped, landed, prefs.storyListSort, stories, synced]
 	);
 
 	function handleCheckOut(entry: StoryIndexEntry) {
@@ -162,6 +185,20 @@ export const StoryCards: React.FC<StoryCardsProps> = props => {
 		);
 	}
 
+	function ghostCard(entry: StoryIndexEntry) {
+		return (
+			<GhostStoryCard
+				created={created[entry.id]}
+				entry={entry}
+				key={entry.id}
+				onCheckOut={() => handleCheckOut(entry)}
+				onDelete={onDeleteGhost ? () => onDeleteGhost(entry) : undefined}
+				onPeekCreated={() => peekCreated(entry.id)}
+				progress={checkingOut?.[entry.id]}
+			/>
+		);
+	}
+
 	function storyCards(list: Story[]) {
 		return (
 			<CardGroup columnWidth={cardWidth}>
@@ -173,6 +210,35 @@ export const StoryCards: React.FC<StoryCardsProps> = props => {
 					))}
 				</TransitionGroup>
 			</CardGroup>
+		);
+	}
+
+	if (grouped) {
+		return (
+			<>
+				{sections.map(({group, items}) => (
+					<section
+						className="story-cards-group named"
+						data-group={group}
+						data-testid="story-group"
+						key={group}
+					>
+						<h2
+							className={
+								group ? 'story-cards-group-name' : 'story-cards-group-heading'
+							}
+						>
+							<span>{group || t('routes.storyList.noGroup')}</span>{' '}
+							<span className="story-cards-group-count">{items.length}</span>
+						</h2>
+						<CardGroup columnWidth={cardWidth}>
+							{items.map(item =>
+								item.story ? storyCard(item.story) : ghostCard(item.entry)
+							)}
+						</CardGroup>
+					</section>
+				))}
+			</>
 		);
 	}
 
@@ -209,21 +275,7 @@ export const StoryCards: React.FC<StoryCardsProps> = props => {
 						{serverEntries.map(entry => {
 							const story = localById.get(entry.id);
 
-							return story ? (
-								storyCard(story)
-							) : (
-								<GhostStoryCard
-									created={created[entry.id]}
-									entry={entry}
-									key={entry.id}
-									onCheckOut={() => handleCheckOut(entry)}
-									onDelete={
-										onDeleteGhost ? () => onDeleteGhost(entry) : undefined
-									}
-									onPeekCreated={() => peekCreated(entry.id)}
-									progress={checkingOut?.[entry.id]}
-								/>
-							);
+							return story ? storyCard(story) : ghostCard(entry);
 						})}
 					</CardGroup>
 				</section>

@@ -11,6 +11,7 @@
  * shows up on someone else's laptop.
  */
 
+import {groupName} from '../../../util/story-group';
 import type {Story} from '../../stories';
 import {newSyncRecord, type SyncRecord} from './server.types';
 import {logSync} from './sync-log';
@@ -268,6 +269,7 @@ function stableStringify(value: unknown): string {
  * false conflicts in.
  */
 const hashedStoryProps = [
+	'group',
 	'ifid',
 	'name',
 	'script',
@@ -310,6 +312,12 @@ function hashable(story: Story): Record<string, unknown> {
 		story as unknown as Record<string, unknown>,
 		hashedStoryProps
 	);
+
+	// None, cleared and never set are one thing. It also keeps the hash of every story
+	// without a group what it was before groups existed.
+	if (!groupName(story.group)) {
+		delete copy.group;
+	}
 
 	copy.passages = [...story.passages]
 		.map(passage =>

@@ -37,9 +37,11 @@ type Meta struct {
 	// "did the manifest change since the last snapshot?" without reading the snapshot.
 	AssetSnapHash string `json:"assetSnapHash,omitempty"`
 
-	// Tags are the story's own tags, for a library that filters stories it does not hold.
-	// nil = written before the field existed, not "no tags" (that is empty).
-	Tags []string `json:"tags"`
+	// Tags and Group are the story's own, for a library that filters and sorts stories it
+	// does not hold. nil = written before the field existed, not "none" (that is empty);
+	// List then reads them off the body. See labels.go.
+	Tags  []string `json:"tags"`
+	Group *string  `json:"group"`
 
 	// RevLabel, RevPinned and RevSummary are the RevisionEntry fields of the CURRENT
 	// rev. The current version has no row in revs/index.json — it is story.json — so its
@@ -70,8 +72,10 @@ type IndexEntry struct {
 	AssetCount int   `json:"assetCount"`
 	AssetBytes int64 `json:"assetBytes"`
 	Deleted    bool  `json:"deleted"`
-	// Tags is null for a story not written since the field exists. See Meta.
-	Tags []string `json:"tags"`
+	// Tags and Group are null only when nobody can say: a tombstone from before the
+	// fields, or a body that does not parse. See Meta.
+	Tags  []string `json:"tags"`
+	Group *string  `json:"group"`
 }
 
 // PutResult is PutStoryResponse in server.types.ts.
@@ -90,7 +94,7 @@ type storySummary struct {
 	name     string
 	ifid     string
 	passages int
-	tags     []string
+	storyLabels
 }
 
 // normalizeStory strips `sync` and pulls out the few fields the index needs.
@@ -115,10 +119,7 @@ func normalizeStory(raw []byte) ([]byte, storySummary, error) {
 	var sum storySummary
 	_ = json.Unmarshal(fields["name"], &sum.name)
 	_ = json.Unmarshal(fields["ifid"], &sum.ifid)
-	_ = json.Unmarshal(fields["tags"], &sum.tags)
-	if sum.tags == nil {
-		sum.tags = []string{}
-	}
+	sum.storyLabels = labelsOf(fields["tags"], fields["group"])
 	if p, ok := fields["passages"]; ok {
 		var passages []json.RawMessage
 		if err := json.Unmarshal(p, &passages); err == nil {
@@ -186,6 +187,7 @@ func (s *Store) List() ([]IndexEntry, error) {
 			// Skipping it keeps one bad story from breaking everyone's library.
 			continue
 		}
+		labels := s.labels(m)
 		out = append(out, IndexEntry{
 			ID:           m.ID,
 			IFID:         m.IFID,
@@ -200,7 +202,8 @@ func (s *Store) List() ([]IndexEntry, error) {
 			AssetCount:   m.AssetCount,
 			AssetBytes:   m.AssetBytes,
 			Deleted:      m.Deleted,
-			Tags:         m.Tags,
+			Tags:         labels.tags,
+			Group:        labels.group,
 		})
 	}
 	sort.Slice(out, func(i, j int) bool {
@@ -357,6 +360,7 @@ func (s *Store) writeStoryLocked(m Meta, body []byte, sum storySummary, c Client
 	m.IFID = sum.ifid
 	m.PassageCount = sum.passages
 	m.Tags = sum.tags
+	m.Group = sum.group
 	m.UpdatedAt = nowISO()
 	if m.CreatedBy = s.backfillCreatedBy(m); m.CreatedBy == "" {
 		m.CreatedBy = c.label()

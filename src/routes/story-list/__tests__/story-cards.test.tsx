@@ -279,6 +279,32 @@ describe('<StoryCards>', () => {
 		expect(screen.queryByTestId('story-group-ghosts')).not.toBeInTheDocument();
 	});
 
+	it('draws one named section per group, server stories in it too', async () => {
+		const local = {...fakeStory(), group: 'B'};
+		const synced = {...fakeStory(), group: 'A', sync: true};
+		const none = fakeStory();
+
+		const {container} = await renderComponent({
+			ghosts: [fakeGhost({group: 'B'})],
+			grouped: true,
+			stories: [local, none],
+			syncedStories: [synced]
+		});
+
+		const sections = screen.getAllByTestId('story-group');
+
+		expect(
+			sections.map(section => section.querySelector('h2')!.textContent)
+		).toEqual(['A 1', 'B 2', 'routes.storyList.noGroup 1']);
+		expect(
+			sections[1].querySelector(
+				'[data-testid="mock-ghost-story-card-mock-ghost-id"]'
+			)
+		).toBeInTheDocument();
+		expect(screen.queryByTestId('story-group-local')).toBeNull();
+		expect(await axe(container)).toHaveNoViolations();
+	});
+
 	it('is accessible', async () => {
 		const {container} = await renderComponent();
 

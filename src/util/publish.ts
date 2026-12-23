@@ -2,6 +2,7 @@ import escape from 'lodash/escape';
 import {Passage, Story} from '../store/stories';
 import {AppInfo} from './app-info';
 import {i18n} from './i18n';
+import {groupName} from './story-group';
 
 export interface PublishOptions {
 	/**
@@ -154,6 +155,10 @@ export function publishStory(
 			? `data-sliders-story-start="${escape(storyStartLocalId.toString())}" `
 			: '';
 
+	// The library's group. Only when there is one, for the same reason.
+	const group = groupName(story.group);
+	const groupData = group ? `data-sliders-group="${escape(group)}" ` : '';
+
 	return (
 		`<tw-storydata name="${escape(story.name)}" ` +
 		`startnode="${startLocalId || ''}" ` +
@@ -167,6 +172,7 @@ export function publishStory(
 		`zoom="${escape(story.zoom.toString())}" ` +
 		startBeatData +
 		storyStartData +
+		groupData +
 		`hidden>` +
 		`<style role="stylesheet" id="twine-user-stylesheet" ` +
 		`type="text/twine-css">` +

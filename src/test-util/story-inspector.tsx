@@ -14,6 +14,7 @@ export const StoryInspector: React.FC<StoryInspectorProps> = ({id}) => {
 			<div
 				hidden
 				data-testid={`story-inspector-${id ?? 'default'}`}
+				data-group={story.group}
 				data-id={story.id}
 				data-name={story.name}
 				data-snap-to-grid={story.snapToGrid}

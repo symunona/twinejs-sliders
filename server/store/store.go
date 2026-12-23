@@ -68,6 +68,9 @@ type Store struct {
 	// that buys nothing here.
 	mu    sync.Mutex
 	locks map[string]*sync.Mutex
+
+	// bodyLabels caches what labels() read off a body: story id -> cachedLabels.
+	bodyLabels sync.Map
 }
 
 // New prepares DATA_DIR. It creates the tree if it is missing so a fresh deploy — and

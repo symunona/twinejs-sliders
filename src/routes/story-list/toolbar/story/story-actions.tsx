@@ -8,6 +8,7 @@ import {CreateStoryButton} from './create-story-button';
 import {DeleteStoryButton} from './delete-story-button';
 import {DuplicateStoryButton} from './duplicate-story-button';
 import {EditStoryButton} from './edit-story-button';
+import {GroupStoryButton} from './group-story-button';
 import {PublishStoryButton} from './publish-story-button';
 import {RemoveFromServerButton} from './remove-from-server-button';
 import {RepublishStoryButton} from './republish-story-button';
@@ -36,6 +37,7 @@ export const StoryActions: React.FC<StoryActionsProps> = props => {
 			<CreateStoryButton />
 			<EditStoryButton story={selectedStory} />
 			<TagStoryButton story={selectedStory} />
+			<GroupStoryButton story={selectedStory} />
 			<RenameStoryButton
 				existingStories={stories}
 				onRename={name =>

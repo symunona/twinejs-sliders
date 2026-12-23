@@ -70,6 +70,7 @@ export const defaultKeymap: Record<string, DefaultBinding> = {
 	'story.edit': {bindings: ['enter']},
 	'story.rename': {bindings: ['f2']},
 	'story.tag': {bindings: ['t']},
+	'story.group': {bindings: ['g']},
 
 	// Story map.
 

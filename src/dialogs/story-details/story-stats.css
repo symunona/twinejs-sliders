@@ -8,6 +8,10 @@
 	margin: var(--grid-size) var(--grid-size) 0 var(--grid-size);
 }
 
+.story-details-dialog .story-group {
+	margin: var(--grid-size) var(--grid-size) 0 var(--grid-size);
+}
+
 .story-stats {
 	align-items: start;
 	display: grid;

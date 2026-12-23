@@ -8,6 +8,7 @@
 import {v4 as uuid} from '@lukeed/uuid';
 import defaults from 'lodash/defaults';
 import {passageDefaults, storyDefaults, Passage, Story} from '../store/stories';
+import {groupName} from './story-group';
 
 /**
  * An imported story, which may contain incomplete or malformed data.
@@ -120,6 +121,13 @@ function domToObject(storyEl: Element): ImportedStory {
 	};
 
 	story.startPassage = startPassageId;
+
+	const group = groupName(storyEl.getAttribute('data-sliders-group'));
+
+	if (group) {
+		story.group = group;
+	}
+
 	return story;
 }
 

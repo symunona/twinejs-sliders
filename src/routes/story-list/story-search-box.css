@@ -1,0 +1,48 @@
+@import '../../styles/colors.css';
+@import '../../styles/metrics.css';
+
+/* The search box and the tag chips share a row, and stack when it gets narrow. */
+
+.story-list-filters {
+	align-items: flex-start;
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--grid-size) calc(var(--grid-size) * 2);
+	margin-bottom: var(--ui-gap);
+}
+
+.story-list-filters .story-tag-filter {
+	flex: 1 1 320px;
+	margin-bottom: 0;
+	min-width: 0;
+}
+
+.story-search-box {
+	background: var(--white);
+	border: 1px solid var(--light-gray);
+	border-radius: calc(var(--control-height) / 2);
+	box-sizing: border-box;
+	color: var(--dark-gray);
+	flex: 0 1 280px;
+	font: 100% var(--font-system);
+	height: var(--control-height);
+	min-width: 200px;
+	padding: 0 calc(var(--grid-size) * 1.5);
+}
+
+.story-search-box:focus {
+	box-shadow: inset 0 0 0 2px var(--blue);
+	outline: none;
+}
+
+.story-list-nothing {
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--grid-size);
+}
+
+.story-list-nothing p {
+	margin: 0;
+	overflow-wrap: anywhere;
+}

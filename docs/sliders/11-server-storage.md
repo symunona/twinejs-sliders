@@ -215,7 +215,7 @@ Index entry — enough to draw a card without downloading anything:
 
 ```json
 {"id":"…","ifid":"…","name":"Lighthouse","rev":42,"updatedAt":"…","lastClient":"mira",
- "passageCount":83,"tags":["draft"],"bytes":214880,"assetCount":31,"assetBytes":41221904,"deleted":false}
+ "passageCount":83,"tags":["draft"],"group":"Part 1","bytes":214880,"assetCount":31,"assetBytes":41221904,"deleted":false}
 ```
 
 Tombstones are included and flagged: a client that has the story must be able to learn it
@@ -397,6 +397,12 @@ ghosts come last, dimmed, newest first.
 - Four tags shown, `+N tags` opens the rest, `ver:…` last.
 - Check out on a ghost: tile stays put, bar in files and bytes. Fails → reason + Try Again on the
   tile. Done → turns into the real card in the same place, joins Synced on the next visit.
+- **Groups.** `story.group`, one string, trimmed, `''`/absent = none. Set it: Story > Group, or
+  Story Details. One section per group, by name (natural order), ungrouped last. Synced / local /
+  on-server sections only while no story at all has a group. Inside a section: View > Sort By,
+  server cards in between. Clearing writes `''`, not a missing key: a pull merges.
+  HTML: `data-sliders-group`, only when set. Not in Twee (tags are not either).
+- **Search.** Browser only. Name, tags, group; every word; no case, no accents. With the tag filter: both.
 - Tag filter above the cards. `ns:value` tags (`ver:…`) share one menu per namespace. OR inside a
   group, AND between groups. Index `tags: null` = written before the field: hidden under a filter,
   with a line that says how many.

@@ -1,4 +1,4 @@
-import {render, screen} from '@testing-library/react';
+import {fireEvent, render, screen, waitFor} from '@testing-library/react';
 import {axe} from 'jest-axe';
 import * as React from 'react';
 import {
@@ -212,6 +212,52 @@ describe('<StoryListRoute>', () => {
 				.map(ghost => ghost.dataset.id)
 		).toEqual(['has']);
 		expect(screen.getByTestId('untagged-ghosts')).toBeInTheDocument();
+	});
+
+	describe('search', () => {
+		const type = (value: string) =>
+			fireEvent.change(screen.getByRole('searchbox'), {target: {value}});
+		const one = {...fakeStory(), id: 'one', name: 'Tower Crane', tags: ['a']};
+		const two = {...fakeStory(), group: 'Cranes', id: 'two', name: 'Bridge'};
+		const ghosts = [
+			fakeGhost({id: 'g1', name: 'x', tags: ['crane']}),
+			fakeGhost({id: 'g2', name: 'y'})
+		];
+		const ids = () =>
+			screen
+				.queryAllByTestId(/^mock-(ghost-)?story-card$/)
+				.map(card => card.dataset.id)
+				.sort();
+
+		it('finds by name, tag and group, server stories too', async () => {
+			renderComponent({stories: [one, two]}, {ghosts});
+			expect(ids()).toEqual(['g1', 'g2', 'one', 'two']);
+			type('CRANE');
+			await waitFor(() => expect(ids()).toEqual(['g1', 'one', 'two']));
+			type('');
+			expect(ids()).toEqual(['g1', 'g2', 'one', 'two']);
+		});
+
+		it('adds up with the tag filter', async () => {
+			renderComponent(
+				{prefs: {storyListTagFilter: ['a']}, stories: [one, two]},
+				{ghosts}
+			);
+			type('crane');
+			await waitFor(() => expect(ids()).toEqual(['one']));
+		});
+
+		it('says so when nothing matches, and clears search and filter', async () => {
+			renderComponent(
+				{prefs: {storyListTagFilter: ['a']}, stories: [one, two]},
+				{ghosts}
+			);
+			type('bridge');
+			expect(await screen.findByTestId('nothing-matches')).toBeInTheDocument();
+			fireEvent.click(screen.getByText('routes.storyList.showAll'));
+			expect(ids()).toEqual(['g1', 'g2', 'one', 'two']);
+			expect(screen.getByRole('searchbox')).toHaveValue('');
+		});
 	});
 
 	it('is accessible', async () => {
