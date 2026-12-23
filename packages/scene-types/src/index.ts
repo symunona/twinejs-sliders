@@ -983,11 +983,22 @@ export type BubbleValign = (typeof BUBBLE_VALIGNS)[number];
  * How a bubble (or narration box) arrives. Played once, when the element appears; a line
  * that keeps the same speaker's bubble on screen does not replay it.
  *
- * `fade` is the default. `none` is instant. The rest fade too, plus a move:
+ * `fade` is the default. `none` is no animation, but the bubble still GLIDES into place
+ * like every other (a CSS transition on `transform`: from the stage's top left when new,
+ * from its last place when kept). `appear` turns that glide off as well: the bubble is
+ * simply there, on a new line and on a line that keeps it. The rest fade too, plus a move:
  * `pop` grows from small with an overshoot, `rise` comes up from below, `drop` down from
  * above, `zoom` shrinks in from large.
  */
-export const BUBBLE_ENTERS = ['fade', 'none', 'pop', 'rise', 'drop', 'zoom'] as const;
+export const BUBBLE_ENTERS = [
+	'fade',
+	'appear',
+	'none',
+	'pop',
+	'rise',
+	'drop',
+	'zoom'
+] as const;
 
 export type BubbleEnter = (typeof BUBBLE_ENTERS)[number];
 

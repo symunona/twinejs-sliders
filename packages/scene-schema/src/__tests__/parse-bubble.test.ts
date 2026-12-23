@@ -92,6 +92,15 @@ describe('bubble: on a beat', () => {
 		expect(errors[0].code).toBe('bad-value');
 	});
 
+	it('takes enter: appear', () => {
+		const {scene, errors} = parseScene(
+			BEAT('{say: "Hi.", bubble: {enter: appear}}')
+		);
+
+		expect(errors).toEqual([]);
+		expect(scene.beats[0]).toMatchObject({style: {enter: 'appear'}});
+	});
+
 	it('takes enter and enterDur', () => {
 		const {scene, errors} = parseScene(
 			BEAT('{say: "Hi.", bubble: {enter: pop, enterDur: 0.35}}')

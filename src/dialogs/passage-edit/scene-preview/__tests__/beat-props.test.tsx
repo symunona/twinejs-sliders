@@ -1,4 +1,4 @@
-import {fireEvent, render, screen, within} from '@testing-library/react';
+import {cleanup, fireEvent, render, screen, within} from '@testing-library/react';
 import * as React from 'react';
 import type {Beat, BubbleStyle, SayBeat} from '@sliders/scene-types';
 import {AUTO_ADVANCE_MS} from '../beat-hold';
@@ -846,6 +846,20 @@ describe('<BeatProps> enter animation', () => {
 		fireEvent.change(enterDurField(), {target: {value: '0.4'}});
 		fireEvent.blur(enterDurField());
 		expect(onSetBubble).toHaveBeenCalledWith('enterDur', 0.4);
+	});
+
+	it('offers appear, and greys the length out under it', () => {
+		const {onSetBubble} = renderProps(sayStyled({}));
+
+		fireEvent.change(enterSelect(), {target: {value: 'appear'}});
+		expect(onSetBubble).toHaveBeenCalledWith('enter', 'appear');
+		cleanup();
+
+		renderProps(sayStyled({enter: 'appear'}));
+		expect(enterDurField()).toBeDisabled();
+		expect(screen.getByTestId('beat-prop-enterDur')).toHaveTextContent(
+			key('enterAppear')
+		);
 	});
 
 	it('greys the length out when enter is none', () => {

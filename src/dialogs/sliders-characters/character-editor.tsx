@@ -4,6 +4,7 @@ import {
 	AssetMeta,
 	BUBBLE_PLACES,
 	BUBBLE_PRESETS,
+	BubbleEnter,
 	BubblePlace,
 	BubbleStyle,
 	Character,
@@ -31,6 +32,7 @@ import {PromptButton} from '../../components/control/prompt-button';
 import {TextInput} from '../../components/control/text-input';
 import {TextSelect} from '../../components/control/text-select';
 import {useCommand} from '../../hotkeys';
+import {bubbleEnterOptions} from '../bubble-style/bubble-enters';
 import {AdjustSlider} from '../asset-editor/adjust-slider';
 import {UploadDropZone} from '../sliders-assets/upload-drop-zone';
 import {PoseList} from './pose-list';
@@ -733,6 +735,26 @@ export const CharacterEditor: React.FC<CharacterEditorProps> = props => {
 							value={character.bubble?.place ?? 'auto'}
 						>
 							{t('dialogs.slidersCharacters.bubblePlace')}
+						</TextSelect>
+						<TextSelect
+							onChange={event =>
+								onChange(
+									withBubble(character, {
+										enter: (event.target.value || undefined) as
+											| BubbleEnter
+											| undefined
+									})
+								)
+							}
+							options={bubbleEnterOptions({
+								emptyLabel: t('dialogs.slidersCharacters.bubbleStyleDefault'),
+								emptyValue: '',
+								t
+							})}
+							orientation="vertical"
+							value={character.bubble?.enter ?? ''}
+						>
+							{t('dialogs.slidersCharacters.bubbleEnter')}
 						</TextSelect>
 						<TextInput
 							onChange={event =>

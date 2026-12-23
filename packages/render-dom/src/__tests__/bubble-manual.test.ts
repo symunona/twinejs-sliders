@@ -182,6 +182,46 @@ describe('enter:', () => {
 			(mount.querySelector('.sliders-box') as HTMLElement).dataset.enter
 		).toBeUndefined();
 	});
+
+	it('appear never glides: new bubble, kept bubble, and back', () => {
+		const {mount, dialogue} = setup();
+		const now = () =>
+			(mount.querySelector('.sliders-bubble') as HTMLElement).dataset;
+
+		dialogue.say('mira', 'Hi.', {style: {enter: 'appear'}});
+		expect(now().still).toBe('true');
+		expect(now().enter).toBeUndefined();
+
+		// The next line asks for the usual: glide back on, no enter replay.
+		dialogue.say('mira', 'Again.');
+		expect(now().still).toBeUndefined();
+		expect(now().enter).toBeUndefined();
+
+		dialogue.say('mira', 'And here.', {style: {enter: 'appear'}});
+		expect(now().still).toBe('true');
+	});
+
+	it('appear cuts a fade still running on the kept bubble', () => {
+		const {mount, dialogue} = setup();
+
+		dialogue.say('mira', 'Hi.');
+		dialogue.say('mira', 'Now.', {style: {enter: 'appear'}});
+		expect(
+			(mount.querySelector('.sliders-bubble') as HTMLElement).dataset.enter
+		).toBeUndefined();
+	});
+
+	it('the others still glide, none too: old stories play as before', () => {
+		const {mount, dialogue} = setup();
+
+		for (const enter of [undefined, 'fade', 'none', 'pop'] as const) {
+			dialogue.clear();
+			dialogue.say('mira', 'Hi.', {style: enter && {enter}});
+			expect(
+				(mount.querySelector('.sliders-bubble') as HTMLElement).dataset.still
+			).toBeUndefined();
+		}
+	});
 });
 
 describe('tail:', () => {

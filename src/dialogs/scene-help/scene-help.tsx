@@ -245,9 +245,9 @@ const BUBBLE_HELP: KeyHelp<typeof BUBBLE_KEYS> = {
 	bg: 'Background colour. Any CSS colour.',
 	enter: `How the bubble arrives: ${BUBBLE_ENTERS.join(
 		', '
-	)}. Default fade. Played once, when the bubble appears.`,
+	)}. Default fade. Played once, when the bubble appears. appear = simply there, no fade, no slide. none = no fade, but it still slides into place.`,
 	enterDur:
-		'Seconds the enter animation takes. Default 0.2. 0 or enter: none = instant.',
+		'Seconds the enter animation takes. Default 0.2. 0, enter: none or enter: appear = no animation.',
 	color: 'Text colour.',
 	name:
 		'The name on a comms or terminal plate. Unset = the character\u2019s own name. On any other style it is set over the words.',

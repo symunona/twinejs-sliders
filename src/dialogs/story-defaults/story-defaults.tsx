@@ -27,6 +27,7 @@ import type {BubbleStyle} from '@sliders/scene-types';
 import {CardContent} from '../../components/container/card';
 import {DialogCard} from '../../components/container/dialog-card';
 import {PreviewSelect} from '../../components/control/preview-select';
+import {TextSelect} from '../../components/control/text-select';
 import {
 	Story,
 	passageWithId,
@@ -37,6 +38,7 @@ import {
 import {storyBubbleDefaults, writeStoryBubbleVars} from '../../util/story-bubble';
 import {DialogComponentProps} from '../dialogs.types';
 import {BubbleColorControl} from '../bubble-style/bubble-color-control';
+import {bubbleEnterOptions} from '../bubble-style/bubble-enters';
 import {bubbleSizingOptions} from '../bubble-style/bubble-sizing';
 import {storyColors} from '../../util/story-colors';
 import {writeStoryCover} from '../../util/story-cover';
@@ -287,6 +289,18 @@ export const StoryDefaults: React.FC<StoryDefaultsProps> = ({story}) => {
 				>
 					{t('dialogs.storyDefaults.bubbleSizing')}
 				</PreviewSelect>
+				<TextSelect
+					disabled={disabled}
+					onChange={event => set('enter', event.target.value || undefined)}
+					options={bubbleEnterOptions({
+						emptyLabel: t('dialogs.storyDefaults.none'),
+						emptyValue: NONE,
+						t
+					})}
+					value={style.enter ?? NONE}
+				>
+					{t('dialogs.storyDefaults.bubbleEnter')}
+				</TextSelect>
 			</div>
 			{/*
 				One bubble, painted with everything above at once.

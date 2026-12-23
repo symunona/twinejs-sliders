@@ -28,7 +28,6 @@ import * as React from 'react';
 import {useTranslation} from 'react-i18next';
 import {
 	BUBBLE_ANCHORS,
-	BUBBLE_ENTERS,
 	BUBBLE_PLACES,
 	DEFAULT_BUBBLE_ENTER_DUR,
 	EASE_NAMES,
@@ -43,6 +42,7 @@ import {TextSelect} from '../../../components/control/text-select';
 import {NumberField} from './number-field';
 import {PreviewSelect} from '../../../components/control/preview-select';
 import {BubbleColorControl} from '../../bubble-style/bubble-color-control';
+import {bubbleEnterOptions} from '../../bubble-style/bubble-enters';
 import {bubbleSizingOptions} from '../../bubble-style/bubble-sizing';
 import {
 	BubbleFontSwatch,
@@ -519,7 +519,7 @@ export const BeatProps: React.FC<BeatPropsProps> = ({
 	const anchorOff = isScene
 		? undefined
 		: anchorDisabledKey(beat, merged.tail, stageIds);
-	const enterOff = merged.enter === 'none';
+	const enterOff = merged.enter === 'none' || merged.enter === 'appear';
 	/**
 	 * The Tail row: a checkbox for "has one", a dropdown for what it aims at. A character
 	 * aims at its mouth by default, an object grows none until asked and then aims at its
@@ -1041,10 +1041,11 @@ export const BeatProps: React.FC<BeatPropsProps> = ({
 									onChange={event =>
 										onSetBubble('enter', event.target.value || null)
 									}
-									options={[
-										{label: label('inherit'), value: INHERIT},
-										...BUBBLE_ENTERS.map(enter => ({label: enter, value: enter}))
-									]}
+									options={bubbleEnterOptions({
+										emptyLabel: label('inherit'),
+										emptyValue: INHERIT,
+										t
+									})}
 									value={style?.enter ?? INHERIT}
 								>
 									{label('enter')}
@@ -1055,7 +1056,11 @@ export const BeatProps: React.FC<BeatPropsProps> = ({
 									'enterDur',
 									`${inherited?.enterDur ?? DEFAULT_BUBBLE_ENTER_DUR} s`
 								)}
-								disabledReason={enterOff ? label('enterNone') : undefined}
+								disabledReason={
+									enterOff
+										? label(merged.enter === 'appear' ? 'enterAppear' : 'enterNone')
+										: undefined
+								}
 								testId="beat-prop-enterDur"
 							>
 								<NumberField

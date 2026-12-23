@@ -820,7 +820,7 @@ Two keys on a say beat, and the same two inside a `box:` map:
 | `h` | height, fraction of the stage height. `absolute` / `manual` only. |
 | `align` | words across the box: `left` · `centre` · `right`. Unset = left (`narrator` box centres). |
 | `valign` | words down the box: `top` (default) · `middle` · `bottom`. Only a fixed box (`absolute` / `manual`) has room. |
-| `enter` | how the bubble arrives: `fade` (default) · `none` · `pop` · `rise` · `drop` · `zoom`. Once, on appear. |
+| `enter` | how the bubble arrives: `fade` (default) · `appear` · `none` · `pop` · `rise` · `drop` · `zoom`. Once, on appear. |
 | `enterDur` | enter length, seconds. Default `0.2`. `0` = instant. |
 | `bg` `accent` `color` `font` `size` | one-off overrides. `bg`/`accent` are the pair a drawn shape paints with. |
 
@@ -944,7 +944,17 @@ panel, press lit icon again = back to default.
   bubble → no replay.
 - CSS animation on `scale` / `translate` + opacity. Layout owns `transform`, no fight.
 - Reduced motion → plain fade.
+- On top of any `enter:` the bubble GLIDES into place, 0.25 s: CSS transition on
+  `transform`. New bubble: from the stage's top left. Kept bubble (same speaker, next line):
+  from its last place. Kept as is, old stories count on it.
+- `enter: appear` = simply there. No fade, no glide, new or kept bubble. Google Slides'
+  "Appear". Speaker walks while talking → bubble is at the end of the walk at once.
+- `enter: none` = no fade, glide stays.
+- Every line, a story or a character: same four layers (`sliders.bubble.enter: 'appear'`).
+- Leaving: always at once, whatever `enter:` says. A passage transition fades / pushes the
+  whole page, bubble included.
 - Editor: beat panel BUBBLE ▸ Enter (dropdown) + Duration (s) under it. Scene settings too.
+  Defaults: Story ▸ Defaults ▸ Bubble enter, character editor ▸ Bubble Enter.
 
 ### Aimed tail
 

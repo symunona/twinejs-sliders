@@ -195,6 +195,10 @@
 			"noMatches": "Nothing matches.",
 			"search": "Search"
 		},
+		"bubbleEnter": {
+			"appear": "appear (no fade, no slide)",
+			"none": "none (no fade, still slides)"
+		},
 		"bubbleSizing": {
 			"absoluteDetail": "fixed box, text fitted to it",
 			"absoluteText": "The box is w \u00d7 h of the stage and the text is scaled until it fills the box. Every screen shows the same picture, only smaller or larger.",
@@ -610,7 +614,8 @@
 				"valignAuto": "Only a fixed box (sizing absolute or manual) has room to move the words up or down.",
 				"enter": "Enter",
 				"enterDur": "Duration",
-				"enterNone": "Enter is none: the bubble appears at once.",
+				"enterAppear": "Enter is appear: the bubble is simply there.",
+				"enterNone": "Enter is none: no animation to time.",
 				"sizing": "Sizing",
 				"storyColors": "Colours used in this story",
 				"tail": "Tail",
@@ -1331,6 +1336,7 @@
 			"addAnchorPrompt": "What should this anchor be called?",
 			"addPoses": "Add Poses",
 			"anchorUnplaced": "not on this pose",
+			"bubbleEnter": "Bubble Enter",
 			"bubblePlace": "Bubble Placement",
 			"bubbleStyle": "Bubble Style",
 			"bubbleStyleDefault": "Default",
@@ -1446,6 +1452,7 @@
 			"accentPlaceholder": "#14161c",
 			"bg": "Bubble fill",
 			"bgPlaceholder": "#fdfdfb",
+			"bubbleEnter": "Bubble enter",
 			"bubbleSizing": "Bubble sizing",
 			"bubbleStyle": "Bubble style",
 			"bubbleStyleNoneDetail": "A plain rounded bubble.",

@@ -274,6 +274,8 @@ export class DialogueLayer {
 			if (fresh) {
 				applyEnter(rec.el, spec.style);
 			}
+
+			applyStill(rec.el, spec.style);
 		}
 
 		for (const [who, rec] of this.bubbles) {
@@ -318,6 +320,7 @@ export class DialogueLayer {
 
 		this.boxStyle = style;
 		applyStyleAttributes(this.boxEl, style);
+		applyStill(this.boxEl, style);
 
 		if (this.boxEl.dataset.text !== text) {
 			this.boxEl.dataset.text = text;
@@ -995,7 +998,7 @@ export function applyEnter(el: HTMLElement, style: BubbleStyle | undefined): voi
 	const enter = style?.enter ?? 'fade';
 	const dur = style?.enterDur ?? DEFAULT_BUBBLE_ENTER_DUR;
 
-	if (enter === 'none' || !(dur > 0)) {
+	if (enter === 'none' || enter === 'appear' || !(dur > 0)) {
 		delete el.dataset.enter;
 		el.style.removeProperty('--sliders-enter-dur');
 		return;
@@ -1003,6 +1006,20 @@ export function applyEnter(el: HTMLElement, style: BubbleStyle | undefined): voi
 
 	el.dataset.enter = enter;
 	el.style.setProperty('--sliders-enter-dur', `${dur}s`);
+}
+
+/**
+ * `enter: appear`: no glide either. Every line, not once: a kept bubble glides from its last
+ * place, and a new one from the stage's top left (measuring it flushes style before it has a
+ * place). Leftover `data-enter` goes, or a fade still running from the last line plays on.
+ */
+function applyStill(el: HTMLElement, style: BubbleStyle | undefined): void {
+	if (style?.enter === 'appear') {
+		el.dataset.still = 'true';
+		delete el.dataset.enter;
+	} else {
+		delete el.dataset.still;
+	}
 }
 
 function setVar(el: HTMLElement, name: string, value: string | undefined): void {

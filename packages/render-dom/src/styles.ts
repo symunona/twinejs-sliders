@@ -685,6 +685,9 @@ export const DIALOGUE_CSS = `
 	transition: transform 0.25s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
+/* \`enter: appear\`: never glides. */
+.sliders-bubble[data-still] { transition: none; }
+
 /* Enter animation (\`enter:\` / \`enterDur:\`), set once on creation by applyEnter. Moves
    with scale/translate only: the layout owns transform. */
 .sliders-bubble[data-enter],

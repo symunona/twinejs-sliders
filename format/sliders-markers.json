@@ -34,6 +34,7 @@
     {"feature": "Test bar: Restart and a collapsed warning count in test play", "find": "sliders-test-bar__restart"},
     {"feature": "Particle emitters drawn by the player (GPU point sprites)", "find": "sliders-particles"},
     {"feature": "Words on the stage: text: on an entity", "find": "sliders-text-plate"},
-    {"feature": "Korean faces behind the bubble fonts", "find": "Black Han Sans"}
+    {"feature": "Korean faces behind the bubble fonts", "find": "Black Han Sans"},
+    {"feature": "Bubble enter: appear, no glide", "find": "[data-still]"}
   ]
 }
