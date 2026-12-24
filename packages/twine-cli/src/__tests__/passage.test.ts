@@ -30,7 +30,7 @@ function passage(over: Partial<PassageObject> = {}): PassageObject {
 
 function story(passages: PassageObject[]): StoryBody {
 	return {
-		id: '79d06063-0d0d-4cb1-bf6f-d9d61272d41b',
+		id: '0e5a3b1e-0000-4000-8000-000000000001',
 		ifid: 'B361FCBC',
 		name: 'Trip to my Desert',
 		passages,
@@ -61,7 +61,7 @@ describe('stamp and parse', () => {
 		const p = passage();
 		const {receipt} = parse(stamp(story([p]), p, 42));
 
-		expect(receipt.story).toBe('79d06063-0d0d-4cb1-bf6f-d9d61272d41b');
+		expect(receipt.story).toBe('0e5a3b1e-0000-4000-8000-000000000001');
 		expect(receipt.passage).toBe('Tavern Night');
 		expect(receipt.rev).toBe(42);
 		expect(receipt.hash).toBe(hashText(p.text));
@@ -201,7 +201,7 @@ describe('threeWay', () => {
 		hash: hashText(original),
 		passage: 'Tavern Night',
 		rev: 42,
-		story: '79d06063-0d0d-4cb1-bf6f-d9d61272d41b'
+		story: '0e5a3b1e-0000-4000-8000-000000000001'
 	};
 
 	it('is fresh when the rev has not moved and the passage matches', () => {

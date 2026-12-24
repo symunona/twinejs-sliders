@@ -110,7 +110,7 @@ describe('slug', () => {
 
 describe('pickStory', () => {
 	const stories = [
-		meta('79d06063-0d0d-4cb1', 'Chapter 3'),
+		meta('0e5a3b1e-0d0d-4cb1', 'Chapter 3'),
 		meta('a1b2c3d4-0000-0000', 'Chapter 4'),
 		meta('Chapter 3', 'Something Else')
 	];
@@ -128,7 +128,7 @@ describe('pickStory', () => {
 	});
 
 	it('finds an id prefix', () => {
-		expect(pickStory(stories, '79d06063').name).toBe('Chapter 3');
+		expect(pickStory(stories, '0e5a3b1e').name).toBe('Chapter 3');
 	});
 
 	it('refuses to guess between two slugs', () => {

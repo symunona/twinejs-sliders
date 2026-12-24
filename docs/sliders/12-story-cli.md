@@ -21,7 +21,7 @@ Fifteen commands. You type four: `map`, `cat`, `put`, `lint`.
 Store keep plain files (spec 11):
 
 ```
-data/stories/79d06063-0d0d-4cb1-bf6f-d9d61272d41b/
+data/stories/0e5a3b1e-0000-4000-8000-000000000001/
   story.json      body, verbatim minus `sync`      one line, no newlines
   meta.json       rev, ifid, name, cached counts, hash      <- this is the index
   assets.json     manifest
