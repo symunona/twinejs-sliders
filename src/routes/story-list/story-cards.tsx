@@ -8,6 +8,7 @@ import {GhostStoryCard} from '../../components/story/ghost-story-card';
 import {StoryCard} from '../../components/story/story-card';
 import {StoryCardPresence} from '../../components/story/story-card-sync-badge';
 import type {CheckoutProgress} from '../../store/persistence/server/checkout-story';
+import {NOT_MODIFIED} from '../../store/persistence/server/client';
 import {useStoryCreated} from '../../store/persistence/server/story-created';
 import {useServerSyncContext} from '../../store/persistence/server/use-server-sync';
 import type {
@@ -193,6 +194,15 @@ export const StoryCards: React.FC<StoryCardsProps> = props => {
 				key={entry.id}
 				onCheckOut={() => handleCheckOut(entry)}
 				onDelete={onDeleteGhost ? () => onDeleteGhost(entry) : undefined}
+				onLoadProblems={
+					client &&
+					(async () => {
+						const got = await client.getStory(entry.id);
+
+						// Never without an `ifNoneMatch`.
+						return got === NOT_MODIFIED ? undefined : got.story.problems;
+					})
+				}
 				onPeekCreated={() => peekCreated(entry.id)}
 				progress={checkingOut?.[entry.id]}
 			/>

@@ -1,0 +1,47 @@
+@import '../../styles/colors.css';
+@import '../../styles/metrics.css';
+
+.story-problems-toggle {
+	background: var(--faint-orange);
+	border: 1px solid var(--dark-orange);
+	border-radius: var(--corner-round);
+	color: var(--dark-orange);
+	cursor: pointer;
+	font: bold 85% var(--font-system);
+	min-height: 26px;
+	padding: 0 var(--grid-size);
+}
+
+.story-problems-toggle.red {
+	background: var(--dark-red);
+	border-color: var(--dark-red);
+	color: var(--white);
+}
+
+.story-problems-toggle:focus-visible {
+	box-shadow: 0 0 0 2px var(--blue);
+	outline: none;
+}
+
+.story-problems-list {
+	cursor: auto;
+	list-style: none;
+	margin: calc(var(--grid-size) / 2) 0 0 0;
+	overflow-wrap: anywhere;
+	padding: 0;
+	user-select: text;
+}
+
+.story-problems-list li {
+	border-left: 4px solid var(--dark-orange);
+	margin-bottom: calc(var(--grid-size) / 2);
+	padding-left: var(--grid-size);
+}
+
+.story-problems-list li.red {
+	border-color: var(--dark-red);
+}
+
+.story-details-dialog .story-problems {
+	margin: var(--grid-size) var(--grid-size) 0 var(--grid-size);
+}

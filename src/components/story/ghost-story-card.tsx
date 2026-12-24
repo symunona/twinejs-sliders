@@ -5,6 +5,7 @@ import {useTranslation} from 'react-i18next';
 import type {CheckoutProgress} from '../../store/persistence/server/checkout-story';
 import type {StoryIndexEntry} from '../../store/persistence/server/server.types';
 import type {StoryCreated} from '../../store/persistence/server/story-created';
+import {PROBLEMS_TAG} from '../../util/story-problems';
 import {ButtonBar} from '../container/button-bar';
 import {Card, CardContent} from '../container/card';
 import {ConfirmButton} from '../control/confirm-button';
@@ -12,6 +13,7 @@ import {IconButton} from '../control/icon-button';
 import './ghost-story-card.css';
 import {StoryCardAuthors} from './story-card-authors';
 import {StoryCardTitle} from './story-card-title';
+import {StoryProblems} from './story-problems';
 
 export interface GhostStoryCardProps {
 	/** For the title's tooltip. See `StoryCardTitle`. */
@@ -24,6 +26,8 @@ export interface GhostStoryCardProps {
 	 * this: nothing local is left behind to republish from. Omitted, no button.
 	 */
 	onDelete?: () => Promise<unknown> | unknown;
+	/** The story's `problems`, off the server. The list only says there are some. */
+	onLoadProblems?: () => Promise<unknown>;
 	/** Asks for `created`. */
 	onPeekCreated?: () => void;
 	/**
@@ -117,7 +121,8 @@ const CheckoutBar: React.FC<{progress?: CheckoutProgress}> = ({progress}) => {
 };
 
 export const GhostStoryCard: React.FC<GhostStoryCardProps> = props => {
-	const {created, entry, onCheckOut, onDelete, onPeekCreated, progress} = props;
+	const {created, entry, onCheckOut, onDelete, onLoadProblems, onPeekCreated, progress} =
+		props;
 	const buttonRef = React.useRef<HTMLSpanElement>(null);
 	const deleteRef = React.useRef<HTMLSpanElement>(null);
 	const [asked, setAsked] = React.useState(false);
@@ -225,6 +230,9 @@ export const GhostStoryCard: React.FC<GhostStoryCardProps> = props => {
 							/>
 						</div>
 					</div>
+					{onLoadProblems && entry.tags?.includes(PROBLEMS_TAG) && (
+						<StoryProblems onLoad={onLoadProblems} />
+					)}
 					{busy && <CheckoutBar progress={progress} />}
 					{!busy && checkOutError && (
 						<p className="ghost-story-card-error" role="alert">

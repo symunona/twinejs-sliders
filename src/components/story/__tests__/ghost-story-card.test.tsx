@@ -43,6 +43,27 @@ describe('<GhostStoryCard>', () => {
 		);
 	});
 
+	it('gets the problems of a story tagged with some when asked', async () => {
+		const onLoadProblems = jest
+			.fn()
+			.mockResolvedValue([{level: 'red', text: 'too heavy'}]);
+
+		renderComponent({
+			entry: {...fakeEntry(), tags: ['problems']},
+			onLoadProblems
+		});
+		expect(onLoadProblems).not.toHaveBeenCalled();
+		fireEvent.click(screen.getByText('components.storyProblems.some'));
+		expect(await screen.findByText('too heavy')).toBeInTheDocument();
+	});
+
+	it('says nothing about problems without the tag', () => {
+		renderComponent({onLoadProblems: jest.fn()});
+		expect(
+			screen.queryByText('components.storyProblems.some')
+		).not.toBeInTheDocument();
+	});
+
 	it('says the story is on the server', () => {
 		renderComponent();
 		expect(

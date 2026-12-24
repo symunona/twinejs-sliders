@@ -6,6 +6,7 @@ import type {SyncRecord} from '../../store/persistence/server/server.types';
 import type {StoryCreated} from '../../store/persistence/server/story-created';
 import {Story} from '../../store/stories';
 import {Color} from '../../util/color';
+import {PROBLEMS_TAG, storyProblems} from '../../util/story-problems';
 import {CardContent, CardProps} from '../container/card';
 import {SelectableCard} from '../container/card/selectable-card';
 import './story-card.css';
@@ -14,6 +15,7 @@ import {StoryCardTitle} from './story-card-title';
 import {StoryCardPicture} from './story-card-picture';
 import {StoryCardPresence, StoryCardSyncBadge} from './story-card-sync-badge';
 import {StoryCardTags} from './story-card-tags';
+import {StoryProblems} from './story-problems';
 
 const dateFormatter = new Intl.DateTimeFormat([]);
 
@@ -69,6 +71,7 @@ export const StoryCard: React.FC<StoryCardProps> = props => {
 		...otherProps
 	} = props;
 	const {t} = useTranslation();
+	const flagged = storyProblems(story.problems).length > 0;
 
 	return (
 		<div className={classNames('story-card', {loading: !!loading})}>
@@ -155,12 +158,18 @@ export const StoryCard: React.FC<StoryCardProps> = props => {
 							/>
 						</div>
 					)}
+					{flagged && <StoryProblems problems={story.problems} />}
 					{story.tags && (
 						<StoryCardTags
 							colors={storyTagColors}
 							onChangeColor={onChangeTagColor}
 							onRemove={onRemoveTag}
-							tags={story.tags}
+							// The button above says it already.
+							tags={
+								flagged
+									? story.tags.filter(tag => tag !== PROBLEMS_TAG)
+									: story.tags
+							}
 						/>
 					)}
 				</CardContent>

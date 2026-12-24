@@ -1,3 +1,4 @@
+import type {StoryProblem} from '../../util/story-problems';
 import {Thunk} from 'react-hook-thunk-reducer';
 import {Color} from '../../util/color';
 import {StoryFormat} from '../story-formats/story-formats.types';
@@ -59,6 +60,11 @@ export interface Story {
 	 * name standing. Read it with `groupName()`.
 	 */
 	group?: string;
+	/**
+	 * What an importer wants looked at. Read it with `storyProblems()`. The importer's, not
+	 * the author's: out of the dirty hash, never published.
+	 */
+	problems?: StoryProblem[];
 	/**
 	 * IFID of the story. An IFID should stay stable when a story is imported or exported.
 	 */

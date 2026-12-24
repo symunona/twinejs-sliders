@@ -5,6 +5,7 @@ import {TextInput} from '../../components/control/text-input';
 import {ButtonBar} from '../../components/container/button-bar';
 import {CardContent} from '../../components/container/card';
 import {DialogCard} from '../../components/container/dialog-card';
+import {StoryProblems} from '../../components/story/story-problems';
 import {StoryFormatSelect} from '../../components/story-format/story-format-select';
 import {storyWithId, updateStory, useStoriesContext} from '../../store/stories';
 import {
@@ -67,6 +68,7 @@ export const StoryDetailsDialog: React.FC<StoryDetailsDialogProps> = props => {
 			fixedSize
 			headerLabel={story.name}
 		>
+			<StoryProblems defaultOpen problems={story.problems} />
 			<div className="story-format">
 				<FormatLoader block={false} />
 				<StoryFormatSelect

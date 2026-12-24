@@ -168,6 +168,12 @@
 				"synced": "Synced {{time}}"
 			}
 		},
+		"storyProblems": {
+			"count": "1 problem",
+			"count_plural": "{{count}} problems",
+			"loadFailed": "Could not get the problems from the server.",
+			"some": "Problems"
+		},
 		"storyFormatItem": {
 			"author": "by {{author}}",
 			"builtIn": "Built In",

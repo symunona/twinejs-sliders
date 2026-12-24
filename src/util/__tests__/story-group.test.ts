@@ -80,6 +80,20 @@ describe('a story group survives', () => {
 		expect(wire(story('Robots')).group).toBe('Robots');
 	});
 
+	it('and so do its problems, which are no edit and are not published', () => {
+		const none = story();
+		const flagged = {
+			...none,
+			problems: [{level: 'red' as const, text: 'too heavy'}]
+		};
+
+		expect(wire(flagged).problems).toEqual(flagged.problems);
+		expect('problems' in wire(none)).toBe(true);
+		expect(outgoingStory(wire(none))).not.toHaveProperty('problems');
+		expect(storyHash(flagged)).toBe(storyHash(none));
+		expect(publishStory(flagged, fakeAppInfo())).not.toContain('too heavy');
+	});
+
 	it('leaves a story without one as it was', () => {
 		const none = story();
 
