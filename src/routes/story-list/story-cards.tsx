@@ -50,6 +50,8 @@ export interface StoryCardsProps {
 	onCheckOutGhost?: (entry: StoryIndexEntry) => Promise<unknown> | unknown;
 	/** Deletes a ghost from the server. Ghosts only: a local story has its own toolbar. */
 	onDeleteGhost?: (entry: StoryIndexEntry) => Promise<unknown> | unknown;
+	/** Asks to erase a story, wherever it is. */
+	onPurge?: (story: {id: string; name: string}) => void;
 	onSelectStory: (story: Story) => void;
 	/** Other people in each story, keyed by story ID. */
 	presence?: Record<string, StoryCardPresence[]>;
@@ -70,6 +72,7 @@ export const StoryCards: React.FC<StoryCardsProps> = props => {
 		index,
 		onCheckOutGhost,
 		onDeleteGhost,
+		onPurge,
 		onSelectStory,
 		presence,
 		stories,
@@ -176,6 +179,7 @@ export const StoryCards: React.FC<StoryCardsProps> = props => {
 				onPeekCreated={
 					indexById.has(story.id) ? () => peekCreated(story.id) : undefined
 				}
+				onPurge={onPurge ? () => onPurge(story) : undefined}
 				onRemoveTag={name => handleRemoveTag(story, name)}
 				onSelect={() => onSelectStory(story)}
 				presence={presence?.[story.id]}
@@ -204,6 +208,7 @@ export const StoryCards: React.FC<StoryCardsProps> = props => {
 					})
 				}
 				onPeekCreated={() => peekCreated(entry.id)}
+				onPurge={onPurge ? () => onPurge(entry) : undefined}
 				progress={checkingOut?.[entry.id]}
 			/>
 		);

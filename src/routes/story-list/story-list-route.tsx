@@ -6,6 +6,7 @@ import {SafariWarningCard} from '../../components/error';
 import {
 	AppDonationDialog,
 	DialogsContextProvider,
+	PurgeStoryDialog,
 	useDialogsContext
 } from '../../dialogs';
 import {StoryCardPresence} from '../../components/story/story-card-sync-badge';
@@ -257,6 +258,13 @@ export const InnerStoryListRoute: React.FC = () => {
 									actions.checkout(entry.id, {withArt: true})
 								}
 								onDeleteGhost={entry => actions.removeFromServer(entry.id)}
+								onPurge={({id, name}) =>
+									dialogsDispatch({
+										type: 'addDialog',
+										component: PurgeStoryDialog,
+										props: {name, storyId: id}
+									})
+								}
 								onSelectStory={story => {
 									if (!checkingOut[story.id]) {
 										storiesDispatch(selectStory(story, true));

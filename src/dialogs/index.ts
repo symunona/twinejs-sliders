@@ -11,6 +11,7 @@ export * from './dialogs.types';
 export * from './keyboard-shortcuts';
 export * from './passage-edit';
 export * from './passage-tags';
+export * from './purge-story';
 export * from './scene-help';
 export * from './scene-preview';
 export * from './server-conflict';

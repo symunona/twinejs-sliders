@@ -144,6 +144,8 @@
 			"freeSpace": "{{percent}}% space available"
 		},
 		"storyCard": {
+			"menu": "More actions for “{{name}}”",
+			"purge": "Purge…",
 			"createdBy": "Created by {{name}}",
 			"createdOn": "Created {{date}}",
 			"createdOnOrBefore": "Created on or before {{date}} (oldest kept version)",
@@ -1687,6 +1689,29 @@
 		"sceneHelp": {
 			"title": "Scene Help",
 			"open": "Scene help"
+		},
+		"purgeStory": {
+			"aboutClient": "From this browser: the server copy stays, and the story moves to “On server”. Check it out to get it back.",
+			"aboutServer": "From server: the story, its version history and its public link are erased. Other browsers that checked it out keep their copy. This cannot be undone.",
+			"failed": "Could not delete: {{message}}",
+			"fromBoth": "Delete from Both",
+			"fromClient": "Delete from This Browser",
+			"fromServer": "Delete from Server",
+			"maybeUnsynced": "Could not compare the two copies. This browser may have changes the server does not.",
+			"noUndo": "This cannot be undone.",
+			"openElsewhere": "Open right now by: {{names}}.",
+			"picturesStay": "Pictures and sounds stay in the asset library.",
+			"title": "Purge Story",
+			"unsynced": "The two copies are different. Changes that are only in this browser are lost if you delete it here.",
+			"where": {
+				"both": "This story is in this browser and on the server.",
+				"checking": "Looking for the story on the server…",
+				"client": "This story is only in this browser. The server has no copy.",
+				"nowhere": "This story is already gone.",
+				"server": "This story is only on the server. There is no copy in this browser.",
+				"unknown": "This story is in this browser. The server cannot be reached, so it may be there too. You can only delete it here for now.",
+				"unreachable": "The server cannot be reached. Try again later."
+			}
 		},
 		"serverConflict": {
 			"title": "Story Changed On The Server",

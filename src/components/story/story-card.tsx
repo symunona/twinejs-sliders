@@ -11,6 +11,7 @@ import {CardContent, CardProps} from '../container/card';
 import {SelectableCard} from '../container/card/selectable-card';
 import './story-card.css';
 import {StoryCardAuthors} from './story-card-authors';
+import {StoryCardMenu} from './story-card-menu';
 import {StoryCardTitle} from './story-card-title';
 import {StoryCardPicture} from './story-card-picture';
 import {StoryCardPresence, StoryCardSyncBadge} from './story-card-sync-badge';
@@ -43,6 +44,8 @@ export interface StoryCardProps extends CardProps {
 	onEdit: () => void;
 	/** Asks for `created`. Omitted for stories the server does not have. */
 	onPeekCreated?: () => void;
+	/** Asks to erase the story. Omitted, no menu. */
+	onPurge?: () => void;
 	onSelect: () => void;
 	/** Other people currently in this story, if presence is available. */
 	presence?: StoryCardPresence[];
@@ -62,6 +65,7 @@ export const StoryCard: React.FC<StoryCardProps> = props => {
 		onChangeTagColor,
 		onEdit,
 		onPeekCreated,
+		onPurge,
 		onRemoveTag,
 		onSelect,
 		presence,
@@ -74,7 +78,12 @@ export const StoryCard: React.FC<StoryCardProps> = props => {
 	const flagged = storyProblems(story.problems).length > 0;
 
 	return (
-		<div className={classNames('story-card', {loading: !!loading})}>
+		<div
+			className={classNames('story-card', {
+				loading: !!loading,
+				'with-menu': !!onPurge
+			})}
+		>
 			<SelectableCard
 				{...otherProps}
 				disabled={!!loading}
@@ -174,6 +183,13 @@ export const StoryCard: React.FC<StoryCardProps> = props => {
 					)}
 				</CardContent>
 			</SelectableCard>
+			{onPurge && (
+				<StoryCardMenu
+					disabled={!!loading}
+					name={story.name}
+					onPurge={onPurge}
+				/>
+			)}
 		</div>
 	);
 };

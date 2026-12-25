@@ -1,5 +1,5 @@
 import * as React from 'react';
-import {useParams} from 'react-router-dom';
+import {Redirect, useParams} from 'react-router-dom';
 import {MainContent} from '../../components/container/main-content';
 import {DocumentTitle} from '../../components/document-title/document-title';
 import {DialogsContextProvider} from '../../dialogs';
@@ -7,7 +7,7 @@ import {AssetScopeProvider} from '../../dialogs/sliders-assets/asset-store-conte
 import {lockedPassages} from '../../store/persistence/server/presence';
 import {useServerSyncContext} from '../../store/persistence/server/use-server-sync';
 import {usePrefsContext} from '../../store/prefs';
-import {Passage, storyWithId} from '../../store/stories';
+import {Passage, storyWithId, useStoriesContext} from '../../store/stories';
 import {brokenLinkGhosts} from '../../util/broken-link-ghosts';
 import {
 	UndoableStoriesContextProvider,
@@ -140,6 +140,16 @@ export const InnerStoryEditRoute: React.FC = () => {
 
 export const StoryEditRoute: React.FC = () => {
 	const {storyId} = useParams<{storyId: string}>();
+	const {stories} = useStoriesContext();
+	const here = stories.some(story => story.id === storyId);
+	const wasHere = React.useRef('');
+
+	if (here) {
+		wasHere.current = storyId;
+	} else if (wasHere.current === storyId) {
+		// Deleted in another tab while it was open in this one.
+		return <Redirect to="/" />;
+	}
 
 	// Assets belong to the story being edited, and every asset dialog opens from this
 	// route, so the scope is set once, here, above the dialog stack.

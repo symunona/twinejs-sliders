@@ -67,10 +67,14 @@ export const DeleteStoryButton: React.FC<DeleteStoryButtonProps> = ({
 		// browser.
 
 		if (alsoRemoveFromServer) {
-			void onRemoveFromServer?.(story);
 			// Gone for everyone: its library binding goes too. Kept otherwise — the
 			// story still lives on the server, and its binding resolves names there.
-			void unbindStory(story.id);
+			// A server that refuses leaves the story in the library, as "On server".
+			Promise.resolve(onRemoveFromServer?.(story))
+				.then(() => unbindStory(story.id))
+				.catch(error =>
+					console.warn('Could not remove a story from the server', error)
+				);
 		}
 
 		setAlsoRemoveFromServer(false);

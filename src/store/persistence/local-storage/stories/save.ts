@@ -93,6 +93,32 @@ export function deletePassage(
 }
 
 /**
+ * Deletes whatever passages of a story are left once the ones this tab knows are gone:
+ * another tab may have added some. Nothing would ever load or delete them again.
+ */
+export function deleteLeftoverPassages(
+	transaction: StorageTransaction,
+	storyId: string
+) {
+	for (const id of transaction.passageIds.split(',')) {
+		const saved = id && window.localStorage.getItem(`twine-passages-${id}`);
+
+		// Cheap test first: this reads every passage there is.
+		if (!saved || !saved.includes(storyId)) {
+			continue;
+		}
+
+		try {
+			if (JSON.parse(saved).story === storyId) {
+				deletePassageById(transaction, id);
+			}
+		} catch {
+			// Not ours to judge.
+		}
+	}
+}
+
+/**
  * Deletes a passage from local storage by ID only.
  */
 export function deletePassageById(

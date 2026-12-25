@@ -1,0 +1,19 @@
+@import '../../styles/metrics.css';
+
+.story-card,
+.ghost-story-card {
+	position: relative;
+}
+
+/* Beside the selectable card, not in it: a button within a button is neither. */
+
+.story-card-menu {
+	position: absolute;
+	right: calc(var(--grid-size) / 2);
+	top: calc(var(--grid-size) / 2);
+}
+
+.story-card.with-menu h2,
+.ghost-story-card.with-menu h2 {
+	padding-right: calc(var(--grid-size) * 3);
+}

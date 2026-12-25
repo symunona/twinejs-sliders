@@ -13,6 +13,7 @@
 
 import {v4 as uuid} from '@lukeed/uuid';
 import * as React from 'react';
+import {storyDeletedElsewhere} from '../local-storage/stories/use-deleted-elsewhere';
 import {getAppInfo} from '../../../util/app-info';
 import {unusedName} from '../../../util/unused-name';
 import {usePrefsContext} from '../../prefs';
@@ -121,6 +122,15 @@ export interface ServerSyncActions {
 	checkout(storyId: string, options?: {withArt?: boolean}): Promise<void>;
 	/** Tombstones the story on the server. Local text is untouched. */
 	removeFromServer(storyId: string, purge?: boolean): Promise<void>;
+	/**
+	 * Erases the story for good, here, on the server or both. Not undoable: no tombstone
+	 * and no history are kept. The server goes first, so if it refuses, nothing is lost.
+	 * What is not asked for is left alone: a story kept here stops syncing.
+	 */
+	purge(
+		storyId: string,
+		from: {client?: boolean; server?: boolean}
+	): Promise<void>;
 	/** `PUT ?revive=1` — restarts the same rev chain after a tombstone. */
 	republish(story: Story): Promise<void>;
 	/** Re-`GET` the current rev, then `PUT If-Match` with it. */
@@ -181,6 +191,7 @@ export interface ServerSyncContextProps {
 const noopActions: ServerSyncActions = {
 	checkout: async () => undefined,
 	publish: async () => undefined,
+	purge: async () => undefined,
 	refresh: async () => undefined,
 	removeFromServer: async () => undefined,
 	republish: async () => undefined,
@@ -555,6 +566,11 @@ export function useServerSync(): ServerSyncContextProps {
 				records: recordStore,
 				server: server ? {deleted: server.deleted, rev: server.rev} : undefined
 			});
+
+			// Deleted from the library while that was being worked out.
+			if (!storiesRef.current.some(({id}) => id === story.id)) {
+				return;
+			}
 
 			switch (decision) {
 				case 'pull':
@@ -1038,13 +1054,47 @@ export function useServerSync(): ServerSyncContextProps {
 		[client, refresh, setStoryProgress]
 	);
 
+	// Another tab deleted a story, and maybe the server's copy with it. The server does not
+	// tell: to it, all tabs of a browser are one client. Without a look, this tab would go
+	// on offering to check out a story that is no more. A moment later, because a plain
+	// delete reaches the server after it reaches storage.
+	React.useEffect(() => {
+		if (!client) {
+			return;
+		}
+
+		let timer: ReturnType<typeof setTimeout> | undefined;
+
+		function handleStorage(event: StorageEvent) {
+			if (storyDeletedElsewhere(event)) {
+				clearTimeout(timer);
+				timer = setTimeout(() => void refresh(), 1000);
+			}
+		}
+
+		window.addEventListener('storage', handleStorage);
+
+		return () => {
+			clearTimeout(timer);
+			window.removeEventListener('storage', handleStorage);
+		};
+	}, [client, refresh]);
+
 	const removeFromServer = React.useCallback(
 		async (storyId: string, purge = false) => {
 			if (!client) {
 				return;
 			}
 
-			await client.deleteStory(storyId, purge);
+			try {
+				await client.deleteStory(storyId, purge);
+			} catch (error) {
+				// Already gone is what was asked for.
+				if (!isServerError(error) || !error.gone) {
+					throw error;
+				}
+			}
+
 			queue?.cancel(storyId);
 			deleteSyncRecord(storyId);
 
@@ -1058,6 +1108,60 @@ export function useServerSync(): ServerSyncContextProps {
 
 			setRecords({...allSyncRecords()});
 			await refresh();
+		},
+		[client, queue, refresh]
+	);
+
+	const purge = React.useCallback(
+		async (storyId: string, from: {client?: boolean; server?: boolean}) => {
+			const held = () =>
+				storiesRef.current.find(story => story.id === storyId);
+			const synced = held()?.sync === true;
+			const setSynced = (sync: boolean) =>
+				dispatchRef.current({props: {sync}, storyId, type: 'updateStory'});
+
+			if (from.server) {
+				if (!client) {
+					throw new Error('No server is set up.');
+				}
+
+				// Before the request, not after: an autosave between the two would put the
+				// story straight back.
+				if (synced) {
+					setSynced(false);
+				}
+
+				await queue?.settle(storyId);
+
+				try {
+					await client.deleteStory(storyId, true);
+				} catch (error) {
+					// Already gone is what was asked for.
+					if (!isServerError(error) || !error.gone) {
+						if (synced && held()) {
+							setSynced(true);
+						}
+
+						throw error;
+					}
+				}
+
+				setIndex(current => current.filter(entry => entry.id !== storyId));
+			}
+
+			if (from.client) {
+				await queue?.settle(storyId);
+
+				if (held()) {
+					dispatchRef.current({storyId, type: 'deleteStory'});
+				}
+			}
+
+			deleteSyncRecord(storyId);
+			setRecords({...allSyncRecords()});
+
+			// Not awaited: it is done, whatever the next look at the server says.
+			void refresh();
 		},
 		[client, queue, refresh]
 	);
@@ -1180,6 +1284,7 @@ export function useServerSync(): ServerSyncContextProps {
 			actions: {
 				checkout,
 				publish,
+				purge,
 				refresh,
 				removeFromServer,
 				republish,
@@ -1216,6 +1321,7 @@ export function useServerSync(): ServerSyncContextProps {
 			presence,
 			progress,
 			publish,
+			purge,
 			records,
 			refresh,
 			removeFromServer,

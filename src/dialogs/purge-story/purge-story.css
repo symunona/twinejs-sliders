@@ -1,0 +1,22 @@
+@import '../../styles/colors.css';
+@import '../../styles/metrics.css';
+
+.purge-story-dialog p {
+	margin: 0 0 var(--grid-size) 0;
+}
+
+.purge-story-dialog .purge-story-name {
+	font-weight: bold;
+	overflow-wrap: anywhere;
+}
+
+.purge-story-dialog .purge-story-warning {
+	background: var(--faint-red);
+	border-radius: var(--corner-round);
+	padding: var(--control-inner-padding) var(--grid-size);
+}
+
+.purge-story-dialog ul {
+	margin: 0 0 var(--grid-size) 0;
+	padding-left: var(--ui-gap);
+}

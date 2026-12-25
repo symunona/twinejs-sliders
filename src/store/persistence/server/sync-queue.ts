@@ -293,6 +293,19 @@ export class SyncQueue {
 		this.pending.delete(storyId);
 	}
 
+	/**
+	 * `cancel`, and wait out a push already on the wire. For a purge: a write that lands
+	 * after the story was erased would create it again.
+	 */
+	async settle(storyId: string): Promise<void> {
+		const inFlight = this.pending.get(storyId)?.inFlight;
+
+		this.cancel(storyId);
+		await inFlight;
+		// A push that failed on a conflict may have queued itself again.
+		this.cancel(storyId);
+	}
+
 	/** Pushes everything waiting. `keepalive` is for the `visibilitychange` handler. */
 	async flushAll(options: {keepalive?: boolean} = {}): Promise<void> {
 		await Promise.all(

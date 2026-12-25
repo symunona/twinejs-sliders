@@ -452,6 +452,29 @@ from server* checkbox, off by default. Removing from the server tombstones it �
 editor's copy flips to `gone`, text intact, **Republish** (`PUT ?revive=1`) restarting the
 same rev chain, and the history in `revs/` survives the whole round trip.
 
+**Purge.** Card → ⋯ → *Purge…* (local and ghost cards). Dialog asks the server fresh, says
+where the story is, offers only what applies:
+
+| Where | Buttons |
+|---|---|
+| here + server | This Browser / Server / Both |
+| here only, or no server set | This Browser |
+| server only | Server |
+| server unreachable | This Browser, "may be there too" |
+
+- Server = `DELETE ?purge=1`: no tombstone, no history, no undo. Goes first; refused → nothing
+  deleted here.
+- This Browser → server copy becomes a ghost. Back only by *Check out*, never by itself.
+- Server → copy here stays, `sync: false`, never re-pushed. Same for other browsers (`gone`).
+- Warns: copies differ, someone has it open.
+- Pictures stay in the library, always.
+
+**Deleted in one tab, back from another** (fixed). Each tab holds every story in memory and
+saves whole stories. The hub skips the sender's client id = all tabs of one browser, so the
+other tab found out by poll, set `sync: false`, and that save wrote the story back. Now tabs
+drop it on the `storage` event (`use-deleted-elsewhere.ts`), and a save for a story not in
+state is a no-op.
+
 ### Sync state
 
 Local side table, one small record per story, not on the `Story`:

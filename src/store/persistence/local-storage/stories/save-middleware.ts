@@ -8,6 +8,7 @@ import {
 } from '../../../stories';
 import {isPersistablePassageChange} from '../../persistable-changes';
 import {
+	deleteLeftoverPassages,
 	deletePassageById,
 	deleteStory,
 	doUpdateTransaction,
@@ -123,6 +124,7 @@ export function saveMiddleware(state: StoriesState, action: StoriesAction) {
 					deletePassageById(transaction, passage.id);
 				}
 
+				deleteLeftoverPassages(transaction, story.id);
 				deleteStory(transaction, story);
 			});
 			break;

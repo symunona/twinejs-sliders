@@ -12,6 +12,7 @@ import {ConfirmButton} from '../control/confirm-button';
 import {IconButton} from '../control/icon-button';
 import './ghost-story-card.css';
 import {StoryCardAuthors} from './story-card-authors';
+import {StoryCardMenu} from './story-card-menu';
 import {StoryCardTitle} from './story-card-title';
 import {StoryProblems} from './story-problems';
 
@@ -30,6 +31,8 @@ export interface GhostStoryCardProps {
 	onLoadProblems?: () => Promise<unknown>;
 	/** Asks for `created`. */
 	onPeekCreated?: () => void;
+	/** Asks to erase the story. Omitted, no menu. */
+	onPurge?: () => void;
 	/**
 	 * The checkout running for this story, if one is. It outlives the card: somebody who
 	 * leaves the library and comes back finds the bar where it is by then.
@@ -121,8 +124,16 @@ const CheckoutBar: React.FC<{progress?: CheckoutProgress}> = ({progress}) => {
 };
 
 export const GhostStoryCard: React.FC<GhostStoryCardProps> = props => {
-	const {created, entry, onCheckOut, onDelete, onLoadProblems, onPeekCreated, progress} =
-		props;
+	const {
+		created,
+		entry,
+		onCheckOut,
+		onDelete,
+		onLoadProblems,
+		onPeekCreated,
+		onPurge,
+		progress
+	} = props;
 	const buttonRef = React.useRef<HTMLSpanElement>(null);
 	const deleteRef = React.useRef<HTMLSpanElement>(null);
 	const [asked, setAsked] = React.useState(false);
@@ -194,7 +205,8 @@ export const GhostStoryCard: React.FC<GhostStoryCardProps> = props => {
 		<div
 			aria-busy={busy}
 			className={classNames('ghost-story-card', {
-				active: busy || !!checkOutError || !!deleteError
+				active: busy || !!checkOutError || !!deleteError,
+				'with-menu': !!onPurge
 			})}
 			data-story-name={entry.name}
 			data-testid="ghost-story-card"
@@ -288,6 +300,9 @@ export const GhostStoryCard: React.FC<GhostStoryCardProps> = props => {
 					)}
 				</CardContent>
 			</Card>
+			{onPurge && (
+				<StoryCardMenu disabled={busy} name={entry.name} onPurge={onPurge} />
+			)}
 		</div>
 	);
 };

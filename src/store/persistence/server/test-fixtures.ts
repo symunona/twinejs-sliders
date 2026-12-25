@@ -84,6 +84,7 @@ export function testSyncContext(
 			checkout: jest.fn().mockResolvedValue(undefined),
 			publish: jest.fn().mockResolvedValue(undefined),
 			refresh: jest.fn().mockResolvedValue(undefined),
+			purge: jest.fn().mockResolvedValue(undefined),
 			removeFromServer: jest.fn().mockResolvedValue(undefined),
 			republish: jest.fn().mockResolvedValue(undefined),
 			resolveKeepMine: jest.fn().mockResolvedValue(undefined),
