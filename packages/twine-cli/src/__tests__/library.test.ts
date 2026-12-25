@@ -2,6 +2,7 @@
 
 import type {LibRecord} from '@sliders/asset-library';
 import {catalogFromManifest, unusedAssets} from '../assets';
+import {run} from '../cmd/assets';
 import {Http, HttpSource} from '../source/http';
 import {libraryManifest} from '../source/library';
 
@@ -81,4 +82,26 @@ it('takes the bytes from the library by hash', async () => {
 
 	expect((await http.assetBytes('s1', 'a3')).toString()).toBe('"bytes"');
 	expect(asked).toEqual(['/lib/assets/a3', '/lib/blobs/sha-a3']);
+});
+
+it('lists a pack\'s art as shared, never as unused', async () => {
+	const out: string[] = [];
+	const ctx = (flags: object) =>
+		({
+			flags,
+			out: (line: string) => out.push(line),
+			source: {
+				assetPath: async () => undefined,
+				body: async () => ({passages: []}),
+				list: async () => [{id: 's1', name: 'S'}],
+				manifest: async () => libraryManifest(records, 's1'),
+				meta: async () => ({id: 's1', name: 'S'})
+			}
+		}) as never;
+
+	await run(ctx({}), ['s1']);
+	expect(out.map(line => line.split(' ').pop())).toEqual(['unused', 'shared']);
+	out.length = 0;
+	await run(ctx({unused: true}), ['s1']);
+	expect(out).toHaveLength(1);
 });

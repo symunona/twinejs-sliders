@@ -146,7 +146,7 @@ export async function run(ctx: Ctx, args: string[]): Promise<number> {
 	if (onlyUnused) {
 		const used = referencedAssetIds(all, catalog, cover, languages);
 
-		rows = rows.filter(row => row.id !== '' && !used.has(row.id));
+		rows = rows.filter(row => row.id !== '' && !used.has(row.id) && !catalog.byId.get(row.id)?.attached);
 	}
 
 	// Only the listing can say "unused"; inside a scene every row is used by definition.
@@ -221,7 +221,8 @@ export async function run(ctx: Ctx, args: string[]): Promise<number> {
 		}
 
 		if (unused && row.id !== '' && !unused.has(row.id)) {
-			columns.push('  unused');
+			// A pack's art is somebody else's to call unused.
+			columns.push(blob?.attached ? '  shared' : '  unused');
 		}
 
 		ctx.out(columns.join(' ').trimEnd());
