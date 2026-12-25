@@ -200,6 +200,14 @@ async function putAsset(
 ): Promise<number> {
 	const meta = await resolveStory(ctx.source, {kind: 'story', story: storySpec});
 	const manifest = await ctx.source.manifest(meta.id);
+
+	if (manifest.library) {
+		throw new CliError(
+			`the art of ${meta.name} is in the shared asset library: change it in the editor`,
+			EXIT.usage
+		);
+	}
+
 	const bytes = await readFile(file);
 	const hash = createHash('sha256').update(bytes).digest('hex');
 	const mime = MIME_BY_EXT[extname(file).toLowerCase()] ?? 'application/octet-stream';

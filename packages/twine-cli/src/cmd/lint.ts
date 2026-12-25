@@ -260,7 +260,8 @@ async function applyFixes(
 		.filter((block): block is NonNullable<typeof block> => block !== undefined)
 		.map(block => parseScene(block.text).scene);
 
-	if (catalog) {
+	// The library's art is not this story's to prune.
+	if (catalog && !catalog.manifest.library) {
 		const unused = unusedAssets(
 			scenes,
 			catalog,

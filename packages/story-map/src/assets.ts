@@ -620,5 +620,7 @@ export function unusedAssets(
 ): AssetRow[] {
 	const used = referencedAssetIds(scenes, catalog, cover, languages);
 
-	return catalogRows(catalog).filter(row => !used.has(row.id));
+	return catalogRows(catalog).filter(
+		row => !used.has(row.id) && !catalog.byId.get(row.id)?.attached
+	);
 }

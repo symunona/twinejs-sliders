@@ -8,6 +8,8 @@
  * local implementation of this interface to fall back to.
  */
 
+import {randomUUID} from 'node:crypto';
+import type {BindingRecord} from '@sliders/asset-library';
 import {Http} from './source/http';
 import type {Config, Manifest, StoryBody, WriteClient} from './types';
 
@@ -66,6 +68,26 @@ export class HttpWriteClient implements WriteClient {
 			body: new Uint8Array(bytes),
 			headers: {'Content-Type': mime || 'application/octet-stream', 'X-Asset-Hash': hash},
 			method: 'PUT'
+		});
+	}
+
+	async bindLibrary(storyId: string, name: string, from: string): Promise<void> {
+		const theirs = await this.http.json<BindingRecord>(`/lib/bindings/${enc(from)}`);
+		const own = randomUUID();
+		const create = (path: string, body: object) =>
+			this.http.send(`/lib/${path}`, {
+				body: JSON.stringify(body),
+				headers: {'Content-Type': 'application/json', 'If-None-Match': '*'},
+				method: 'PUT'
+			});
+
+		await create(`collections/${own}`, {id: own, kind: 'story', name, type: 'collection'});
+		await create(`bindings/${enc(storyId)}`, {
+			collections: [theirs.own, ...(theirs.collections ?? [])],
+			id: storyId,
+			own,
+			refs: theirs.refs ?? [],
+			type: 'binding'
 		});
 	}
 

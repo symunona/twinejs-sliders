@@ -4,12 +4,13 @@ import type {LibraryAssetStore} from '../../store/asset-library/story-asset-stor
 
 /** The story's library as a `story-map` manifest. Built on demand, never cached stale. */
 function manifestOf(
-	assets: Manifest['assets'],
+	assets: (Manifest['assets'][number] & {own?: boolean})[],
 	characters: unknown[]
 ): Manifest {
 	return {
 		assets: assets.map(asset => ({
 			animated: asset.animated,
+			...(asset.own === false ? {attached: true} : {}),
 			bytes: asset.bytes,
 			h: asset.h,
 			hash: asset.hash,

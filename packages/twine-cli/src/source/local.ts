@@ -14,7 +14,9 @@ import {readFile, readdir, stat} from 'node:fs/promises';
 import {join} from 'node:path';
 import {gunzipSync} from 'node:zlib';
 import {CliError, EXIT} from '../types';
+import type {LibRecord} from '@sliders/asset-library';
 import type {Manifest, RevisionRow, Source, StoryBody, StoryMeta} from '../types';
+import {libraryManifest} from './library';
 
 /**
  * The names a blob can have on disk — `assetExtensions` in `server/store/assets.go`. Tried in
@@ -145,7 +147,36 @@ export class LocalSource implements Source {
 		return JSON.parse(gunzipSync(gz).toString('utf8')) as StoryBody;
 	}
 
+	private async records(): Promise<LibRecord[]> {
+		const out: LibRecord[] = [];
+
+		for (const type of ['collection', 'asset', 'character', 'binding']) {
+			const dir = join(this.dataDir, 'lib', 'records', type);
+			const files = await readdir(dir).catch(() => [] as string[]);
+
+			for (const file of files.filter(name => name.endsWith('.json'))) {
+				const record = await readJson<LibRecord>(join(dir, file));
+
+				if (record) {
+					out.push(record);
+				}
+			}
+		}
+
+		return out;
+	}
+
+	private libraryBlob(sha: string): string {
+		return join(this.dataDir, 'lib', 'blobs', sha.slice(0, 2), sha);
+	}
+
 	async manifest(storyId: string): Promise<Manifest> {
+		const library = libraryManifest(await this.records(), storyId);
+
+		if (library) {
+			return library;
+		}
+
 		const stored = await readJson<StoredManifest>(join(this.storyDir(storyId), 'assets.json'));
 		const meta = await this.meta(storyId);
 		const manifest: Manifest = {
@@ -168,6 +199,14 @@ export class LocalSource implements Source {
 	}
 
 	async assetPath(storyId: string, assetId: string): Promise<string | undefined> {
+		const record = await readJson<LibRecord>(
+			join(this.dataDir, 'lib', 'records', 'asset', `${assetId}.json`)
+		);
+
+		if (record?.type === 'asset') {
+			return this.libraryBlob(record.blob);
+		}
+
 		for (const ext of ASSET_EXTENSIONS) {
 			const path = join(this.storyDir(storyId), 'assets', assetId + ext);
 

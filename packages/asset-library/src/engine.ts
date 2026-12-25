@@ -311,6 +311,9 @@ const MAX_NAME_CLASHES = 20;
 /** Blob fetches one prefetch keeps in flight. */
 const PREFETCH_PARALLEL = 4;
 
+/** Attached packs up to this size are kept local whole for an open story. */
+export const PREFETCH_PACK_BYTES = 100e6;
+
 type Listener<T> = (event: T) => void;
 
 function randomUuid(): string {
@@ -2547,8 +2550,8 @@ export class LibraryEngine {
 	}
 
 	/**
-	 * Fetches every missing blob (not sidecars) of the story's collections, a few at a
-	 * time. Progress is in `status().loadingArt`. A call while one runs for the same story
+	 * Fetches every missing blob (not sidecars) of the story's collections (of a pack over
+	 * `PREFETCH_PACK_BYTES`: what the story uses), a few at a time. Progress is in `status().loadingArt`. A call while one runs for the same story
 	 * joins it, and that run makes one more pass for records that landed meanwhile.
 	 */
 	prefetch(storyId: string): Promise<void> {
@@ -2591,12 +2594,23 @@ export class LibraryEngine {
 			return;
 		}
 
-		const collections = new Set([binding.own, ...(binding.collections ?? [])]);
+		const collections = new Set([binding.own]);
+		const refs = new Set(binding.refs ?? []);
 		const missing = new Set<string>();
+
+		// A pack for a whole season is gigabytes: of a big one, only what the story uses.
+		// The rest comes when it is looked at.
+		for (const id of binding.collections ?? []) {
+			const bytes = this.assets(id).reduce((sum, a) => sum + (a.bytes ?? 0), 0);
+
+			if (bytes <= PREFETCH_PACK_BYTES) {
+				collections.add(id);
+			}
+		}
 
 		for (const asset of this.assets()) {
 			if (
-				collections.has(asset.collection) &&
+				(collections.has(asset.collection) || refs.has(asset.id)) &&
 				!missing.has(asset.blob) &&
 				!(await this.blobs.has(asset.blob))
 			) {

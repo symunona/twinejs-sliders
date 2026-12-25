@@ -192,6 +192,21 @@ async function openLibrary({server, token}: {server: string; token: string}) {
 	return engine;
 }
 
+/** The story's translation: one it names (that may be in a shared collection), else its own. */
+function langOf(
+	engine: LibraryEngine,
+	story: Story,
+	lang: string
+): AssetRecord | undefined {
+	const resolver = engine.resolver(story.id);
+	const own = engine.binding(story.id)?.own;
+
+	return [
+		...storyLanguages(story.passages).map(name => resolver.asset(name)),
+		...(own ? engine.assets(own) : [])
+	].find(asset => asset?.kind === 'lang' && asset.lang === lang);
+}
+
 async function main() {
 	const {positionals, values} = parseArgs({
 		allowPositionals: true,
@@ -223,10 +238,7 @@ async function main() {
 
 		const stamped = stamp(story);
 		const engine = await openLibrary(live);
-		const own = engine.binding(storyId)?.own;
-		const before = engine
-			.assets(own ?? '')
-			.find(asset => asset.kind === 'lang' && asset.lang === lang);
+		const before = langOf(engine, story, lang);
 		const lines: Work['lines'] = {};
 
 		await engine.dispose();
@@ -296,9 +308,7 @@ async function main() {
 			engine.binding(storyId) ?? engine.createStory(storyId, {name: story.name});
 		const mine = engine.assets(own);
 		const fields = {lang, lines, main: work.main};
-		const existing = mine.find(
-			asset => asset.kind === 'lang' && asset.lang === lang
-		);
+		const existing = langOf(engine, stamped, lang);
 		let asset: AssetRecord | undefined;
 
 		if (existing) {

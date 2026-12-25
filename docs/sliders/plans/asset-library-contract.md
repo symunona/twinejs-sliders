@@ -9,7 +9,7 @@ Deviations from plan 2, on purpose:
   `pixelHash` / `phash` stored on asset records.
 - Usage and story → collection binding are their own record type `binding`. Story sync
   untouched.
-- Every client syncs **all records** (small JSON). Blobs fetched lazily, prefetched for
+- Every client syncs **all records** (small JSON). Blobs fetched lazily, prefetched (of a pack over 100 MB only the binding's `refs`) for
   collections bound to a locally open story.
 
 ## Record envelope

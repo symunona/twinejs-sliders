@@ -87,6 +87,8 @@ export interface WriteClient {
 	): Promise<{id: string; rev: number; updatedAt: string; bytes: number}>;
 	putManifest(storyId: string, manifest: Manifest, ifMatch: number): Promise<{rev: number}>;
 	putAsset(storyId: string, assetId: string, bytes: Buffer, hash: string, mime: string): Promise<void>;
+	/** The new story sees the same library art as `from`, in a collection of its own. */
+	bindLibrary(storyId: string, name: string, from: string): Promise<void>;
 	deleteStory(storyId: string, purge: boolean): Promise<void>;
 	restore(storyId: string, rev: number): Promise<{rev: number; restoredFrom: number; missingAssets: string[]}>;
 	ping(): Promise<Record<string, unknown>>;

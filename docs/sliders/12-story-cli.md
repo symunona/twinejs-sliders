@@ -223,6 +223,9 @@ twine-cli cat ep3:a_8f21 -o tmp/bg.webp      # local mode: print the store path 
 twine-cli put ep3:tavern-dawn tmp/new.webp --kind bg     # bg|obj|object|frame|fx|sound
 ```
 
+Store with the shared library: `assets`, `lint`, `cat` read it (what the editor reads), not
+`assets.json`. `put` of an asset is refused there, `copy` shares the records, no bytes.
+
 `put` on unknown asset name create it: assign id, `PUT` bytes with `X-Asset-Hash`, add
 manifest entry. Known name or id replace bytes.
 

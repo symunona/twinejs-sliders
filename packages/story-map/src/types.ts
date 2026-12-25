@@ -45,11 +45,15 @@ export interface AssetMetaRow {
 	/** Absent in old manifests. Only the size check reads it. */
 	animated?: boolean;
 	ownerCharacter?: string;
+	/** Lives in a shared collection the story attaches. Never called unused: other stories use it. */
+	attached?: boolean;
 	/** Present on a particle emitter. Only `sprite` is read here: art by name. */
 	particles?: {sprite?: string};
 }
 
 export interface Manifest {
+	/** Read from the shared asset library. The per-story manifest it stands for can not be written. */
+	library?: boolean;
 	version: number;
 	assets: AssetMetaRow[];
 	characters: unknown[];

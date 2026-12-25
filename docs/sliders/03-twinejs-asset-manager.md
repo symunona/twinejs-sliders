@@ -107,6 +107,12 @@ interface AssetMeta {
 }
 ```
 
+## Big shared packs
+
+Attached pack > 100 MB (a whole season of decks): a story fetches only the art it names, rest on
+click. Own collection and small packs: whole, as before. `PREFETCH_PACK_BYTES`, `engine.ts`.
+`unused` counts own art only, never a pack's.
+
 ## UI — the Library (D7/D8)
 
 Story toolbar **Assets** → Library dialog, opens maximized.

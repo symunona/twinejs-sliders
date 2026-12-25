@@ -8,6 +8,7 @@
 
 import {CliError, EXIT} from '../types';
 import type {Manifest, RevisionRow, Source, StoryBody, StoryMeta} from '../types';
+import {libraryManifest, libraryRecords} from './library';
 
 /** `https://host/` and `https://host/api/v1` mean the same thing to a human. */
 export function apiBase(url: string): string {
@@ -182,7 +183,27 @@ export class HttpSource implements Source {
 		return this.http.json<StoryBody>(path);
 	}
 
+	/** The shared library where the store runs one and it knows the story, else `assets.json`. */
 	async manifest(storyId: string): Promise<Manifest> {
+		return (await this.fromLibrary(storyId)) ?? this.ownManifest(storyId);
+	}
+
+	private async fromLibrary(storyId: string): Promise<Manifest | undefined> {
+		const known = await this.http.send(`/lib/bindings/${enc(storyId)}`, {}, [404]);
+
+		if (!known.ok) {
+			return undefined;
+		}
+
+		return libraryManifest(
+			await libraryRecords(since =>
+				this.http.json(`/lib/changes?since=${since}&limit=2000`)
+			),
+			storyId
+		);
+	}
+
+	private async ownManifest(storyId: string): Promise<Manifest> {
 		const raw = await this.http.json<Partial<Manifest>>(`/stories/${enc(storyId)}/assets`);
 
 		return {
@@ -200,7 +221,11 @@ export class HttpSource implements Source {
 	}
 
 	async assetBytes(storyId: string, assetId: string): Promise<Buffer> {
-		const response = await this.http.send(`/stories/${enc(storyId)}/assets/${enc(assetId)}`);
+		const record = await this.http.send(`/lib/assets/${enc(assetId)}`, {}, [400, 404]);
+		const path = record.ok
+			? `/lib/blobs/${((await record.json()) as {blob: string}).blob}`
+			: `/stories/${enc(storyId)}/assets/${enc(assetId)}`;
+		const response = await this.http.send(path);
 
 		return Buffer.from(await response.arrayBuffer());
 	}

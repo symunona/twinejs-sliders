@@ -125,7 +125,13 @@ export async function run(ctx: Ctx, args: string[]): Promise<number> {
 	// never collide, and on the day one does a 412 beats replacing someone's story.
 	const written = await ctx.write.putStory(clone.body.id, clone.body, 0);
 
-	const assets = await copyAssets(ctx, sourceId, clone.body.id, mode);
+	const assets = await copyAssets(
+		ctx,
+		sourceId,
+		clone.body.id,
+		clone.body.name,
+		mode
+	);
 
 	if (ctx.json) {
 		ctx.out(
@@ -173,6 +179,8 @@ interface AssetReport {
 	mode: AssetMode;
 	/** Blobs re-uploaded under the new story id. */
 	copied: number;
+	/** The art is in the shared library, same records. */
+	library?: boolean;
 	/** Manifest entries carried over without their bytes. */
 	linked: number;
 	bytes: number;
@@ -186,6 +194,7 @@ async function copyAssets(
 	ctx: Ctx,
 	sourceId: string,
 	targetId: string,
+	targetName: string,
 	mode: AssetMode
 ): Promise<AssetReport> {
 	const result: AssetReport = {
@@ -205,6 +214,16 @@ async function copyAssets(
 	}
 
 	const manifest = await ctx.source.manifest(sourceId);
+
+	if (manifest.library) {
+		// One file per picture in the library: the copy points at the same ones.
+		await ctx.write.bindLibrary(targetId, targetName, sourceId);
+		result.linked = manifest.assets.length;
+		result.library = true;
+
+		return result;
+	}
+
 	const absent = new Set(manifest.missing ?? []);
 	const rows: AssetMetaRow[] = [];
 
@@ -276,6 +295,8 @@ function report(
 
 	if (mode === 'none') {
 		ctx.out('  assets    none — the new story starts with an empty manifest');
+	} else if (assets.library) {
+		ctx.out(`  assets    ${assets.linked} in the shared library, no bytes copied`);
 	} else if (mode === 'link') {
 		ctx.out(
 			`  assets    ${assets.linked} manifest entries linked, no bytes copied`

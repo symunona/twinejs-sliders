@@ -2,6 +2,7 @@
  * @jest-environment node
  */
 import {CollectionNotEmptyError, NameTakenError} from '../../transport';
+import {PREFETCH_PACK_BYTES} from '../../engine';
 import {png} from '../../testing/fixtures';
 import {byName, names, shaOf, team, upload} from '../../testing/scenario';
 import {World} from '../../testing/world';
@@ -69,6 +70,23 @@ describe('F. collections and sharing', () => {
 		await upload(ana, tavern.id, 'door', 'gold');
 		await world.settle();
 		expect(await bo.blobs.has(await shaOf('gold'))).toBe(true);
+	});
+
+	it('F2b2: of a very big pack, only what the story uses', async () => {
+		const {world, ana, bo, tavern} = await team();
+		const night = await upload(ana, tavern.id, 'night', 'night');
+		const door = await upload(ana, tavern.id, 'door', 'gold');
+
+		ana.engine.updateAsset(door.id, {bytes: PREFETCH_PACK_BYTES + 1});
+		bo.engine.createStory('S', {name: 'S'});
+		await world.settle();
+		bo.engine.setRefs('S', [night.id]);
+		bo.engine.bind('S', [tavern.id]);
+		await bo.engine.openStory('S');
+		await world.settle();
+
+		expect(await bo.blobs.has(night.blob)).toBe(true);
+		expect(await bo.blobs.has(door.blob)).toBe(false);
 	});
 
 	it('F2c: an open story reports its art prefetch as done of total, then nothing', async () => {
