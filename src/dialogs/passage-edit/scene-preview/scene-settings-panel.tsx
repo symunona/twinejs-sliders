@@ -70,6 +70,12 @@ import type {
 } from '@sliders/scene-types';
 import {formatNumber, formatValue} from '@sliders/scene-edit';
 import {CheckboxButton} from '../../../components/control/checkbox-button';
+import {
+	HeavyNote,
+	heaviest,
+	useHeavyReason
+} from '../../sliders-assets/heavy-mark';
+import type {HeavyAsset} from '../../sliders-assets/heavy-mark';
 import {PreviewSelect} from '../../../components/control/preview-select';
 import {TextSelect} from '../../../components/control/text-select';
 import {NumberField} from './number-field';
@@ -106,6 +112,8 @@ export interface SceneSettingsPanelProps {
 	assetNames?: {backgrounds: string[]; audio: string[]};
 	/** A backdrop's thumbnail, by name, for the backdrop picker. Absent = names only. */
 	bgPreview?: (name: string) => React.ReactNode;
+	/** The backdrop's art when it is an animated picture over the limit. */
+	bgHeavy?: (name: string) => HeavyAsset | undefined;
 	/**
 	 * Passages `from:` may name: the story's scene passages, this one left out. A value the
 	 * scene states but the list lacks is always offered.
@@ -424,6 +432,8 @@ interface SettingRowProps {
 	stated?: boolean;
 	/** Removes the key (or the part of it this row owns). Absent: no X. */
 	onReset?: () => void;
+	/** Something wrong with the value, under it. */
+	note?: React.ReactNode;
 	resetLabel: string;
 	testId?: string;
 }
@@ -436,6 +446,7 @@ const SettingRow: React.FC<SettingRowProps> = ({
 	children,
 	fallback,
 	label,
+	note,
 	onReset,
 	resetLabel,
 	stated,
@@ -467,6 +478,7 @@ const SettingRow: React.FC<SettingRowProps> = ({
 		{fallback !== undefined && (
 			<span className="beat-prop-default">{fallback}</span>
 		)}
+		{note && <div className="beat-prop-note">{note}</div>}
 	</div>
 );
 
@@ -517,6 +529,7 @@ function loopChoice(loop: MusicLoop | undefined): string {
 
 export const SceneSettingsPanel: React.FC<SceneSettingsPanelProps> = ({
 	assetNames,
+	bgHeavy,
 	bgPreview,
 	camera,
 	cameraLockedReason,
@@ -529,6 +542,7 @@ export const SceneSettingsPanel: React.FC<SceneSettingsPanelProps> = ({
 	templates
 }) => {
 	const {t} = useTranslation();
+	const heavyReason = useHeavyReason();
 
 	if (!editable || !scene) {
 		return null;
@@ -557,6 +571,8 @@ export const SceneSettingsPanel: React.FC<SceneSettingsPanelProps> = ({
 		typeof scene.bg === 'string' ? scene.bg : undefined
 	);
 	const bgFx = scene.bgFx;
+	const heavyBg =
+		typeof scene.bg === 'string' ? bgHeavy?.(scene.bg) : undefined;
 	// A motion needs art to move: `bg: ~` and an unstated bg have none.
 	const hasArt = typeof scene.bg === 'string';
 	const setBgFx = (fx: StageBgFx | undefined) => {
@@ -849,6 +865,7 @@ export const SceneSettingsPanel: React.FC<SceneSettingsPanelProps> = ({
 						<SettingRow
 							fallback={fallback(label('bgInherit'))}
 							label={label('bg')}
+							note={heavyBg && <HeavyNote asset={heavyBg} />}
 							onReset={() => write('bg')}
 							resetLabel={resetLabel('bg')}
 							stated={bgStated}
@@ -868,11 +885,17 @@ export const SceneSettingsPanel: React.FC<SceneSettingsPanelProps> = ({
 								options={[
 									unsetOption,
 									{label: label('bgNone'), value: NONE},
-									...bgNames.map(name => ({
-										label: name,
-										preview: bgPreview?.(name),
-										value: name
-									}))
+									...bgNames.map(name => {
+										const heavy = bgHeavy?.(name);
+
+										return {
+											detail: heavy && heavyReason(heavy),
+											label: name,
+											preview: bgPreview?.(name),
+											value: name,
+											warn: !!heavy
+										};
+									})
 								]}
 								searchable
 								value={bgId}
@@ -1383,7 +1406,7 @@ export const SceneSettingsPanel: React.FC<SceneSettingsPanelProps> = ({
  * library here, so only an open settings tab pays for listing the library.
  */
 export const SceneSettingsTab: React.FC<
-	Omit<SceneSettingsPanelProps, 'assetNames' | 'bgPreview'>
+	Omit<SceneSettingsPanelProps, 'assetNames' | 'bgHeavy' | 'bgPreview'>
 > = props => {
 	const {all} = useAssetLibrary();
 	const assetNames = React.useMemo(() => {
@@ -1395,6 +1418,10 @@ export const SceneSettingsTab: React.FC<
 
 		return {audio: named('sound'), backgrounds: named('bg')};
 	}, [all]);
+	const bgHeavy = React.useCallback(
+		(name: string) => heaviest(all.filter(asset => asset.name === name).slice(0, 1)),
+		[all]
+	);
 	const bgPreview = React.useMemo(() => {
 		const ids = new Map(
 			all
@@ -1417,6 +1444,7 @@ export const SceneSettingsTab: React.FC<
 		<SceneSettingsPanel
 			{...props}
 			assetNames={assetNames}
+			bgHeavy={bgHeavy}
 			bgPreview={bgPreview}
 		/>
 	);

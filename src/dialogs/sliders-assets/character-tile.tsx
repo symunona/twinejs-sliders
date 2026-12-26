@@ -11,6 +11,7 @@ import {IconButton} from '../../components/control/icon-button';
 import {TagCardButton} from '../../components/tag/tag-card-button';
 import {setAssetDragData} from '../passage-edit/scene-preview/asset-drag';
 import {AssetPreview} from './asset-preview';
+import {HeavyMark, heaviest} from './heavy-mark';
 import {AssetSizeChip} from './asset-size-chip';
 import {TileUses} from './tile-uses';
 
@@ -32,7 +33,7 @@ export interface CharacterTileProps {
 	 */
 	onModClick?: (event: React.MouseEvent) => void;
 	/** Its pose images' metas, for the size warning. */
-	poseImages?: SizedAsset[];
+	poseImages?: (SizedAsset & {name: string})[];
 	/** Passage names whose scenes cast this character. */
 	usedIn?: string[];
 	/**
@@ -62,6 +63,7 @@ export const CharacterTile: React.FC<CharacterTileProps> = props => {
 		usedIn
 	} = props;
 	const poseNames = Object.keys(character.poses);
+	const heavy = heaviest(poseImages ?? []);
 	const [over, setOver] = React.useState(false);
 	const {t} = useTranslation();
 	const tileRef = React.useRef<HTMLDivElement>(null);
@@ -124,7 +126,9 @@ export const CharacterTile: React.FC<CharacterTileProps> = props => {
 
 	return (
 		<div
-			className={`sliders-tile${focused ? ' focused' : ''}${
+			className={`sliders-tile${heavy ? ' heavy' : ''}${
+				focused ? ' focused' : ''
+			}${
 				over ? ' drag-over' : ''
 			}`}
 			data-character-id={character.id}
@@ -160,6 +164,7 @@ export const CharacterTile: React.FC<CharacterTileProps> = props => {
 					{t('dialogs.slidersAssets.dropHintPoses', {name: character.name})}
 				</div>
 			)}
+			{heavy && <HeavyMark asset={heavy} className="sliders-tile-mark" />}
 			<button
 				className="sliders-tile-open"
 				onClick={onEdit}

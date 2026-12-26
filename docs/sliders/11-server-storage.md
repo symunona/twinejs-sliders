@@ -226,8 +226,10 @@ after `TOMBSTONE_TTL` (90 days).
 `{"id","rev","updatedAt","bytes"}`. `sync` is **stripped** on write and never returned:
 whether a story syncs is each editor's local decision.
 
-`story.problems` = `[{level: 'red' | 'warn', text}]`, what an importer wants looked at. Tag `problems` =
+`story.problems` = `[{level: 'red' | 'warn', text, heavy?}]`, what an importer wants looked at. Tag `problems` =
 something red, so the list knows. Shown on the card and in Story Details. Not hashed, not published.
+`heavy` = scene name of a too big animated picture: the app drops the line once it is replaced. Stored
+list and tag stay till the next export, so a card not checked out says "Problems" till clicked.
 
 `If-Match: "<rev>"` means "I am updating the version I last saw". Mismatch → `412`, nothing
 written, body carries `{"rev":44,"updatedAt":"…","lastClient":"mira"}`. PUT to a tombstone

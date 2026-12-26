@@ -127,6 +127,16 @@ function wantedImages(character: Character, name: string): AssetId[] {
 	return one ? [one] : [];
 }
 
+/** The images an entity naming `pose` (or none) draws from this character. */
+export function drawnPoseImages(
+	character: Character,
+	pose?: string
+): AssetId[] {
+	const name = pose ?? defaultPoseName(character);
+
+	return name === undefined ? [] : wantedImages(character, name);
+}
+
 /**
  * The catalog without the I/O, so tests (and any caller that already holds a manifest) do
  * not have to stand up a `Source`.

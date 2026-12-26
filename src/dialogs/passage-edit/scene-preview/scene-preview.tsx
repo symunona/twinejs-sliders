@@ -110,6 +110,7 @@ import {
 	characterFromFile,
 	posesFromFiles
 } from '../../sliders-assets/character-poses';
+import {HeavyNote} from '../../sliders-assets/heavy-mark';
 import {requestAssetFocus} from '../../sliders-assets/focus-request';
 import {
 	PasteImageModal,
@@ -124,6 +125,7 @@ import {useDialogsContext} from '../../context';
 import {useStoryLaunch} from '../../../store/use-story-launch';
 import {zResetBlocks} from './layer-order';
 import {LayersPanel} from './layers-panel';
+import {useHeavyArt} from './use-heavy-art';
 import {ObjectLinkPanel} from './object-link-panel';
 import {highlightWrites, useHighlightPreview} from './highlight-preview';
 import {SceneLinksPanel} from './scene-links-panel';
@@ -592,6 +594,7 @@ export const ScenePreview: React.FC<ScenePreviewProps> = ({
 	 * here — renderer, differ, hit testing, handles — speaks absolute only.
 	 */
 	const stage = React.useMemo(() => resolveStage(localStage), [localStage]);
+	const heavyArt = useHeavyArt(stage);
 	/**
 	 * Where each child's `at` is measured from. The overlay drags in absolute space, because
 	 * that is where the pointer is, and subtracts this to get the offset it writes back.
@@ -2819,6 +2822,8 @@ export const ScenePreview: React.FC<ScenePreviewProps> = ({
 			editable={editable}
 			focusRequest={focusRequest}
 			grid={grid}
+			// A triangle is for editing, not for watching.
+			heavy={playing ? undefined : heavyArt}
 			hidden={hidden}
 			origStage={origStage}
 			prevStage={prevStage}
@@ -3054,6 +3059,11 @@ export const ScenePreview: React.FC<ScenePreviewProps> = ({
 					onWrite={write => commit([write], EDIT_ORIGIN)}
 				/>
 			)}
+			{selectedEntities.map(({id}) => {
+				const heavy = heavyArt.entities.get(id);
+
+				return heavy && <HeavyNote asset={heavy} key={id} />;
+			})}
 			<StageSelectionControls
 				assets={assets}
 				editable={editable}
@@ -3147,6 +3157,7 @@ export const ScenePreview: React.FC<ScenePreviewProps> = ({
 			content: (
 				<LayersPanel
 					editable={editable}
+					heavy={heavyArt.entities}
 					hidden={hidden}
 					onCommit={commit}
 					onSelect={select}

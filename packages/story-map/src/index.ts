@@ -12,6 +12,7 @@ export {
 	catalogFromManifest,
 	catalogRows,
 	coverRow,
+	drawnPoseImages,
 	languageRow,
 	referencedAssetIds,
 	resolveSceneAssets,
@@ -26,6 +27,7 @@ export type {
 } from './assets';
 export {
 	ASSET_SIZE_LIMITS,
+	isHeavyAnimation,
 	oversizedAsset,
 	SCENE_SIZE_LIMIT,
 	sceneWeight,

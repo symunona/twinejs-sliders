@@ -18,6 +18,8 @@ export interface TooltipProps {
 	 */
 	label?: string;
 	position?: Placement;
+	/** Keyboard focus shows it too. For an anchor whose text is nowhere else on screen. */
+	showOnFocus?: boolean;
 }
 
 // This component is intentionally limited in functionality. It should *only* be
@@ -29,7 +31,7 @@ export interface TooltipProps {
 // not be. That content should be placed in an `aria-label` attribute instead.
 
 export const Tooltip: React.FC<TooltipProps> = props => {
-	const {anchor, keys, label, position = 'top'} = props;
+	const {anchor, keys, label, position = 'top', showOnFocus} = props;
 	const [tooltipEl, setTooltipEl] = React.useState<HTMLDivElement | null>(null);
 	const [arrowEl, setArrowEl] = React.useState<HTMLDivElement | null>(null);
 	const [visible, setVisible] = React.useState(false);
@@ -68,6 +70,11 @@ export const Tooltip: React.FC<TooltipProps> = props => {
 		anchor.addEventListener('pointerenter', handleOnEnter);
 		anchor.addEventListener('pointerleave', handleOnLeave);
 
+		if (showOnFocus) {
+			anchor.addEventListener('focus', handleOnEnter);
+			anchor.addEventListener('blur', handleOnLeave);
+		}
+
 		// The timer has to die with the component, not only with a pointerleave. A button
 		// that is unmounted or reparented while the pointer is still on it never gets one,
 		// and the pending timer would then set state on something that is gone.
@@ -75,8 +82,10 @@ export const Tooltip: React.FC<TooltipProps> = props => {
 			clearAppear();
 			anchor.removeEventListener('pointerenter', handleOnEnter);
 			anchor.removeEventListener('pointerleave', handleOnLeave);
+			anchor.removeEventListener('focus', handleOnEnter);
+			anchor.removeEventListener('blur', handleOnLeave);
 		};
-	}, [anchor]);
+	}, [anchor, showOnFocus]);
 
 	return (
 		<CSSTransition

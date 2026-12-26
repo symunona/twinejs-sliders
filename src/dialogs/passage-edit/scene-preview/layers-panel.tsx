@@ -37,6 +37,8 @@ import {
 	type LayerRow,
 	type ZResetBlock
 } from './layer-order';
+import {HeavyMark} from '../../sliders-assets/heavy-mark';
+import type {HeavyAsset} from '../../sliders-assets/heavy-mark';
 import {lockWrites} from './scene-gestures';
 import {roundCoord} from './stage-geometry';
 import {EDIT_ORIGIN, type SceneWrite} from './use-scene-writer';
@@ -99,6 +101,8 @@ export interface LayersPanelProps {
 	editable: boolean;
 	/** One gesture, one write, through the preview's `commit`. */
 	onCommit: (writes: SceneWrite[], origin: string) => void;
+	/** Rows whose picture is too heavy: a triangle and why. */
+	heavy?: ReadonlyMap<EntityId, HeavyAsset>;
 	/** Entities the author has hidden in the editor. Never written anywhere. */
 	hidden: ReadonlySet<EntityId>;
 	onToggleHidden: (id: EntityId) => void;
@@ -152,6 +156,7 @@ function slotAt(event: React.DragEvent, index: number): number {
 export const LayersPanel: React.FC<LayersPanelProps> = props => {
 	const {
 		editable,
+		heavy,
 		hidden,
 		onCommit,
 		onSelect,
@@ -441,6 +446,7 @@ export const LayersPanel: React.FC<LayersPanelProps> = props => {
 					{rows.map((row, index) => {
 						const selected = selection.includes(row.id);
 						const isHidden = hidden.has(row.id);
+						const heavyAsset = heavy?.get(row.id);
 						const nested = nestedIds.has(row.id);
 						const resetBlock = resetBlocks?.get(row.id);
 						const resetHint = t(
@@ -454,6 +460,7 @@ export const LayersPanel: React.FC<LayersPanelProps> = props => {
 								aria-selected={selected}
 								className={classNames('layers-panel-row', {
 									child: nested,
+									heavy: !!heavyAsset,
 									'drop-above': dropSlot === index,
 									// The slot past the last row has no row of its own to draw on.
 									'drop-below':
@@ -492,6 +499,9 @@ export const LayersPanel: React.FC<LayersPanelProps> = props => {
 										<span className="layers-panel-ref">↳ {row.parent}</span>
 									)}
 								</span>
+								{heavyAsset && (
+									<HeavyMark asset={heavyAsset} focusable={false} />
+								)}
 								{row.auto ? (
 									<span
 										className="layers-panel-auto"

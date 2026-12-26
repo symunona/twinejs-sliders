@@ -7,6 +7,7 @@ import type {StoryCreated} from '../../store/persistence/server/story-created';
 import {Story} from '../../store/stories';
 import {Color} from '../../util/color';
 import {PROBLEMS_TAG, storyProblems} from '../../util/story-problems';
+import {useStoryProblems} from './use-story-problems';
 import {CardContent, CardProps} from '../container/card';
 import {SelectableCard} from '../container/card/selectable-card';
 import './story-card.css';
@@ -75,7 +76,9 @@ export const StoryCard: React.FC<StoryCardProps> = props => {
 		...otherProps
 	} = props;
 	const {t} = useTranslation();
-	const flagged = storyProblems(story.problems).length > 0;
+	const problems = useStoryProblems(story);
+	// The tag is the exporter's, the list is what is still true of it.
+	const listed = storyProblems(story.problems).length > 0;
 
 	return (
 		<div
@@ -167,15 +170,15 @@ export const StoryCard: React.FC<StoryCardProps> = props => {
 							/>
 						</div>
 					)}
-					{flagged && <StoryProblems problems={story.problems} />}
+					{problems.length > 0 && <StoryProblems problems={problems} />}
 					{story.tags && (
 						<StoryCardTags
 							colors={storyTagColors}
 							onChangeColor={onChangeTagColor}
 							onRemove={onRemoveTag}
-							// The button above says it already.
+							// The button above says it, or it is fixed.
 							tags={
-								flagged
+								listed
 									? story.tags.filter(tag => tag !== PROBLEMS_TAG)
 									: story.tags
 							}

@@ -29,6 +29,7 @@ import type {AssetDragPayload} from '../passage-edit/scene-preview/asset-drag';
 import {copyText} from '../../util/copy-text';
 import {AssetPreview} from './asset-preview';
 import {AssetSizeChip} from './asset-size-chip';
+import {HeavyMark, heaviest} from './heavy-mark';
 import {LIBRARY_ASSET_MIME} from './library/library-model';
 import {ParticleTilePreview, useParticleHover} from './particle-tile-preview';
 import {SoundPreview} from './sound-preview';
@@ -103,6 +104,7 @@ export const AssetTile: React.FC<AssetTileProps> = props => {
 	// A sound has no pixels, so the whole art half of a tile means something else for it:
 	// audition instead of thumbnail, length instead of dimensions, and no image editor.
 	const isSound = meta.kind === 'sound';
+	const heavy = heaviest([meta]);
 	// Backgrounds replace `bg:`, objects become an entry under `props:`, sounds replace the
 	// scene's `music:` -- dropped on a SCENE, a sound is "this scene sounds like this", the
 	// same rule as a sound file dropped from the desktop. Only the NAME travels -- scene
@@ -186,7 +188,9 @@ export const AssetTile: React.FC<AssetTileProps> = props => {
 
 	return (
 		<div
-			className={`sliders-tile${focused ? ' focused' : ''}`}
+			className={`sliders-tile${heavy ? ' heavy' : ''}${
+				focused ? ' focused' : ''
+			}`}
 			data-asset-id={meta.id}
 			onClickCapture={onModClick}
 			draggable={!!dragPayload || !!menuItems}
@@ -223,6 +227,7 @@ export const AssetTile: React.FC<AssetTileProps> = props => {
 					</span>
 				</div>
 			)}
+			{heavy && <HeavyMark asset={heavy} className="sliders-tile-mark" />}
 			<div
 				className="sliders-tile-art"
 				onPointerEnter={particleHover.onPointerEnter}

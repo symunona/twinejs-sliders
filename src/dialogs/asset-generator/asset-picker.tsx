@@ -4,6 +4,7 @@ import * as React from 'react';
 import {useTranslation} from 'react-i18next';
 import {TextInput} from '../../components/control/text-input';
 import {AssetPreview} from '../sliders-assets/asset-preview';
+import {HeavyMark, heaviest} from '../sliders-assets/heavy-mark';
 import {useAssetLibrary} from '../sliders-assets/asset-store-context';
 
 export interface AssetPickerProps {
@@ -52,10 +53,14 @@ export const AssetPicker: React.FC<AssetPickerProps> = props => {
 				{t('dialogs.assetGenerator.attach')}
 			</TextInput>
 			<div className="asset-picker-grid">
-				{matches.map(asset => (
+				{matches.map(asset => {
+					const heavy = heaviest([asset]);
+
+					return (
 					<button
 						aria-pressed={value.includes(asset.id)}
 						className={classNames('asset-picker-item', {
+							heavy: !!heavy,
 							previewed: previewId === asset.id,
 							selected: value.includes(asset.id)
 						})}
@@ -68,10 +73,12 @@ export const AssetPicker: React.FC<AssetPickerProps> = props => {
 						title={t('dialogs.assetGenerator.assetTitle', {name: asset.name})}
 						type="button"
 					>
+						{heavy && <HeavyMark asset={heavy} focusable={false} />}
 						<AssetPreview alt={asset.name} assetId={asset.id} />
 						<span className="asset-picker-name">{asset.name}</span>
 					</button>
-				))}
+					);
+				})}
 			</div>
 			{matches.length === 0 && (
 				<p className="asset-picker-empty">

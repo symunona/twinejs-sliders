@@ -62,6 +62,16 @@
 	background: var(--faint-blue);
 }
 
+/* An animated picture over the limit. */
+.layers-panel-row.heavy {
+	background: rgba(255, 210, 31, 0.2);
+}
+
+.layers-panel-row .heavy-mark svg {
+	height: 16px;
+	width: 16px;
+}
+
 /* The same blue the passage text marks a selected entity's line with, so the row, the
    sprite's box and the line all read as one selection. */
 .layers-panel-row.selected {

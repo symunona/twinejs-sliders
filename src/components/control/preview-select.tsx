@@ -39,8 +39,15 @@ import {createPortal} from 'react-dom';
 import classNames from 'classnames';
 import {usePopper} from 'react-popper';
 import type {Placement} from '@popperjs/core';
+import {IconAlertTriangle} from '@tabler/icons';
 import {useTranslation} from 'react-i18next';
 import './preview-select.css';
+
+const WarnIcon = () => (
+	<span aria-hidden className="preview-select-warn">
+		<IconAlertTriangle />
+	</span>
+);
 
 export interface PreviewSelectOption {
 	/** The value written when this option is chosen. */
@@ -60,6 +67,8 @@ export interface PreviewSelectOption {
 	 * one, the list renders as it always has.
 	 */
 	explanation?: React.ReactNode;
+	/** Something is wrong with this one: a yellow triangle. `detail` says what. */
+	warn?: boolean;
 }
 
 export interface PreviewSelectProps {
@@ -351,6 +360,7 @@ export const PreviewSelect: React.FC<PreviewSelectProps> = props => {
 				{selected?.preview && (
 					<span className="preview-select-preview">{selected.preview}</span>
 				)}
+				{selected?.warn && <WarnIcon />}
 				<span className="preview-select-value" id={`${id}-value`}>
 					{selected?.label ?? value}
 				</span>
@@ -402,7 +412,8 @@ export const PreviewSelect: React.FC<PreviewSelectProps> = props => {
 										aria-selected={option.value === value}
 										className={classNames('preview-select-option', {
 											active: index === active,
-											selected: option.value === value
+											selected: option.value === value,
+											warn: option.warn
 										})}
 										data-index={index}
 										data-value={option.value}
@@ -423,6 +434,7 @@ export const PreviewSelect: React.FC<PreviewSelectProps> = props => {
 												{option.preview}
 											</span>
 										)}
+										{option.warn && <WarnIcon />}
 										<span className="preview-select-option-text">
 											<span className="preview-select-option-label">
 												{option.label}

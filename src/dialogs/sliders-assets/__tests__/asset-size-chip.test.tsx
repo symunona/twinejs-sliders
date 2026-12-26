@@ -14,7 +14,7 @@ describe('<AssetSizeChip>', () => {
 	it('says so, with the hint for the heaviest one', () => {
 		render(
 			<AssetSizeChip
-				assets={[still(3_000_000), {...still(8_000_000), animated: true}]}
+				assets={[still(3_000_000), {...still(12_000_000), animated: true}]}
 			/>
 		);
 		expect(screen.getByTestId('asset-size-chip')).toHaveTextContent(

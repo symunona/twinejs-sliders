@@ -77,6 +77,9 @@ export const StoryProblems: React.FC<StoryProblemsProps> = props => {
 			{open && failed && (
 				<p role="alert">{t('components.storyProblems.loadFailed')}</p>
 			)}
+			{open && loaded?.length === 0 && (
+				<p role="status">{t('components.storyProblems.none')}</p>
+			)}
 			{open && problems.length > 0 && (
 				<ul
 					className="story-problems-list"

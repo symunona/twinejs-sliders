@@ -477,3 +477,25 @@ describe('useLayersPanelOpen', () => {
 		expect(window.localStorage.getItem(LAYERS_PANEL_KEY)).toBe('false');
 	});
 });
+
+describe('heavy art', () => {
+	it('marks the one row, and leaves the list one tab stop', () => {
+		render(
+			<LayersPanel
+				editable
+				heavy={new Map([['mira', {bytes: 14e6, name: 'mira'}]])}
+				hidden={new Set()}
+				onCommit={jest.fn()}
+				onSelect={jest.fn()}
+				onToggleHidden={jest.fn()}
+				selection={[]}
+				stage={stage}
+			/>
+		);
+
+		const mark = screen.getByTestId('heavy-mark');
+
+		expect(row('mira')).toContainElement(mark);
+		expect(mark).not.toHaveAttribute('tabindex');
+	});
+});

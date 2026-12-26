@@ -192,6 +192,30 @@
 	box-shadow: 0 0 0 2px var(--blue);
 }
 
+/* Animated picture over the limit. The triangle is `heavy-mark.tsx`. */
+.sliders-tile.heavy {
+	background: var(--faint-yellow);
+	border-color: #e0b400;
+	box-shadow: 0 0 0 2px #e0b400;
+}
+
+.sliders-tile.heavy.focused {
+	box-shadow: 0 0 0 2px #e0b400, 0 0 0 5px var(--blue);
+}
+
+/* Top left: the "Unused" ribbon has the right corner. */
+.sliders-tile-mark {
+	left: 6px;
+	position: absolute;
+	top: 6px;
+	z-index: 1;
+}
+
+.sliders-tile-mark svg {
+	height: 28px;
+	width: 28px;
+}
+
 /* A draggable tile can be dropped onto the scene preview to place it. The cursor is the
    only affordance a drag source gets, so it has to be the grab hand. */
 .sliders-tile[draggable='true'] {

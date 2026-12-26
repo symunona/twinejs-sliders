@@ -189,6 +189,12 @@
 	width: 14px;
 }
 
+/* Something wrong with the row's value. Wraps, unlike the default line. */
+.beat-prop-note {
+	grid-column: 2 / 4;
+	min-width: 0;
+}
+
 .beat-prop-default {
 	align-items: center;
 	color: var(--dark-gray);

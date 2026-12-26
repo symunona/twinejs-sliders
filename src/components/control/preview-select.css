@@ -51,6 +51,23 @@
 	cursor: not-allowed;
 }
 
+/* The library's yellow triangle (`heavy-mark.css`). */
+.preview-select-warn {
+	display: flex;
+	flex: none;
+}
+
+.preview-select-warn svg {
+	fill: #ffd21f;
+	height: 18px;
+	stroke: #1a1a1a;
+	width: 18px;
+}
+
+.preview-select-option.warn:not(.active) {
+	background: rgba(255, 210, 31, 0.2);
+}
+
 /* The caret, matching the one `text-select.css` paints from the same icon. */
 .preview-select-caret {
 	background: url('@tabler/icons/chevron-down.svg');
@@ -188,6 +205,11 @@
 .preview-select-option-detail {
 	color: var(--dark-gray);
 	font-size: 85%;
+}
+
+/* A whole sentence there: let it wrap, do not widen the list. */
+.preview-select-option.warn .preview-select-option-detail {
+	max-width: 24em;
 }
 
 /* An explained list has room for its detail lines to stay on one line each. */

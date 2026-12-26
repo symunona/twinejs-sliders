@@ -59,9 +59,9 @@ describe('oversizedAsset', () => {
 describe('sceneWeight', () => {
 	it('sums distinct art, from: included, and lists the oversized heaviest first', async () => {
 		const catalog = await catalogOf([
-			asset('back', 3),
-			asset('loop', 9, {animated: true}),
-			asset('small', 1),
+			asset('back', 2.5),
+			asset('loop', 11, {animated: true}),
+			asset('small', 0.5),
 			asset('elsewhere', 50)
 		]);
 		const weight = sceneWeight(
@@ -70,7 +70,7 @@ describe('sceneWeight', () => {
 			{scenes: name => (name === 'Base' ? sceneOf('bg: back\n') : undefined)}
 		);
 
-		expect(weight.totalBytes).toBe(13 * MB);
+		expect(weight.totalBytes).toBe(14 * MB);
 		expect(weight.totalOver).toBe(false);
 		expect(weight.oversized.map(one => one.name)).toEqual(['loop', 'back']);
 	});

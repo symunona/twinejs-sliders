@@ -5,8 +5,10 @@ import {useHistory} from 'react-router-dom';
 import {CSSTransition, TransitionGroup} from 'react-transition-group';
 import {CardGroup} from '../../components/container/card-group';
 import {GhostStoryCard} from '../../components/story/ghost-story-card';
+import {currentProblems} from '../../components/story/use-story-problems';
 import {StoryCard} from '../../components/story/story-card';
 import {StoryCardPresence} from '../../components/story/story-card-sync-badge';
+import {useHeavyReason} from '../../dialogs/sliders-assets/heavy-mark';
 import type {CheckoutProgress} from '../../store/persistence/server/checkout-story';
 import {NOT_MODIFIED} from '../../store/persistence/server/client';
 import {useStoryCreated} from '../../store/persistence/server/story-created';
@@ -83,6 +85,7 @@ export const StoryCards: React.FC<StoryCardsProps> = props => {
 	const {dispatch: storiesDispatch} = useUndoableStoriesContext();
 	const history = useHistory();
 	const {t} = useTranslation();
+	const heavyReason = useHeavyReason();
 	const {client} = useServerSyncContext();
 	const {created, peek: peekCreated} = useStoryCreated(client, index);
 
@@ -204,7 +207,9 @@ export const StoryCards: React.FC<StoryCardsProps> = props => {
 						const got = await client.getStory(entry.id);
 
 						// Never without an `ifNoneMatch`.
-						return got === NOT_MODIFIED ? undefined : got.story.problems;
+						return got === NOT_MODIFIED
+							? undefined
+							: currentProblems(got.story, heavyReason);
 					})
 				}
 				onPeekCreated={() => peekCreated(entry.id)}

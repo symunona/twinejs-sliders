@@ -168,7 +168,37 @@ describe('<StageEditorOverlay>', () => {
 	}
 
 	describe('the grid', () => {
-		it('is off unless asked for', () => {
+		const HEAVY = {
+		bg: {bytes: 12e6, name: 'sky'},
+		entities: new Map([
+			['mira', {bytes: 14e6, name: 'mira'}],
+			['gone', {bytes: 14e6, name: 'gone'}]
+		])
+	};
+
+	it('marks heavy art, not what is hidden or not drawn, and goes with it', () => {
+		const {update} = renderOverlay({heavy: HEAVY});
+		const marks = () => screen.queryAllByTestId('heavy-mark');
+
+		expect(marks()).toHaveLength(2);
+		expect(marks()[1]).toHaveStyle({left: '80px', top: '60px'});
+		update({heavy: HEAVY, hidden: new Set(['mira'])});
+		expect(marks()).toHaveLength(1);
+		update({heavy: undefined});
+		expect(marks()).toHaveLength(0);
+	});
+
+	it('lets a press on a triangle reach its sprite', () => {
+		const {onSelect} = renderOverlay({heavy: HEAVY});
+
+		fireEvent(
+			screen.getAllByTestId('heavy-mark')[1],
+			pointer('pointerdown', 85, 65)
+		);
+		expect(onSelect).toHaveBeenCalledWith(['mira']);
+	});
+
+	it('is off unless asked for', () => {
 			renderOverlay();
 			expect(screen.queryByTestId('stage-editor-grid')).not.toBeInTheDocument();
 		});

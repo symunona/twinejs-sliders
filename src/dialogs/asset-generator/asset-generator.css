@@ -299,6 +299,20 @@
 	border-color: var(--blue);
 }
 
+.asset-picker-item {
+	position: relative;
+}
+
+.asset-picker-item.heavy:not(.selected):not(.previewed) {
+	border-color: #e0b400;
+}
+
+.asset-picker-item .heavy-mark {
+	left: 4px;
+	position: absolute;
+	top: 4px;
+}
+
 /* Attached and previewed are different things: one gets sent, one is on screen. */
 
 .asset-picker-item.previewed {

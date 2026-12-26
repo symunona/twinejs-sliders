@@ -10,6 +10,11 @@ export interface StoryProblem {
 	/** `red` = fix it. `warn` = have a look. */
 	level: 'red' | 'warn';
 	text: string;
+	/**
+	 * The scene name of the animated picture this is about, when it is too heavy. The app
+	 * drops the line itself once that is fixed (`use-story-problems.ts`).
+	 */
+	heavy?: string;
 }
 
 /** On a story with a `red` problem. The server's list carries tags, not problems. */
@@ -19,9 +24,10 @@ export const PROBLEMS_TAG = 'problems';
 export function storyProblems(value: unknown): StoryProblem[] {
 	const all = (Array.isArray(value) ? value : [])
 		.filter(one => typeof one?.text === 'string' && one.text.trim() !== '')
-		.map(({level, text}): StoryProblem => ({
+		.map(({heavy, level, text}): StoryProblem => ({
 			level: level === 'red' ? 'red' : 'warn',
-			text
+			text,
+			...(typeof heavy === 'string' ? {heavy} : {})
 		}));
 
 	return [

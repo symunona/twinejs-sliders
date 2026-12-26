@@ -76,13 +76,25 @@ Advice, never a block. Thresholds + verdict: `packages/story-map/src/asset-size.
 | what | warns over |
 |---|---|
 | still image | 2 MB |
-| animated image (gif, animated webp) | 5 MB |
+| animated image (gif, animated webp, apng) | 10 MB |
 | sound | 5 MB |
 | whole slide: distinct art the scene draws, `from:` included | 15 MB |
 
 Decimal MB. Stored bytes, so after the WebP step. Shown: Library tile (+ how to fix), notice
 right after an upload, scene editor bottom left (click = list), `twine-cli lint`.
 No video: linked by URL, no stored bytes.
+
+Animated picture over its limit = yellow triangle too (`heavy-mark.tsx`), hover or focus = why:
+
+- on the art on the stage, on its layers row, note in the object tab, on `bg` in scene settings
+- yellow tile in the Library and in the generator's picker
+- not while the preview plays, never in the player
+
+Read off the library record (size, animated), so live: other asset, other bytes, undo → it goes or
+comes at once. Limit = the Slides exporter's `ANIMATED`, change both.
+
+Replace: upload the light one, write its name in the slide (`ref:` / `bg:`). Only this story changes.
+No "replace file" button for animated art. Deleting a shared asset = every story loses it.
 
 ## Asset ids
 

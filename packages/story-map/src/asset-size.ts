@@ -14,7 +14,8 @@ export type SizeClass = 'still' | 'animated' | 'sound';
 const MB = 1_000_000;
 
 export const ASSET_SIZE_LIMITS: Record<SizeClass, number> = {
-	animated: 5 * MB,
+	/** Same number as the Slides exporter's `ANIMATED` (its `lib/problems.mjs`). */
+	animated: 10 * MB,
 	sound: 5 * MB,
 	still: 2 * MB
 };
@@ -45,7 +46,7 @@ function sizeClassOf(asset: SizedAsset): SizeClass | undefined {
 		return 'sound';
 	}
 
-	return asset.animated || asset.mime === 'image/gif' ? 'animated' : 'still';
+	return asset.animated ?? asset.mime === 'image/gif' ? 'animated' : 'still';
 }
 
 /** The verdict on one asset. Undefined = fine. */
@@ -57,6 +58,11 @@ export function oversizedAsset(asset: SizedAsset): OversizedAsset | undefined {
 	}
 
 	return {bytes: asset.bytes, limit: ASSET_SIZE_LIMITS[sizeClass], sizeClass};
+}
+
+/** An animated picture over the limit: the one asset fault the editor flags (yellow triangle). */
+export function isHeavyAnimation(asset: SizedAsset): boolean {
+	return oversizedAsset(asset)?.sizeClass === 'animated';
 }
 
 export interface SceneWeight {

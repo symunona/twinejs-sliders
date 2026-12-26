@@ -25,6 +25,7 @@ import type {
 } from '@sliders/scene-types';
 import {rotatePoint, sortByZ} from '@sliders/render-dom';
 import type {DomRenderer, Rect, StageBox} from '@sliders/render-dom';
+import {HeavyMark} from '../../sliders-assets/heavy-mark';
 import {
 	isAssetDrag,
 	isFileDrag,
@@ -64,6 +65,7 @@ import type {
 import {entityTraces} from './stage-history';
 import {StageTraceLayer} from './stage-trace-layer';
 import type {TracePreview} from './stage-trace-layer';
+import type {HeavyArt} from './use-heavy-art';
 import {CAMERA_ORIGIN} from './use-scene-writer';
 import type {EntityKeyWrite, SceneWrite, StagePatch} from './use-scene-writer';
 import './stage-editor-overlay.css';
@@ -342,6 +344,42 @@ export interface StageEditorOverlayProps {
 	 * there must reach whatever stands behind rather than grab a sprite nobody can see.
 	 */
 	hidden?: ReadonlySet<EntityId>;
+	/** Art over the size limit: a triangle on each. Absent while the scene plays. */
+	heavy?: HeavyArt;
+}
+
+/** The triangle's box, MOUNT px, and how far a second one on the same spot moves over. */
+const HEAVY_MARK_PX = 28;
+
+/**
+ * Where each triangle goes: the top left of its art, kept inside the stage box. Two on one
+ * spot (a plane over the backdrop) stand side by side.
+ */
+export function heavyMarkPoints(
+	art: readonly {key: string; rect: Pick<Rect, 'left' | 'top'>}[],
+	box: StageBox
+): Map<string, Vec2> {
+	const points = new Map<string, Vec2>();
+	const clamp = (n: number, from: number, size: number) =>
+		Math.max(from, Math.min(n, from + size - HEAVY_MARK_PX));
+
+	for (const {key, rect} of art) {
+		const y = clamp(rect.top, box.top, box.height);
+		let x = clamp(rect.left, box.left, box.width);
+
+		while (
+			[...points.values()].some(
+				p =>
+					Math.abs(p.x - x) < HEAVY_MARK_PX && Math.abs(p.y - y) < HEAVY_MARK_PX
+			)
+		) {
+			x += HEAVY_MARK_PX;
+		}
+
+		points.set(key, {x, y});
+	}
+
+	return points;
 }
 
 /**
@@ -461,6 +499,7 @@ export const StageEditorOverlay: React.FC<StageEditorOverlayProps> = props => {
 		editable,
 		focusRequest,
 		grid,
+		heavy,
 		hidden,
 		onCameraPatch,
 		onCancel,
@@ -1350,6 +1389,20 @@ export const StageEditorOverlay: React.FC<StageEditorOverlayProps> = props => {
 	const readoutSize = displaySize(readoutRect, camera);
 	// Above the sprite by default: a drag holds the pointer at the sprite, and the numbers
 	// are no use underneath the hand that is moving it.
+	const heavyArt = [
+		...(heavy?.bg && box ? [{asset: heavy.bg, key: 'bg:', rect: box}] : []),
+		...[...(heavy?.entities ?? [])].flatMap(([id, asset]) => {
+			const rect = rects.get(id);
+
+			return rect && !hidden?.has(id) ? [{asset, key: `on:${id}`, rect}] : [];
+		})
+	];
+	const heavyAt = box ? heavyMarkPoints(heavyArt, box) : undefined;
+	const heavyMarks = heavyArt.flatMap(({asset, key}) => {
+		const at = heavyAt?.get(key);
+
+		return at ? [{asset, at, key}] : [];
+	});
 	const readoutAbove = (readoutRect?.top ?? 0) > READOUT_HEIGHT_PX;
 
 	return (
@@ -1582,6 +1635,15 @@ export const StageEditorOverlay: React.FC<StageEditorOverlayProps> = props => {
 						</React.Fragment>
 					);
 				})}
+				{/* The press goes through to the frame: a triangle is no hole in its sprite. */}
+				{heavyMarks.map(({asset, at, key}) => (
+					<HeavyMark
+						asset={asset}
+						className="stage-editor-heavy"
+						key={key}
+						style={{left: at.x, top: at.y}}
+					/>
+				))}
 				{/* What the gesture is doing, in numbers: where the ref point now sits, and
 				    how big the sprite is drawn. `at` is the ABSOLUTE position — the same
 				    space the grid and the snap guides are in — which for an `of:` child is
