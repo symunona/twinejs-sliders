@@ -3,6 +3,7 @@ import classNames from 'classnames';
 import * as React from 'react';
 import {useTranslation} from 'react-i18next';
 import {TextInput} from '../../components/control/text-input';
+import {imageEditBlock} from '../../util/image-edit-block';
 import {AssetPreview} from '../sliders-assets/asset-preview';
 import {HeavyMark, heaviest} from '../sliders-assets/heavy-mark';
 import {useAssetLibrary} from '../sliders-assets/asset-store-context';
@@ -69,7 +70,7 @@ export const AssetPicker: React.FC<AssetPickerProps> = props => {
 						onClick={() => toggle(asset.id)}
 						// A double click toggles the attachment twice, ending where it
 						// started, so opening the editor is all it does.
-						onDoubleClick={() => onEdit?.(asset.id)}
+						onDoubleClick={() => !imageEditBlock(asset) && onEdit?.(asset.id)}
 						title={t('dialogs.assetGenerator.assetTitle', {name: asset.name})}
 						type="button"
 					>

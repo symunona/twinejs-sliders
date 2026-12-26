@@ -27,6 +27,7 @@ import {TagCardButton} from '../../components/tag/tag-card-button';
 import {setAssetDragData} from '../passage-edit/scene-preview/asset-drag';
 import type {AssetDragPayload} from '../passage-edit/scene-preview/asset-drag';
 import {copyText} from '../../util/copy-text';
+import {imageEditBlock} from '../../util/image-edit-block';
 import {AssetPreview} from './asset-preview';
 import {AssetSizeChip} from './asset-size-chip';
 import {HeavyMark, heaviest} from './heavy-mark';
@@ -105,6 +106,7 @@ export const AssetTile: React.FC<AssetTileProps> = props => {
 	// audition instead of thumbnail, length instead of dimensions, and no image editor.
 	const isSound = meta.kind === 'sound';
 	const heavy = heaviest([meta]);
+	const editBlock = imageEditBlock(meta);
 	// Backgrounds replace `bg:`, objects become an entry under `props:`, sounds replace the
 	// scene's `music:` -- dropped on a SCENE, a sound is "this scene sounds like this", the
 	// same rule as a sound file dropped from the desktop. Only the NAME travels -- scene
@@ -234,10 +236,10 @@ export const AssetTile: React.FC<AssetTileProps> = props => {
 				onPointerLeave={particleHover.onPointerLeave}
 				ref={artRef}
 				// The button below says the same thing, but the picture is what an author
-				// points at. Animated art has no editor to open, and a sound has no pixels.
-				onDoubleClick={isSound || meta.animated ? undefined : onEdit}
+				// points at. Animated art and SVG have no editor to open, a sound has no pixels.
+				onDoubleClick={isSound || editBlock ? undefined : onEdit}
 				title={
-					isSound || meta.animated
+					isSound || editBlock
 						? undefined
 						: t('dialogs.slidersAssets.editImageHint')
 				}
@@ -305,15 +307,10 @@ export const AssetTile: React.FC<AssetTileProps> = props => {
 					/>
 				) : (
 					<IconButton
-						// Editing an animation would flatten it to one image.
-						disabled={meta.animated}
+						disabled={!!editBlock}
 						icon={<IconPhotoEdit />}
 						iconOnly
-						label={
-							meta.animated
-								? t('dialogs.slidersAssets.editImageAnimated')
-								: t('dialogs.slidersAssets.editImage')
-						}
+						label={t(editBlock ?? 'dialogs.slidersAssets.editImage')}
 						onClick={onEdit}
 					/>
 				)}
@@ -343,7 +340,7 @@ export const AssetTile: React.FC<AssetTileProps> = props => {
 						iconOnly
 						items={[
 							{
-								disabled: isSound || meta.animated,
+								disabled: isSound || !!editBlock,
 								label: t('dialogs.library.menu.edit'),
 								onClick: onEdit
 							},

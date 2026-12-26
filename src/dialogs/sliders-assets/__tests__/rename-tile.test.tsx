@@ -193,3 +193,18 @@ describe('double-clicking a tile picture', () => {
 		expect(renameField()).toHaveValue('pasted');
 	});
 });
+
+describe('editing an asset from its tile', () => {
+	it('is off for an SVG, and says why', () => {
+		const {onEdit} = renderTile({
+			meta: meta({mime: 'image/svg+xml'}),
+			menuItems: undefined
+		});
+
+		expect(
+			screen.getByRole('button', {name: 'dialogs.slidersAssets.editImageVector'})
+		).toBeDisabled();
+		fireEvent.doubleClick(document.querySelector('.sliders-tile-art')!);
+		expect(onEdit).not.toHaveBeenCalled();
+	});
+});

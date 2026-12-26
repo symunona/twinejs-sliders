@@ -21,6 +21,7 @@ import {ButtonBar} from '../../components/container/button-bar';
 import {ConfirmButton} from '../../components/control/confirm-button';
 import {IconButton} from '../../components/control/icon-button';
 import {PromptButton} from '../../components/control/prompt-button';
+import {imageEditBlock} from '../../util/image-edit-block';
 import {AssetPreview} from '../sliders-assets/asset-preview';
 import {UploadButton} from '../sliders-assets/upload-button';
 
@@ -80,6 +81,7 @@ export const PoseList: React.FC<PoseListProps> = props => {
 					const meta = cover ? assets[cover] : undefined;
 					// ⟳ means the pose plays by itself: an animated file, or steps.
 					const animated = !!meta?.animated || poseHasSteps(pose);
+					const editBlock = imageEditBlock({animated, mime: meta?.mime});
 					const looping = pose.loop !== false;
 					const ghosted = visible.includes(name);
 
@@ -133,16 +135,11 @@ export const PoseList: React.FC<PoseListProps> = props => {
 									/>
 								)}
 								<IconButton
-									// Editing an animation would flatten it to one image, and a
-									// pose with steps has no one image to edit.
-									disabled={animated}
+									// A pose with steps has no one image to edit.
+									disabled={!!editBlock}
 									icon={<IconPhotoEdit />}
 									iconOnly
-									label={
-										animated
-											? t('dialogs.slidersAssets.editImageAnimated')
-											: t('dialogs.slidersAssets.editImage')
-									}
+									label={t(editBlock ?? 'dialogs.slidersAssets.editImage')}
 									onClick={() => onEdit(name)}
 								/>
 								<PromptButton

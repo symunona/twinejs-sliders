@@ -1293,6 +1293,7 @@
 			"newCharacterPrompt": "What should this character be called?",
 			"editImage": "Edit Image",
 			"editImageAnimated": "Animated images can't be edited",
+			"editImageVector": "SVG drawings can't be edited here",
 			"dragToStage": "Drag onto the scene preview to place it",
 			"generateTab": "Generate…",
 			"usedInTitle": "Used in {{count}} scene: {{names}}",
