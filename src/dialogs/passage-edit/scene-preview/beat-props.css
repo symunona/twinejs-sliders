@@ -189,9 +189,9 @@
 	width: 14px;
 }
 
-/* Something wrong with the row's value. Wraps, unlike the default line. */
+/* Something wrong with the row's value: a sentence, so the whole width. */
 .beat-prop-note {
-	grid-column: 2 / 4;
+	grid-column: 1 / 4;
 	min-width: 0;
 }
 
