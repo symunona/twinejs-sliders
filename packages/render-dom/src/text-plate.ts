@@ -10,7 +10,7 @@ import {TEXT_BOX, VIDEO_SIZE, withStyleDefaults} from '@sliders/scene-types';
 import type {BubbleStyle, EntityText} from '@sliders/scene-types';
 import {bubbleShape, namePlate} from './bubble-shapes';
 import {applyStyleAttributes, fitText} from './dialogue';
-import {renderRichText} from './rich-text';
+import {renderIndented, renderRichText} from './rich-text';
 
 /** No `as:` = `caption`: plain words, no plate. */
 function lookOf(text: EntityText): BubbleStyle {
@@ -88,7 +88,12 @@ export function textPlate(
 		plate.appendChild(el);
 	}
 
-	renderRichText(body, text.say ?? '');
+	if (text.indent) {
+		renderIndented(body, text.say ?? '', text.indent);
+	} else {
+		renderRichText(body, text.say ?? '');
+	}
+
 	plate.appendChild(body);
 	root.appendChild(plate);
 	plate.style.padding = [pad.top, pad.right, pad.bottom, pad.left].map(cq).join(' ');

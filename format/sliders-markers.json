@@ -37,6 +37,8 @@
     {"feature": "Korean faces behind the bubble fonts", "find": "Black Han Sans"},
     {"feature": "Bubble enter: appear, no glide", "find": "[data-still]"},
     {"feature": "Bubble leave:, steady entrances", "find": "sliders-leave-fade"},
+    {"feature": "Bubble under:, beneath an entity", "find": "underneath"},
+    {"feature": "Text indent:, lists", "find": "inline-block;text-indent:0"},
     {"feature": "Hook the test tools (beat list) plug into", "find": "slidersTestTools"}
   ],
   "testTools": [

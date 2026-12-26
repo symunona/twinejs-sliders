@@ -255,6 +255,7 @@ const BUBBLE_HELP: KeyHelp<typeof BUBBLE_KEYS> = {
 		', '
 	)}. Default none: gone at once. Also when the same speaker says something else: the old bubble goes, a new one comes. Not for the narration box.`,
 	leaveDur: 'Seconds the leave animation takes. Default 0.2.',
+	under: 'A prop or character on the stage that is drawn over the bubble, with everything over it: a fade to black that also covers the words. Unset = the bubble is over the whole stage. Not for the narration box.',
 	color: 'Text colour.',
 	name:
 		'The name on a comms or terminal plate. Unset = the character\u2019s own name. On any other style it is set over the words.',

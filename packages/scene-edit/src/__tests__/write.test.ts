@@ -590,7 +590,7 @@ describe('half-typed and malformed input', () => {
 			scale: 0.8,
 			stretch: {x: 1.5, y: 0.75},
 			motion: {id: 'scroll_infinite_left', speed: 12},
-			text: {say: 'NO ENTRY', as: 'caption', w: 0.3},
+			text: {say: 'NO ENTRY', as: 'caption', w: 0.3, indent: [[0.8, 2.4], null]},
 			locked: true,
 			z: 2
 		};
@@ -608,6 +608,7 @@ describe('half-typed and malformed input', () => {
 		}
 
 		expect(entry.scale).toBe(0.8);
+		expect(entry.text?.indent).toEqual([[0.8, 2.4], null]);
 	});
 });
 

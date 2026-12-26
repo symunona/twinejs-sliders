@@ -71,6 +71,11 @@ function isVec2(value: unknown): value is Vec2 {
 }
 
 /** One scalar, inline. Never a block scalar — the result has to fit inside `{…}`. */
+/** `[[0.8, 2.4], ~]`, on one line. */
+function formatIndent(value: unknown): string {
+	return Array.isArray(value) ? `[${value.map(formatIndent).join(', ')}]` : formatScalar(value);
+}
+
 function formatScalar(value: unknown): string {
 	if (value === null || value === undefined) {
 		return '~';
@@ -192,7 +197,7 @@ export function formatValue(
 	if (key === 'text' && isPlainObject(value)) {
 		const text = value as Record<string, unknown>;
 		const parts = TEXT_KEYS.filter(name => text[name] !== undefined).map(
-			name => `${name}: ${formatScalar(text[name])}`
+			name => `${name}: ${name === 'indent' ? formatIndent(text[name]) : formatScalar(text[name])}`
 		);
 
 		return `{${parts.join(', ')}}`;

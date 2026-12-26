@@ -359,6 +359,7 @@ beats:
 | `name` | heading, on looks that have a plate for one |
 | `w` `h` | box, fractions of the stage |
 | `align` `valign` `bg` `accent` `color` `font` `size` | as in `bubble:` |
+| `indent` | one per line of `say`: `[mark, words]` = list item, its number at the first, words (wrapped too) at the second. A number = whole line. `~` = none. In em. `*marks*` then end with their line. |
 
 Type is fitted to the box. `size` caps it. So a longer language gets smaller letters, not a
 bigger box.
@@ -846,6 +847,7 @@ Two keys on a say beat, and the same two inside a `box:` map:
 | `enterDur` | enter length, seconds. Default `0.2`. `0` = instant. |
 | `leave` | how the bubble goes: `none` (default) · `fade` · `fly-left` · `fly-right` · `fly-top` · `fly-bottom` · `shrink`. |
 | `leaveDur` | leave length, seconds. Default `0.2`. |
+| `under` | id of a prop or character drawn over the bubble, and all that is over it. A fade to black covers the words too. Unset, or not on stage = bubble over all. Goes with the camera. |
 | `bg` `accent` `color` `font` `size` | one-off overrides. `bg`/`accent` are the pair a drawn shape paints with. |
 
 ### Four layers, widest first

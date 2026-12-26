@@ -328,8 +328,16 @@ export const TEXT_KEYS = [
 	'accent',
 	'color',
 	'font',
-	'size'
+	'size',
+	'indent'
 ] as const;
+
+/**
+ * A line's indent in a `text:`, in em of the type. `[mark, words]`: a list item, its number or
+ * bullet (the line up to the first space) at `mark`, its words at `words`, wrapped ones too.
+ * One number: the whole line. `null`: none.
+ */
+export type LineIndent = number | [number, number] | null;
 
 /**
  * An entity's words. Same looks as a bubble, but it belongs to the stage: it stays until a
@@ -355,6 +363,8 @@ export interface EntityText
 	say?: string;
 	/** Names these words for a translation. Tool-made, see `BeatBase.id`. */
 	id?: string;
+	/** One per line of `say`. Unset = no indents, one run of text. */
+	indent?: LineIndent[];
 }
 
 /** The box of an entity `text:` that states none, in stage fractions. */
@@ -1085,6 +1095,7 @@ export const BUBBLE_KEYS = [
 	'enterDur',
 	'leave',
 	'leaveDur',
+	'under',
 	'bg',
 	'accent',
 	'color',
@@ -1163,6 +1174,11 @@ export interface BubbleStyle {
 	leave?: BubbleLeave;
 	/** Leave animation length, seconds. Default `DEFAULT_BUBBLE_ENTER_DUR`. */
 	leaveDur?: number;
+	/**
+	 * A prop or character that is drawn over the bubble, and so is everything over it. Unset =
+	 * the bubble is over the whole stage. Not on the stage = as unset.
+	 */
+	under?: EntityId;
 	/** Background colour. Any CSS colour. A drawn shape fills itself with it. */
 	bg?: string;
 	/**

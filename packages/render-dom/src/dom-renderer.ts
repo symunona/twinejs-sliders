@@ -320,6 +320,8 @@ export class DomRenderer implements Renderer {
 	/** Two containers, drawn in order: the backdrop, then every entity in one z space. */
 	private bgLayerEl?: HTMLDivElement;
 	private entityLayerEl?: HTMLDivElement;
+	/** Bubbles with `under:`, by the entity drawn over them. */
+	private underEls = new Map<EntityId, HTMLDivElement>();
 
 	private entities = new Map<EntityId, EntityRecord>();
 	/** Entity id -> its index in the CURRENT stage's `entities` record. Ties break on it. */
@@ -700,6 +702,7 @@ export class DomRenderer implements Renderer {
 		this.bgFxEl = undefined;
 		this.bgLayerEl = undefined;
 		this.entityLayerEl = undefined;
+		this.underEls.clear();
 		this.entities.clear();
 		this.fxEls.clear();
 		this.bgEl = undefined;
@@ -2354,6 +2357,47 @@ export class DomRenderer implements Renderer {
 		sortByZ(items).forEach((item, i) => {
 			item.rec.el.style.zIndex = String(i + 1);
 		});
+		this.placeUnder();
+	}
+
+	/**
+	 * Where a bubble goes that `entityId` is drawn over. The same z as the entity and before it
+	 * in the DOM: over the next lower one, under this one. Laid out as the dialogue layer's own
+	 * root, in MOUNT px. The camera moves it along with the stage.
+	 */
+	underneath(entityId: EntityId): HTMLElement | null {
+		if (!this.entityLayerEl || !this.entities.has(entityId)) {
+			return null;
+		}
+
+		let el = this.underEls.get(entityId);
+
+		if (!el) {
+			el = this.el('div', 'sliders-dialogue');
+			el.dataset.under = entityId;
+			this.entityLayerEl.prepend(el);
+			this.underEls.set(entityId, el);
+			this.placeUnder();
+		}
+
+		return el;
+	}
+
+	private placeUnder(): void {
+		for (const [id, el] of this.underEls) {
+			const z = this.entities.get(id)?.el.style.zIndex;
+
+			// Its entity is gone: what is left on the way out stays where it was.
+			if (z) {
+				el.style.zIndex = z;
+			}
+
+			el.style.inset = 'auto';
+			el.style.left = `${-this.box.left}px`;
+			el.style.top = `${-this.box.top}px`;
+			el.style.width = `${this.mountEl?.clientWidth ?? 0}px`;
+			el.style.height = `${this.mountEl?.clientHeight ?? 0}px`;
+		}
 	}
 
 	// -----------------------------------------------------------------------
@@ -2868,6 +2912,7 @@ export class DomRenderer implements Renderer {
 			this.layout(rec, 0);
 		}
 
+		this.placeUnder();
 		this.syncCamera(0);
 		this.notify();
 	}

@@ -112,6 +112,13 @@ describe('bubble: on a beat', () => {
 		});
 	});
 
+	it('takes under', () => {
+		const {scene, errors} = parseScene(BEAT('{say: "Hi.", bubble: {under: u05}}'));
+
+		expect(errors).toEqual([]);
+		expect(scene.beats[0]).toMatchObject({style: {under: 'u05'}});
+	});
+
 	it('turns down a leave it does not know and a length below 0', () => {
 		expect(parseScene(BEAT('{say: "Hi.", bubble: {leave: melt}}')).errors[0].code).toBe('bad-value');
 		expect(parseScene(BEAT('{say: "Hi.", bubble: {leaveDur: -1}}')).errors[0].message).toContain('leaveDur');

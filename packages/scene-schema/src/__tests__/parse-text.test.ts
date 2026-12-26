@@ -24,6 +24,17 @@ describe('text: on an entity', () => {
 		expect(states[2].entities.a.text).toBeUndefined();
 	});
 
+	it('takes an indent per line, and turns down what is none', () => {
+		const {errors, scene} = parse(
+			'props:\n  a: {text: {say: "1. A\\n\\nB", indent: [[0.8, 2.4], ~, 2.4]}}\n'
+		);
+
+		expect(errors).toEqual([]);
+		expect(scene.entities.a?.text?.indent).toEqual([[0.8, 2.4], null, 2.4]);
+		expect(parse('props:\n  a: {text: {say: A, indent: [[1]]}}\n').errors[0].code).toBe('bad-value');
+		expect(parse('props:\n  a: {text: {say: A, indent: 2}}\n').errors[0].code).toBe('bad-value');
+	});
+
 	it('names an unknown key', () => {
 		expect(parse('props:\n  a: {text: {say: HI, place: top}}\n').errors[0].message).toBe(
 			"Unknown text key 'place'."

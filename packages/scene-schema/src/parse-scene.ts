@@ -46,6 +46,7 @@ import {
 	videoSource,
 	type EntityVideo,
 	type EntityText,
+	type LineIndent,
 	clampEmitValue,
 	normalizeHex,
 	type EmitNumberKey,
@@ -1191,6 +1192,16 @@ function parseBubbleStyle(
 				}
 
 				style[key] = seconds;
+				break;
+			}
+
+			case 'under': {
+				const under = asString(ctx, pair.value, 'under');
+
+				if (under !== undefined) {
+					style.under = under;
+				}
+
 				break;
 			}
 
@@ -2527,6 +2538,7 @@ function parseEntityText(ctx: Ctx, node: unknown): EntityText | undefined {
 	const style = new YAMLMap();
 	let say: string | undefined;
 	let id: string | undefined;
+	let indent: LineIndent[] | undefined;
 
 	for (const pair of (node as YAMLMap).items as Pair<unknown, unknown>[]) {
 		const key = keyName(pair);
@@ -2535,6 +2547,8 @@ function parseEntityText(ctx: Ctx, node: unknown): EntityText | undefined {
 			say = asString(ctx, pair.value, 'text');
 		} else if (key === 'id') {
 			id = asSourceString(ctx, pair.value, 'id');
+		} else if (key === 'indent') {
+			indent = parseIndent(ctx, pair.value);
 		} else if (key !== undefined && !(TEXT_KEYS as readonly string[]).includes(key)) {
 			const fix = keyFix(key, TEXT_KEYS);
 
@@ -2550,10 +2564,30 @@ function parseEntityText(ctx: Ctx, node: unknown): EntityText | undefined {
 	const text: EntityText = {
 		...(say !== undefined ? {say} : {}),
 		...(id ? {id} : {}),
+		...(indent ? {indent} : {}),
 		...(style.items.length > 0 ? parseBubbleStyle(ctx, style, 'text') : {})
 	};
 
 	return Object.keys(text).length > 0 ? text : undefined;
+}
+
+/** `indent: [[0.8, 2.4], 2.4, ~]`: one per line of the words, see `LineIndent`. */
+function parseIndent(ctx: Ctx, node: unknown): LineIndent[] | undefined {
+	const raw = isSeq(node) ? (node.toJSON() as unknown[]) : undefined;
+	const length = (v: unknown): v is number => typeof v === 'number' && v >= 0;
+
+	if (
+		!raw?.every(
+			v => v === null || length(v) || (Array.isArray(v) && v.length === 2 && v.every(length))
+		)
+	) {
+		addError(ctx, 'bad-value', 'indent: is a list, one entry per line of the words.', node, {
+			hint: 'An entry is [mark, words] for a list item, one number, or ~ for none. In em: 1 = the size of the type.'
+		});
+		return undefined;
+	}
+
+	return raw as LineIndent[];
 }
 
 /**

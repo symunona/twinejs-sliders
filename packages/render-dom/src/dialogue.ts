@@ -51,6 +51,8 @@ export interface MeasuringRenderer {
 	 */
 	outline?(entityId: EntityId): SpeakerOutline | null;
 	stageBox(): StageBox;
+	/** Where a bubble goes that `entityId` is drawn over (`under:`), or null: not on the stage. */
+	underneath?(entityId: EntityId): HTMLElement | null;
 	subscribe?(fn: () => void): () => void;
 }
 
@@ -290,6 +292,7 @@ export class DialogueLayer {
 			}
 
 			rec.spec = spec;
+			this.stack(rec);
 			this.renderBubbleContent(rec);
 
 			if (fresh && !(snap && isSteady(spec.style))) {
@@ -311,6 +314,16 @@ export class DialogueLayer {
 		}
 
 		this.reposition();
+	}
+
+	/** Over the whole stage, or beneath the entity its `under:` names. */
+	private stack(rec: BubbleRecord): void {
+		const under = rec.spec.style?.under;
+		const host = (under && this.renderer?.underneath?.(under)) || this.rootEl!;
+
+		if (rec.el.parentNode !== host) {
+			host.appendChild(rec.el);
+		}
 	}
 
 	/** Take a bubble off the stage: at once, or by its own `leave:`. */
@@ -425,6 +438,12 @@ export class DialogueLayer {
 		this.rootEl = undefined;
 		this.boxEl = undefined;
 		this.boxBody = undefined;
+
+		// One beneath an entity is not in the root.
+		for (const rec of this.bubbles.values()) {
+			rec.el.remove();
+		}
+
 		this.bubbles.clear();
 		this.dropLeaving();
 		this.renderer = undefined;
@@ -870,8 +889,6 @@ export class DialogueLayer {
 		tab.className = 'sliders-bubble-tab';
 		page.className = 'sliders-bubble-page';
 		el.append(shape, body, tail, tab, page);
-		this.rootEl!.appendChild(el);
-
 		return {el, body, page, tab, tail, shape, spec};
 	}
 

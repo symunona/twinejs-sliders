@@ -950,6 +950,7 @@ export const BUBBLE_KEY_ORDER = [
 	'enterDur',
 	'leave',
 	'leaveDur',
+	'under',
 	'bg',
 	'accent',
 	'color',
