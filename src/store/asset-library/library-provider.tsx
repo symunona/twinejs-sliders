@@ -407,7 +407,13 @@ export function useLibraryEngine(): LibraryEngine | undefined {
 	return engine;
 }
 
-/** Outbox / conflicts / offline, live. */
+/** Between two counts of running downloads, ms. */
+const DOWNLOAD_COUNT_MS = 500;
+
+/**
+ * Outbox / conflicts / offline, live. The count of running downloads only now and then: it moves
+ * twice per picture, and each move draws the whole Library again.
+ */
 export function useLibraryStatus(): StatusEvent & {online: boolean} {
 	const engine = useLibraryEngine();
 	const [status, setStatus] = React.useState<StatusEvent>({
@@ -421,8 +427,32 @@ export function useLibraryStatus(): StatusEvent & {online: boolean} {
 			return;
 		}
 
-		setStatus(engine.status());
-		return engine.onStatus(setStatus);
+		let timer: number | undefined;
+		const rest = (status: StatusEvent) =>
+			JSON.stringify({...status, downloading: undefined});
+		let last = engine.status();
+
+		const show = (next: StatusEvent) => {
+			window.clearTimeout(timer);
+			timer = undefined;
+			last = next;
+			setStatus(next);
+		};
+
+		show(last);
+
+		const stop = engine.onStatus(next => {
+			if (rest(next) !== rest(last)) {
+				show(next);
+			} else if (timer === undefined) {
+				timer = window.setTimeout(() => show(engine.status()), DOWNLOAD_COUNT_MS);
+			}
+		});
+
+		return () => {
+			window.clearTimeout(timer);
+			stop();
+		};
 	}, [engine]);
 
 	return {...status, online: libraryOnline()};

@@ -772,10 +772,20 @@ export class LibraryEngine {
 
 	/** Stories whose binding lists this asset in `refs`. */
 	usage(assetId: string): string[] {
-		return this.list('binding')
-			.filter(binding => binding.refs?.includes(assetId))
-			.map(binding => binding.id)
-			.sort();
+		const users: string[] = [];
+
+		// Not `list()`: that copies every record, and a grid asks this once per tile.
+		for (const {local} of this.records.values()) {
+			if (
+				local.type === 'binding' &&
+				!local.deleted &&
+				local.refs?.includes(assetId)
+			) {
+				users.push(local.id);
+			}
+		}
+
+		return users.sort();
 	}
 
 	/** Names taken in a collection's namespace (assets + characters), local view. */

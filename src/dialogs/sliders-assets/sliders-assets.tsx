@@ -70,6 +70,7 @@ import {
 } from './asset-store-context';
 import {characterFromFile, posesFromFiles} from './character-poses';
 import {CharacterTile} from './character-tile';
+import {LazyTile} from './lazy-tile';
 import {
 	onAssetFocus,
 	requestAssetFocus,
@@ -1146,107 +1147,125 @@ export const SlidersAssetsDialog: React.FC<SlidersAssetsDialogProps> = props => 
 		}
 	}
 
+	const records = new Map(shownAssets.map(asset => [asset.id, asset]));
+
+	function assetTile(meta: (typeof matchingAssets)[number]) {
+		const record = records.get(meta.id)!;
+		const winner = resolver?.asset(meta.name);
+		const inView = winner?.id === meta.id;
+		const source = record.sourceAsset
+			? engine?.get(record.sourceAsset, 'asset')
+			: undefined;
+
+		return (
+			<AssetTile
+				allTags={allTags}
+				badges={
+					engine && (
+						<TileBadges
+							collection={selection === ALL ? labelOf(meta.collection) : undefined}
+							forkedFrom={
+								meta.own && source
+									? `${labelOf(source.collection)}/${source.name}`
+									: undefined
+							}
+							onConflict={() =>
+								setPanel({kind: 'conflicts', recordId: meta.id})
+							}
+							onUsages={() => setPanel({id: meta.id, kind: 'usages'})}
+							shadowed={
+								!meta.own && !!winner && !inView && winner.collection === snapshot.own?.id
+							}
+							sync={recordSync(engine, meta.id, 'asset')}
+							usage={engine.usage(meta.id).length}
+						/>
+					)
+				}
+				focused={focusedAsset?.id === meta.id}
+				renameRequest={
+					focus?.rename && focusedAsset?.id === meta.id
+						? focus.serial
+						: undefined
+				}
+				menuItems={menuFor(record)}
+				meta={meta}
+				nameTaken={name => nameTaken(record, name)}
+				onChangeTags={tags => void handleChangeTags(meta.id, tags)}
+				onDelete={() => void handleDeleteAsset(record)}
+				onDragOut={() => attachOnDrop(record.collection)}
+				onEdit={() => openAssetEditor(meta.id)}
+				onModClick={openUsingPassage(
+					storyId,
+					inView ? usage.get(meta.name) : undefined
+				)}
+				onRename={name => void handleRenameAsset(meta.id, name)}
+				unreferenced={
+					inView && synced.ready ? !synced.assetIds.has(meta.id) : undefined
+				}
+				usedIn={inView ? usage.get(meta.name) : undefined}
+			/>
+		);
+	}
+
+	function characterTile({character, record}: (typeof matchingCharacters)[number]) {
+		const inView = resolver?.character(character.id)?.id === record.id;
+		const outside = () =>
+			setError(
+				t('dialogs.library.characterOutside', {name: character.id})
+			);
+
+		return (
+			<CharacterTile
+				allTags={allTags}
+				character={character}
+				focused={focusedCharacter?.id === character.id && inView}
+				onChangeTags={tags =>
+					inView
+						? void handleChangeCharacterTags(character, tags)
+						: outside()
+				}
+				onDelete={() =>
+					inView ? void handleDeleteCharacter(character.id) : outside()
+				}
+				onDragOut={() => attachOnDrop(record.collection)}
+				onDropFiles={files =>
+					inView ? void handleDropOnCharacter(character, files) : outside()
+				}
+				onEdit={() =>
+					inView ? openCharacterEditor(character.id) : outside()
+				}
+				onModClick={openUsingPassage(
+					storyId,
+					inView ? usage.get(character.id) : undefined
+				)}
+				poseImages={poseImagesOf(character.poses)}
+				unreferenced={
+					inView && synced.ready
+						? !synced.characterIds.has(character.id)
+						: undefined
+				}
+				usedIn={inView ? usage.get(character.id) : undefined}
+			/>
+		);
+	}
+
 	const tiles = kind
-		? matchingAssets.map(meta => {
-				const record = shownAssets.find(asset => asset.id === meta.id)!;
-				const winner = resolver?.asset(meta.name);
-				const inView = winner?.id === meta.id;
-				const source = record.sourceAsset
-					? engine?.get(record.sourceAsset, 'asset')
-					: undefined;
-
-				return (
-					<AssetTile
-						allTags={allTags}
-						badges={
-							engine && (
-								<TileBadges
-									collection={selection === ALL ? labelOf(meta.collection) : undefined}
-									forkedFrom={
-										meta.own && source
-											? `${labelOf(source.collection)}/${source.name}`
-											: undefined
-									}
-									onConflict={() =>
-										setPanel({kind: 'conflicts', recordId: meta.id})
-									}
-									onUsages={() => setPanel({id: meta.id, kind: 'usages'})}
-									shadowed={
-										!meta.own && !!winner && !inView && winner.collection === snapshot.own?.id
-									}
-									sync={recordSync(engine, meta.id, 'asset')}
-									usage={engine.usage(meta.id).length}
-								/>
-							)
-						}
-						focused={focusedAsset?.id === meta.id}
-						key={meta.id}
-						renameRequest={
-							focus?.rename && focusedAsset?.id === meta.id
-								? focus.serial
-								: undefined
-						}
-						menuItems={menuFor(record)}
-						meta={meta}
-						nameTaken={name => nameTaken(record, name)}
-						onChangeTags={tags => void handleChangeTags(meta.id, tags)}
-						onDelete={() => void handleDeleteAsset(record)}
-						onDragOut={() => attachOnDrop(record.collection)}
-						onEdit={() => openAssetEditor(meta.id)}
-						onModClick={openUsingPassage(
-							storyId,
-							inView ? usage.get(meta.name) : undefined
-						)}
-						onRename={name => void handleRenameAsset(meta.id, name)}
-						unreferenced={
-							inView && synced.ready ? !synced.assetIds.has(meta.id) : undefined
-						}
-						usedIn={inView ? usage.get(meta.name) : undefined}
-					/>
-				);
-		  })
-		: matchingCharacters.map(({character, record}) => {
-				const inView = resolver?.character(character.id)?.id === record.id;
-				const outside = () =>
-					setError(
-						t('dialogs.library.characterOutside', {name: character.id})
-					);
-
-				return (
-					<CharacterTile
-						allTags={allTags}
-						character={character}
-						focused={focusedCharacter?.id === character.id && inView}
-						key={record.id}
-						onChangeTags={tags =>
-							inView
-								? void handleChangeCharacterTags(character, tags)
-								: outside()
-						}
-						onDelete={() =>
-							inView ? void handleDeleteCharacter(character.id) : outside()
-						}
-						onDragOut={() => attachOnDrop(record.collection)}
-						onDropFiles={files =>
-							inView ? void handleDropOnCharacter(character, files) : outside()
-						}
-						onEdit={() =>
-							inView ? openCharacterEditor(character.id) : outside()
-						}
-						onModClick={openUsingPassage(
-							storyId,
-							inView ? usage.get(character.id) : undefined
-						)}
-						poseImages={poseImagesOf(character.poses)}
-						unreferenced={
-							inView && synced.ready
-								? !synced.characterIds.has(character.id)
-								: undefined
-						}
-						usedIn={inView ? usage.get(character.id) : undefined}
-					/>
-				);
-		  });
+		? matchingAssets.map(meta => (
+				<LazyTile
+					key={meta.id}
+					label={meta.name}
+					pinned={focusedAsset?.id === meta.id}
+					render={() => assetTile(meta)}
+				/>
+		  ))
+		: matchingCharacters.map(entry => (
+				<LazyTile
+					key={entry.record.id}
+					label={entry.character.name}
+					pinned={focusedCharacter?.id === entry.character.id}
+					render={() => characterTile(entry)}
+				/>
+		  ));
 	const empty = tiles.length === 0;
 	const tab = TABS[tabIndex];
 

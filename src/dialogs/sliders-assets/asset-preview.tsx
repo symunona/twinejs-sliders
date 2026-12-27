@@ -2,6 +2,7 @@ import {AssetId, Frac2} from '@sliders/scene-types';
 import classNames from 'classnames';
 import * as React from 'react';
 import {AnchorOverlay} from '../../components/anchor';
+import {useNear} from '../../util/use-near';
 import {useAssetUrl} from './asset-store-context';
 
 export interface AssetPreviewProps {
@@ -14,17 +15,20 @@ export interface AssetPreviewProps {
 	scope?: string;
 }
 
-/** Shows an asset's bytes. Animated files play, because they were never transcoded. */
+/**
+ * Shows an asset's bytes. Animated files play, because they were never transcoded. Only near the
+ * view: pickers list a whole library.
+ */
 export const AssetPreview: React.FC<AssetPreviewProps> = props => {
 	const {alt, assetId, className, origin, scope} = props;
 	const box = React.useRef<HTMLSpanElement>(null);
 	const art = React.useRef<HTMLImageElement>(null);
-	const url = useAssetUrl(assetId, scope);
+	const url = useAssetUrl(useNear(box) ? assetId : undefined, scope);
 
 	return (
 		<span className={classNames('asset-preview', className)} ref={box}>
 			{url ? (
-				<img alt={alt} ref={art} src={url} />
+				<img alt={alt} decoding="async" ref={art} src={url} />
 			) : (
 				<span className="asset-preview-empty" />
 			)}
