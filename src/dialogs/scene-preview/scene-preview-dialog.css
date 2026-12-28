@@ -37,3 +37,17 @@
 	flex: 1 1 auto;
 	min-height: 180px;
 }
+
+/* A long passage name is cut off, so that the header's buttons keep their place. */
+.scene-preview-dialog-title {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.scene-preview-dialog-title svg {
+	color: var(--gray);
+	height: 1em;
+	vertical-align: middle;
+	width: 1em;
+}

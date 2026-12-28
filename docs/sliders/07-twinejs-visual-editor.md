@@ -63,7 +63,7 @@ sealed on mouse-up. A drag that produces 60 undo steps is unusable.
 ## Layout
 
 ```
-┌ Scene Editor ───────────────────── 🔊 </> ⤢ ⛶ ⌄ ✕ ┐   🔊 = preview sounds, </> = open passage source
+┌ <passage name> ─────────────────── 🔊 </> ⤢ ⛶ ⌄ ✕ ┐   🔊 = preview sounds, </> = open passage source
 │ ‹ 1/3 › ▶ ●───●──────●  + 〰                     │   beat line, + add beat, 〰 labels
 │ ┌ stage ─────────────── [− 100% + 🔒] ☺ ┐┌ ▣ ⚙ 📷 ♫ ≡ 💬 👤 🚶 🔗 ⚠ ┐│
 │ │                                        ││ tab body             ││

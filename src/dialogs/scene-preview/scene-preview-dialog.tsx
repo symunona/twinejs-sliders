@@ -3,6 +3,7 @@ import * as React from 'react';
 import {useTranslation} from 'react-i18next';
 import {DialogCard} from '../../components/container/dialog-card';
 import {IconButton} from '../../components/control/icon-button';
+import {VisibleWhitespace} from '../../components/visible-whitespace';
 import {useCommand} from '../../hotkeys';
 import {
 	useScenePreviewMapPick,
@@ -266,6 +267,12 @@ export const ScenePreviewDialog: React.FC<ScenePreviewDialogProps> & {
 		[onClose]
 	);
 
+	// The title bar names the passage, as the passage editor's does. What the window is
+	// stays in the tooltip and in the name screen readers get, which also tells it from
+	// that passage's own editor.
+	const windowName = t('dialogs.passageEdit.scenePreview.title');
+	const headerLabel = passage ? `${windowName}: ${passage.name}` : windowName;
+
 	return (
 		<DialogCard
 			{...other}
@@ -298,7 +305,14 @@ export const ScenePreviewDialog: React.FC<ScenePreviewDialogProps> & {
 					/>
 				</>
 			}
-			headerLabel={t('dialogs.passageEdit.scenePreview.title')}
+			headerDisplayLabel={
+				passage && (
+					<span className="scene-preview-dialog-title" title={headerLabel}>
+						<VisibleWhitespace value={passage.name} />
+					</span>
+				)
+			}
+			headerLabel={headerLabel}
 			hotkeyScope="scene-preview"
 			maximizable
 			onClose={handleClose}

@@ -159,7 +159,9 @@ describe('passage editor scene shortcuts', () => {
 		await renderComponent(stateWith());
 		await pressInPassageText('p');
 		expect(
-			screen.getByText('dialogs.passageEdit.scenePreview.title')
+			screen.getByRole('dialog', {
+				name: /^dialogs\.passageEdit\.scenePreview\.title/
+			})
 		).toBeInTheDocument();
 	});
 
@@ -167,7 +169,9 @@ describe('passage editor scene shortcuts', () => {
 		await renderComponent(stateWith({passageEditorToolbars: false}));
 		await pressInPassageText('p');
 		expect(
-			screen.getByText('dialogs.passageEdit.scenePreview.title')
+			screen.getByRole('dialog', {
+				name: /^dialogs\.passageEdit\.scenePreview\.title/
+			})
 		).toBeInTheDocument();
 	});
 
@@ -178,7 +182,9 @@ describe('passage editor scene shortcuts', () => {
 		await renderComponent(stateWith({useCodeMirror: false}));
 		await pressInPassageText('p');
 		expect(
-			screen.getByText('dialogs.passageEdit.scenePreview.title')
+			screen.getByRole('dialog', {
+				name: /^dialogs\.passageEdit\.scenePreview\.title/
+			})
 		).toBeInTheDocument();
 	});
 
