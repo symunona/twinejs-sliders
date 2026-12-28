@@ -174,6 +174,10 @@ export class SlidersStage extends CustomElement {
 	private linkListLayer?: LinkListLayer;
 	private linkListEntries: LinkListEntry[] = [];
 	private timer?: number;
+	/** What `timer` was set to, while it runs. */
+	private timerMs?: number;
+	/** Behind the start screen (`goHome` in `preload.ts`). */
+	private suspended = false;
 	/** `performance.now()` the beat on screen stops moving at. A click before it snaps. */
 	private movingUntil = 0;
 	/** Bumped by `rewind()`: a beat still being drawn then belongs to a run that is over. */
@@ -217,11 +221,7 @@ export class SlidersStage extends CustomElement {
 	 * the last beat still moves, the step finishes the move instead of turning the page.
 	 */
 	goOn(): boolean {
-		if (this.canAdvance()) {
-			return false;
-		}
-
-		const out = this.soleWayOut();
+		const out = this.canAdvance() ? undefined : this.soleWayOut();
 
 		if (!out) {
 			return false;
@@ -234,6 +234,11 @@ export class SlidersStage extends CustomElement {
 		}
 
 		return true;
+	}
+
+	/** Would `goOn()` go? */
+	canGoOn(): boolean {
+		return !this.canAdvance() && this.soleWayOut() !== undefined;
 	}
 
 	/** See `sole-way-out.ts`. Read at click time: `if:` filtering is already done. */
@@ -374,18 +379,26 @@ export class SlidersStage extends CustomElement {
 	}
 
 	/**
-	 * A flag on the cover (`language.ts`). Nothing has played yet: the opening picture is
-	 * drawn again with its new words, and the beats read theirs from `scene`.
+	 * A flag, on the start screen or in the middle of the scene (`language.ts`): the picture
+	 * and the words on it again, in the other language. The beat stays, its timer too.
 	 */
 	private handleLanguage = () => {
-		if (!this.source || this.beatIndex > 0) {
+		if (!this.source) {
 			return;
 		}
 
 		this.prepare(this.source);
 
-		if (this.drawn) {
-			void this.renderer?.apply(resolveStage(this.states[0]), []);
+		if (!this.drawn) {
+			return;
+		}
+
+		void this.renderer?.apply(resolveStage(this.states[this.beatIndex]), []);
+
+		const words = this.wordsUp(this.beatIndex);
+
+		if (words) {
+			void this.showLine(words, true);
 		}
 	};
 
@@ -540,6 +553,10 @@ export class SlidersStage extends CustomElement {
 	}
 
 	private unlockSound() {
+		if (this.suspended) {
+			return;
+		}
+
 		// Re-read the config rather than cache it: a vars section in this very passage may
 		// have just silenced the chapter.
 		this.renderer?.setMuted?.(muted());
@@ -566,7 +583,7 @@ export class SlidersStage extends CustomElement {
 		// through a closure over a destroyed one.
 		document.removeEventListener('pointerdown', this.handleGesture);
 		document.removeEventListener('keydown', this.handleGesture);
-		window.clearTimeout(this.timer);
+		this.disarm();
 		this.dialogue?.destroy();
 		this.linkListLayer?.destroy();
 		this.renderer?.destroy();
@@ -617,11 +634,12 @@ export class SlidersStage extends CustomElement {
 			}
 		}
 
-		window.clearTimeout(this.timer);
+		this.disarm();
 		this.renderer?.setWaitingForClick?.(false);
 
 		while (this.beatIndex < beats.length) {
-			const beat = beats[this.beatIndex];
+			const index = this.beatIndex;
+			const beat = this.scene!.beats![index];
 			const before = this.states[this.beatIndex];
 			const after = this.states[this.beatIndex + 1] ?? before;
 			const transitions =
@@ -656,7 +674,8 @@ export class SlidersStage extends CustomElement {
 			}
 
 			if (timing.lines.length > 0) {
-				await this.showLine(beat);
+				// Read again: the language may have changed while the stage was drawn.
+				await this.showLine(this.scene!.beats![index]);
 
 				if (run !== this.run) {
 					return;
@@ -680,10 +699,7 @@ export class SlidersStage extends CustomElement {
 
 			if (hold > 0) {
 				this.setAttribute('data-waiting', 'timer');
-				this.timer = window.setTimeout(
-					() => void this.play(),
-					(hold * 1000) / rate
-				);
+				this.arm((hold * 1000) / rate);
 				return;
 			}
 		}
@@ -706,6 +722,7 @@ export class SlidersStage extends CustomElement {
 	 */
 	private async showLine(beat: Beat, snap = false): Promise<void> {
 		const run = this.run;
+		const scene = this.scene;
 		const lines = beatLines(beat);
 		const index = this.scene?.beats?.indexOf(beat) ?? -1;
 		const box = lines.find(line => line.who === undefined);
@@ -731,7 +748,8 @@ export class SlidersStage extends CustomElement {
 				}))
 		);
 
-		if (run !== this.run) {
+		// Another language meanwhile: `handleLanguage` shows the line, in that one.
+		if (run !== this.run || scene !== this.scene) {
 			return;
 		}
 
@@ -740,6 +758,17 @@ export class SlidersStage extends CustomElement {
 			box ? box.text : null,
 			box ? mergeBubbleStyle(this.sceneBubbleDefaults(), box.style) : undefined
 		);
+	}
+
+	/**
+	 * The beat whose words are on screen just before beat `index`. A silent beat leaves the
+	 * last ones up, so they are looked for all the way back.
+	 */
+	private wordsUp(index: number): Beat | undefined {
+		return (this.scene?.beats ?? [])
+			.slice(0, index)
+			.reverse()
+			.find(beat => beatLines(beat).length > 0);
 	}
 
 	/** The beats this scene stops on. See `beat-steps.ts` for what counts as a stop. */
@@ -760,7 +789,7 @@ export class SlidersStage extends CustomElement {
 	 * camera, and they belong to the picture the reader left.
 	 */
 	private async showStop(index: number, end = false): Promise<void> {
-		window.clearTimeout(this.timer);
+		this.disarm();
 
 		const beats = this.scene?.beats ?? [];
 		const from = resolveStage(
@@ -812,6 +841,46 @@ export class SlidersStage extends CustomElement {
 		}
 	}
 
+	private arm(ms: number) {
+		this.timerMs = ms;
+
+		if (!this.suspended) {
+			this.timer = window.setTimeout(() => void this.play(), ms);
+		}
+	}
+
+	private disarm() {
+		window.clearTimeout(this.timer);
+		this.timerMs = undefined;
+	}
+
+	/**
+	 * Hold everything: the reader went to the start screen. A move on screen ends, the timer
+	 * of a timed beat waits, sound and videos pause. `resume()` goes on from the same beat.
+	 */
+	suspend(): void {
+		this.suspended = true;
+		window.clearTimeout(this.timer);
+		this.movingUntil = 0;
+		this.renderer?.finishTransitions?.();
+		this.renderer?.setVideoPlayback(false);
+		this.renderer?.setMuted?.(true);
+	}
+
+	resume(): void {
+		if (!this.suspended || !this.isConnected) {
+			return;
+		}
+
+		this.suspended = false;
+		this.renderer?.setVideoPlayback(true);
+		this.unlockSound();
+
+		if (this.timerMs !== undefined) {
+			this.arm(this.timerMs);
+		}
+	}
+
 	/** For the test tools. See `test-hook.ts`. */
 	testInfo(): StageTestInfo {
 		return {
@@ -835,14 +904,13 @@ export class SlidersStage extends CustomElement {
 		musicElapsed: Record<string, number> = {}
 	): Promise<boolean> {
 		const run = ++this.run;
-		const beats = this.scene?.beats ?? [];
 		const stage = this.states[index];
 
 		if (!stage || !this.renderer) {
 			return false;
 		}
 
-		window.clearTimeout(this.timer);
+		this.disarm();
 		this.movingUntil = 0;
 		this.beatIndex = index;
 		this.removeAttribute('data-waiting');
@@ -859,11 +927,7 @@ export class SlidersStage extends CustomElement {
 
 		publishStage(stage);
 
-		// A silent beat leaves the last words up, so they are looked for all the way back.
-		const words = beats
-			.slice(0, index)
-			.reverse()
-			.find(beat => beatLines(beat).length > 0);
+		const words = this.wordsUp(index);
 
 		if (words) {
 			await this.showLine(words, true);
@@ -930,12 +994,7 @@ export class SlidersStage extends CustomElement {
 	 * passage.
 	 */
 	stepBack(): boolean {
-		if (!this.scene) {
-			return false;
-		}
-
-		const stops = this.stops();
-		const target = previousStop(stops, currentStop(stops, this.beatIndex));
+		const target = this.stopBehind();
 
 		// The scene's opening stage is not a step of its own. Going forward the reader never
 		// stands on it — the beats run straight through to the first line — so stopping
@@ -947,6 +1006,17 @@ export class SlidersStage extends CustomElement {
 
 		void this.showStop(target);
 		return true;
+	}
+
+	/** Is there a line behind the one on screen? */
+	canStepBack(): boolean {
+		return this.stopBehind() !== SCENE_START;
+	}
+
+	private stopBehind(): number {
+		const stops = this.stops();
+
+		return previousStop(stops, currentStop(stops, this.beatIndex));
 	}
 
 	/** The story's variables with this scene's own `bubble:` over them. */
@@ -1031,9 +1101,6 @@ export class SlidersStage extends CustomElement {
 			return;
 		}
 
-		this.timer = window.setTimeout(
-			() => void this.play(),
-			(timing.holdSec * 1000) / rate
-		);
+		this.arm((timing.holdSec * 1000) / rate);
 	}
 }

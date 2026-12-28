@@ -16,19 +16,26 @@
  * blob:) counts its manifest `bytes` when it completes.
  *
  * A story in several languages has its flags on that screen (`language.ts`), and waits for
- * Play when the reader has not said which one yet.
+ * Play when the reader has not said which one yet. One with a saved place waits for
+ * Continue or Restart (`boot.ts`). Home comes back to the same screen (`goHome`).
  *
  * The story's cover, when it has one, is on screen before any of this runs (`cover.ts`).
  *
  * Debugger: `preload-debug.ts`.
  */
 
+import {restart} from '../actions';
 import {createLoggers} from '../logger';
+import {pauseAll} from '../sound/sound-bank';
+import {get} from '../state';
 import {passageNamed, passages} from '../story';
 import {manifestArt, routeUrls} from './assets';
 import {AssetLoader} from './asset-loader';
 import {probeAutoplay} from './autoplay';
-import {coverShown, removeCover} from './cover';
+import {mountBoot} from './boot';
+import type {Boot} from './boot';
+import {closeControls} from './controls';
+import {coverShown, removeCover, restoreCover} from './cover';
 import type {LoaderEntry} from './asset-loader';
 import {currentPassage} from './history';
 import {buildPreloadPlan} from './preload-plan';
@@ -42,6 +49,7 @@ import {
 	languages,
 	mountLanguages
 } from './language';
+import {hasProgress, hasStoryScript, resetToStart, savedState} from './saved';
 import {sceneOf} from './scene-graph';
 
 const {warn} = createLoggers('scene');
@@ -89,7 +97,7 @@ function mountBar() {
 			const percent = total > 0 ? Math.floor((shown / total) * 100) : 0;
 
 			fill.style.width = `${percent}%`;
-			// No art at all: only the languages hold the screen.
+			// No art at all: only the start screen's buttons hold the page.
 			label.textContent =
 				total > 0
 					? `${megabytes(shown)} / ${megabytes(total)} · ${percent}%`
@@ -98,41 +106,6 @@ function mountBar() {
 		},
 		remove() {
 			document.documentElement.classList.remove(LOADING_CLASS);
-			root.remove();
-		}
-	};
-}
-
-/**
- * The boot screen: the opening scene has sound and the browser will not play it until the
- * reader interacts, or there is a language to pick. Shown over the bar while the art loads; its button arms once the
- * scene is ready, and that click is the gesture the sound deck needs.
- */
-function mountBoot() {
-	const root = document.createElement('div');
-	const button = document.createElement('button');
-	let release!: () => void;
-	const clicked = new Promise<void>(resolve => (release = resolve));
-
-	root.className = 'sliders-boot';
-	button.type = 'button';
-	button.className = 'sliders-boot__play';
-	button.disabled = true;
-	button.textContent = 'Loading…';
-	button.setAttribute('aria-busy', 'true');
-	button.addEventListener('click', () => release());
-	root.append(button);
-	document.body.append(root);
-
-	return {
-		clicked,
-		arm() {
-			button.disabled = false;
-			button.textContent = '▶ Play';
-			button.removeAttribute('aria-busy');
-			button.focus();
-		},
-		remove() {
 			root.remove();
 		}
 	};
@@ -374,6 +347,13 @@ async function plan0(): Promise<PreloadPlan> {
 	});
 }
 
+let fonts: Promise<void> = Promise.resolve();
+
+/** A flag may ask for other letters, on the start screen and in the story. */
+function loadFonts(): void {
+	fonts = storyFonts();
+}
+
 /** The faces of the story as the reader's language has it. */
 function storyFonts(): Promise<void> {
 	return loadStoryFonts(
@@ -381,7 +361,98 @@ function storyFonts(): Promise<void> {
 	);
 }
 
-async function run(bar: ReturnType<typeof mountBar>): Promise<void> {
+/** What Home needs of a stage. An un-upgraded one has none of it. */
+interface Restable {
+	canStepBack?(): boolean;
+	suspend?(): void;
+	resume?(): void;
+}
+
+function stagesOnPage(): Restable[] {
+	return Array.from(document.querySelectorAll('sliders-stage')) as Restable[];
+}
+
+/** The passage swap may sit in a view transition: wait until the old body is gone. */
+async function swapped(old: Element | null | undefined): Promise<void> {
+	const since = performance.now();
+
+	while (old?.isConnected && performance.now() - since < REVEAL_CAP_MS) {
+		await nextFrame();
+	}
+}
+
+/** The first passage, fresh, drawn behind the start screen. */
+async function startOver(boot: Boot): Promise<void> {
+	if (hasStoryScript()) {
+		restart();
+		// The page is going away.
+		await new Promise(() => undefined);
+	}
+
+	const old = document.querySelector('article')?.firstElementChild;
+
+	boot.busy();
+	resetToStart();
+
+	const start = currentPassage();
+	const art = (start ? pendingFor(start) : []).map(url =>
+		loader!.need(url, 'restart').catch(() => undefined)
+	);
+
+	await Promise.race([Promise.all(art), wait(NAV_CAP_MS)]);
+	await swapped(old);
+	await firstSceneDrawn();
+}
+
+/**
+ * Back to the start screen, over the story as it stands. Nothing is cleared, nothing is
+ * rendered again: Continue takes the screen away and the scene goes on from its beat.
+ */
+export async function goHome(): Promise<void> {
+	if (preloading() || waiting || get('config.testing')) {
+		return;
+	}
+
+	const stages = stagesOnPage();
+	const saved = hasProgress() || stages.some(stage => stage.canStepBack?.());
+	let reveal!: () => void;
+
+	closeControls();
+	revealed = new Promise(resolve => (reveal = resolve));
+	document.documentElement.classList.add(LOADING_CLASS);
+	stages.forEach(stage => stage.suspend?.());
+
+	const playSounds = pauseAll();
+
+	restoreCover();
+
+	const flags = mountLanguages();
+	const boot = mountBoot();
+
+	boot.arm(saved);
+
+	const choice = await boot.choice;
+
+	if (choice === 'restart') {
+		await startOver(boot);
+	}
+
+	boot.remove();
+	flags?.remove();
+	document.documentElement.classList.remove(LOADING_CLASS);
+	removeCover();
+	reveal();
+
+	if (choice === 'go') {
+		stages.forEach(stage => stage.resume?.());
+		playSounds();
+	}
+}
+
+async function run(
+	bar: ReturnType<typeof mountBar>,
+	saved: boolean
+): Promise<void> {
 	const started = performance.now();
 
 	// After `init()` has finished: a save restored from storage moves the trail, and the
@@ -417,17 +488,13 @@ async function run(bar: ReturnType<typeof mountBar>): Promise<void> {
 		type: 'plan'
 	});
 
-	let fonts = storyFonts();
-	const onLanguage = () => {
-		fonts = storyFonts();
-	};
-
-	window.addEventListener(LANGUAGE_EVENT, onLanguage);
+	fonts = storyFonts();
+	window.addEventListener(LANGUAGE_EVENT, loadFonts);
 
 	const first = plan.tiers[0]?.assets.map(a => a.url) ?? [];
 	const sound = plan.sound.has(plan.start);
 	const ask = languageUnsaid();
-	const boot = sound || ask ? mountBoot() : undefined;
+	const boot = sound || ask || saved ? mountBoot() : undefined;
 	const verdict = sound ? probeAutoplay() : undefined;
 
 	await loader!.allSettled(first);
@@ -442,17 +509,22 @@ async function run(bar: ReturnType<typeof mountBar>): Promise<void> {
 
 	}
 
-	if (ask || (sound && !soundAllowed)) {
+	if (ask || saved || (sound && !soundAllowed)) {
 		loader!.emit({type: 'boot-wait'});
-		boot!.arm();
-		await boot!.clicked;
-		loader!.emit({type: 'boot-click'});
+		boot!.arm(saved);
+
+		const choice = await boot!.choice;
+
+		loader!.emit({detail: choice, type: 'boot-click'});
+
+		if (choice === 'restart') {
+			await startOver(boot!);
+		}
 	}
 
 	await coverShown(started);
 	// Again: a flag may have asked for other letters meanwhile.
 	await fonts;
-	window.removeEventListener(LANGUAGE_EVENT, onLanguage);
 	boot?.remove();
 	bar.remove();
 	removeCover();
@@ -469,7 +541,9 @@ export function preloadArt(): void {
 	soundAllowed = false;
 	revealed = Promise.resolve();
 
-	if (Object.keys(urls).length === 0 && languages().length < 2) {
+	const saved = savedState() === 'progress';
+
+	if (Object.keys(urls).length === 0 && languages().length < 2 && !saved) {
 		if (document.querySelector('.sliders-cover')) {
 			revealed = coverShown(performance.now()).then(removeCover);
 		}
@@ -520,7 +594,7 @@ export function preloadArt(): void {
 
 	current.progress = progress;
 	progress();
-	revealed = run(bar)
+	revealed = run(bar, saved)
 		.catch(error => {
 			warn(`Preload stopped: ${(error as Error).message}. Art loads as it is shown.`);
 			document.querySelector('.sliders-boot')?.remove();

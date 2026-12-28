@@ -3,15 +3,10 @@ import {initDisplay} from './display';
 import {initExtensibility} from './extensibility';
 import {initLoggerState, loggerDefaults} from './logger';
 import {initSliders} from './sliders';
+import {restoreSaved} from './sliders/saved';
 import {applyStoryStartVars} from './sliders/story-start-vars';
 import {initSound} from './sound';
-import {
-	canRestoreFromStorage,
-	get,
-	initState,
-	restoreFromStorage,
-	setDefaults
-} from './state';
+import {initState, setDefaults} from './state';
 import {initLookups} from './state/lookups';
 import {
   addCustomStyles,
@@ -67,9 +62,9 @@ export function init() {
 
   // Sliders: no backstage. The test tools are a script of their own (`src/test-tools`).
 
-  if (!get('config.testing') && canRestoreFromStorage()) {
-    restoreFromStorage();
-  }
+  // Sliders: a save whose passage is gone is left alone (`sliders/saved.ts`).
+
+  restoreSaved();
 
   // Run story custom code last.
 

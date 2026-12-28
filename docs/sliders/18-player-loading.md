@@ -56,14 +56,35 @@ One picture, whole window, while the story loads. Per story, optional.
 
 1. Page hidden under top bar. Bar = tier 0 + urgent bytes.
 2. Tier 0 settled → first stage drawn + imgs decoded (5 s cap).
-3. Opening scene has `music:`/`sfx:` (incl. `from:`) → boot screen, see below.
+3. Opening scene has `music:`/`sfx:` (incl. `from:`), or a saved place → start screen, see below.
 4. Bar gone, all tiers open. Stage starts beats only now (`whenRevealed`) — a timed beat
    never runs out unseen.
 
-## Boot screen (sound on first scene)
+## Start screen (`boot.ts`)
 
-Also up in a story with several languages while the reader has not picked one, sound or not
-(`20-i18n.md`). Then Play always waits for the click.
+Up when the reader has something to say first. Hint under the buttons: Tab shows the controls
+(`17-keyboard.md`); hidden without a mouse-like pointer (phone).
+
+| why | buttons |
+|---|---|
+| sound on first scene, browser blocks it | Play |
+| several languages, none picked yet (`20-i18n.md`) | Play, always waits |
+| saved place past the opening (`saved.ts`) | Continue, Restart, always waits. Also in a story with no art |
+| Home (button, Shift+R) | Continue, Restart. Still at the very start: Play |
+
+- No reason → no start screen, so no hint either.
+- **Continue after a reload** = start of the saved passage, as before: beats are not saved, and
+  the passage's vars run again.
+- **Restart** = state reset and first passage rendered in this page, its art first. Language
+  stays. Story has JavaScript of its own → real reload, only that runs it from the top.
+- Saved passage gone (exported again) → save ignored. One gone further back → dropped from the
+  trail.
+- **Home** (`goHome`) clears nothing, renders nothing, downloads nothing. Stage is held
+  (`suspend`): move finished, timer, music, videos stop. Continue → `resume`, same beat, a
+  timed beat gets its whole time again. YouTube / Drive video starts over.
+- Test play: none of this.
+
+### Sound
 
 Browsers block audible autoplay until a gesture. Chrome/Edge (unless high media
 engagement, PWA, `--autoplay-policy=no-user-gesture-required` kiosk), Firefox (Block

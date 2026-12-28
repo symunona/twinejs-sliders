@@ -5,6 +5,16 @@ const {log} = createLoggers('sound');
 const soundBank: Record<string, HTMLAudioElement> = {};
 
 /**
+ * Sliders edit (see format/README.md): pauses whatever plays. Returns what starts it again.
+ */
+export function pauseAll(): () => void {
+	const playing = Object.values(soundBank).filter(el => !el.paused);
+
+	playing.forEach(el => el.pause());
+	return () => playing.forEach(el => void el.play().catch(() => undefined));
+}
+
+/**
  * Loads a sound from a source URL.
  * @param name - name the sound will be referenced by later
  * @param url - URL of the sound source

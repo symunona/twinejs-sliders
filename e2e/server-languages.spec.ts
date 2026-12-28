@@ -194,6 +194,25 @@ test('a translated story is read in either language', async ({
 	await en.reload();
 	await expect(en.locator('sliders-stage')).toContainText('안녕하세요!', {timeout: 20000});
 
+	// The buttons Tab brings up: a flag in the middle of a scene, Home, and back.
+	const lamp = en.locator('sliders-stage');
+
+	await en.keyboard.press('ArrowRight');
+	await expect(lamp).toContainText('램프가 웅웅거려요.');
+	await en.keyboard.press('Tab');
+	await en.locator('.sliders-controls').getByRole('link', {name: 'English'}).click();
+	await expect(lamp).toContainText('The lamp hums.');
+	await expect(lamp).toContainText('OPEN LATE');
+	await en.getByRole('button', {name: 'Forward'}).click();
+	await expect(lamp).toContainText('Not translated');
+	await en.getByRole('button', {name: 'Start screen'}).click();
+	await expect(en.locator('.sliders-controls')).toHaveCount(0);
+	await en.getByRole('button', {name: /Continue/}).click();
+	await expect(lamp).toContainText('Not translated');
+	await en.reload();
+	await en.getByRole('button', {name: /Restart/}).click({timeout: 20000});
+	await expect(lamp).toContainText('HELLO');
+
 	// The address wins over the browser, and nobody has to press Play.
 	const asked = await read(browser, `${url}?lang=en`, 'ko-KR');
 

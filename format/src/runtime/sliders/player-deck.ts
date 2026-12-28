@@ -82,6 +82,11 @@ export function releaseDeck(owner: object): void {
 	}, RELEASE_GRACE_MS);
 }
 
+/** Everything stops and is forgotten: the story starts over, from silence. */
+export function silenceDeck(): void {
+	deck?.stop();
+}
+
 /** Tests only: forget the deck and every claim. */
 export function resetPlayerDeck(): void {
 	window.clearTimeout(releaseTimer);

@@ -136,7 +136,17 @@ it('shows a named flag per language and swaps in place', () => {
 	expect(ko.getAttribute('aria-current')).toBe('true');
 	expect(en.hasAttribute('aria-current')).toBe(false);
 	expect(hello()).toBe('안녕');
+	expect(window.location.search).toBe('?x=1');
 	window.removeEventListener(LANGUAGE_EVENT, heard);
+});
+
+it('keeps the address in step, or a reload would undo the pick', () => {
+	open('?lang=ko&x=1');
+	mountLanguages();
+	document.querySelector<HTMLElement>('.sliders-languages a[lang="en"]')!.click();
+	expect(window.location.search).toBe('?lang=en&x=1');
+	open(window.location.search);
+	expect(language()).toBe('en');
 });
 
 it('writes the code where it has no flag', () => {

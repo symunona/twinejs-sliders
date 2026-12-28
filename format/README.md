@@ -23,6 +23,8 @@ The edits into Chapbook's own files, runtime half:
 | --- | --- |
 | `runtime/index.ts` | calls `initSliders()` after `initStory()` |
 | `runtime/index.ts` | calls `applyStoryStartVars()` before `initStory()` — story vars when `startnode=` is not the real start |
+| `runtime/index.ts` | restores the save through `restoreSaved()` — one whose passage is gone is left alone |
+| `runtime/sound/sound-bank.ts` | adds `pauseAll()`, for the start screen |
 | `runtime/index.css` | imports `sliders/sliders.css` |
 | `runtime/template/modifiers/index.ts` | adds `sceneModifier` to the builtins |
 | `runtime/template/render-parsed.ts` | filters blocks through `sceneOnlyBlocks()` |

@@ -31,6 +31,11 @@ function trail(): string[] {
 	return Array.isArray(value) ? (value as string[]) : [];
 }
 
+/** There is a passage behind this one. */
+export function canStepBackPassage(): boolean {
+	return trail().length > 1;
+}
+
 /** The passage being read right now, per the trail. */
 export function currentPassage(): string | undefined {
 	const path = trail();
@@ -46,11 +51,11 @@ export function currentPassage(): string | undefined {
  * browser's own back gesture still works on a story that has just started.
  */
 export function stepBackPassage(): boolean {
-	const path = trail();
-
-	if (path.length < 2) {
+	if (!canStepBackPassage()) {
 		return false;
 	}
+
+	const path = trail();
 
 	resume = {depth: path.length - 1, passage: path[path.length - 2]};
 	set('trail', path.slice(0, path.length - 1));
@@ -76,7 +81,7 @@ export function resumeAtEnd(passage: string | undefined): boolean {
 	);
 }
 
-/** Tests only: forget any pending back-step. */
+/** Forget any pending back-step. */
 export function clearResume(): void {
 	resume = undefined;
 }

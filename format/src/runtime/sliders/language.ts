@@ -1,11 +1,10 @@
 /**
- * Which language the reader reads (`docs/sliders/20-i18n.md`), and the flags on the cover
- * that change it.
+ * Which language the reader reads (`docs/sliders/20-i18n.md`), and the flags that change it.
  *
  * The scenes are written in the story's main language. Every other one is a `lang` asset in
  * the manifest: line id -> words. Picked before the preload plan and the scene index are
- * built. A flag only swaps words on the opening stage: the passage is not rendered again,
- * or its vars would run twice.
+ * built. A flag only swaps the words on stage: the passage is not rendered again, or its vars
+ * would run twice.
  */
 
 import {localizeScene} from '@sliders/scene-core';
@@ -135,6 +134,19 @@ function pick(code: string): void {
 		// Private mode: the pick lasts for this visit.
 	}
 
+	// The address wins over the saved pick, so a reload would undo this one.
+	const url = new URL(window.location.href);
+
+	if (url.searchParams.has('lang')) {
+		url.searchParams.set('lang', code);
+
+		try {
+			window.history.replaceState(window.history.state, '', url.href);
+		} catch {
+			// A page with no address of its own (blob:, srcdoc).
+		}
+	}
+
 	if (code !== current) {
 		current = code;
 		document.documentElement.lang = code;
@@ -152,10 +164,11 @@ function ownName(code: string): string {
 }
 
 /**
- * The row of flags, top right of the loading screen. Real links, so one can be copied or
- * opened in a tab; a plain click swaps the words in place and downloads nothing again.
+ * The row of flags, for the start screen and the controls (`controls.ts`). Real links, so one
+ * can be copied or opened in a tab; a plain click swaps the words in place and downloads
+ * nothing again.
  */
-export function mountLanguages(): {remove(): void} | undefined {
+export function languageRow(): HTMLElement | undefined {
 	if (codes.length < 2) {
 		return undefined;
 	}
@@ -203,6 +216,17 @@ export function mountLanguages(): {remove(): void} | undefined {
 	root.className = 'sliders-languages';
 	root.setAttribute('aria-label', 'Language');
 	mark();
+	return root;
+}
+
+/** The flags, top right of the start screen. */
+export function mountLanguages(): {remove(): void} | undefined {
+	const root = languageRow();
+
+	if (!root) {
+		return undefined;
+	}
+
 	document.body.append(root);
 	return {remove: () => root.remove()};
 }

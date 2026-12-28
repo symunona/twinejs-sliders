@@ -18,6 +18,10 @@ export const PAINT_GRACE_MS = 500;
 /** Same as the transition in `sliders.css`. */
 export const FADE_MS = 350;
 
+/** The one taken down, for the next visit to the start screen, and its fade. */
+let taken: HTMLElement | undefined;
+let fade: number | undefined;
+
 function coverElement(): HTMLElement | null {
 	return document.querySelector<HTMLElement>('.sliders-cover');
 }
@@ -83,6 +87,10 @@ export function removeCover(): void {
 		return;
 	}
 
+	if (paintedAt(cover) !== undefined) {
+		taken = cover;
+	}
+
 	if (
 		paintedAt(cover) === undefined ||
 		window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -92,5 +100,16 @@ export function removeCover(): void {
 	}
 
 	cover.classList.add('sliders-cover--out');
-	window.setTimeout(() => cover.remove(), FADE_MS);
+	fade = window.setTimeout(() => cover.remove(), FADE_MS);
+}
+
+/** Up again, the same element: nothing to download, already painted. First, as published. */
+export function restoreCover(): void {
+	if (!taken) {
+		return;
+	}
+
+	window.clearTimeout(fade);
+	taken.classList.remove('sliders-cover--out');
+	document.body.prepend(taken);
 }

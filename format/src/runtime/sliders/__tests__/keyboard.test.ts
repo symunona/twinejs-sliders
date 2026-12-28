@@ -31,9 +31,32 @@ jest.mock('../../story', () => ({
 
 let mockPreloading = false;
 
-jest.mock('../preload', () => ({preloading: () => mockPreloading}));
+const mockHome = jest.fn();
+
+jest.mock('../preload', () => ({
+	goHome: () => mockHome(),
+	preloading: () => mockPreloading
+}));
+
+const mockFlags = {on: false};
+
+jest.mock('../language', () => ({
+	LANGUAGE_EVENT: 'sliders-language',
+	language: () => 'en',
+	languageRow: () => {
+		if (!mockFlags.on) {
+			return undefined;
+		}
+
+		const nav = document.createElement('nav');
+
+		nav.innerHTML = '<a href="#en">en</a><a href="#ko">ko</a>';
+		return nav;
+	}
+}));
 
 import {clearResume, resumeAtEnd} from '../history';
+import {closeControls} from '../controls';
 import {initKeyboard} from '../keyboard';
 
 /**
@@ -72,6 +95,14 @@ class TestStage extends HTMLElement {
 		return true;
 	}
 
+	canGoOn() {
+		return !this.more && this.sole;
+	}
+
+	canStepBack() {
+		return this.backs;
+	}
+
 	stepBack() {
 		this.steppedBack++;
 		return this.backs;
@@ -108,6 +139,10 @@ function link(name: string) {
 
 beforeEach(() => {
 	clearResume();
+	closeControls();
+	mockFlags.on = false;
+	delete store['config.testing'];
+	mockHome.mockClear();
 	mockRestart.mockClear();
 	store.trail = ['Start', 'Hall'];
 	mockPassages.length = 0;
@@ -306,27 +341,27 @@ describe('enter', () => {
 });
 
 describe('shift+R', () => {
-	it('starts the story over', () => {
+	it('goes to the start screen', () => {
 		passage('<sliders-stage></sliders-stage>' + link('Cellar'));
 
 		expect(press('R', {shiftKey: true}).defaultPrevented).toBe(true);
-		expect(mockRestart).toHaveBeenCalled();
+		expect(mockHome).toHaveBeenCalled();
 	});
 
 	// Shift+R reaches us as "R" on a normal layout and as "r" with caps lock on. Both are
 	// the reader pressing the same two keys.
-	it('starts over with caps lock on too', () => {
+	it('does with caps lock on too', () => {
 		passage('<p>Just prose.</p>');
 
 		press('r', {shiftKey: true});
-		expect(mockRestart).toHaveBeenCalled();
+		expect(mockHome).toHaveBeenCalled();
 	});
 
 	it('leaves an unshifted R alone', () => {
 		passage('<p>Just prose.</p>');
 
 		expect(press('r').defaultPrevented).toBe(false);
-		expect(mockRestart).not.toHaveBeenCalled();
+		expect(mockHome).not.toHaveBeenCalled();
 	});
 
 	// Ctrl+Shift+R is the browser's hard reload, and a reader who wants that means it.
@@ -336,7 +371,7 @@ describe('shift+R', () => {
 		expect(
 			press('R', {ctrlKey: true, shiftKey: true}).defaultPrevented
 		).toBe(false);
-		expect(mockRestart).not.toHaveBeenCalled();
+		expect(mockHome).not.toHaveBeenCalled();
 	});
 
 	it('leaves a capital R being typed alone', () => {
@@ -344,7 +379,110 @@ describe('shift+R', () => {
 		document.querySelector('input')!.focus();
 
 		expect(press('R', {shiftKey: true}).defaultPrevented).toBe(false);
-		expect(mockRestart).not.toHaveBeenCalled();
+		expect(mockHome).not.toHaveBeenCalled();
+	});
+
+	it('starts a test play over: it has no start screen', () => {
+		passage('');
+		store['config.testing'] = true;
+		press('R', {shiftKey: true});
+		expect(mockRestart).toHaveBeenCalled();
+		expect(mockHome).not.toHaveBeenCalled();
+	});
+});
+
+describe('tab', () => {
+	const row = () => document.querySelector<HTMLElement>('.sliders-controls');
+	const button = (name: string) =>
+		row()!.querySelector<HTMLElement>(`[aria-label="${name}"]`)!;
+	const off = (name: string) => button(name).getAttribute('aria-disabled');
+
+	it('shows the buttons and hides them again', () => {
+		passage('<sliders-stage></sliders-stage>');
+		expect(press('Tab').defaultPrevented).toBe(true);
+		expect(row()).not.toBeNull();
+		expect(press('Tab').defaultPrevented).toBe(true);
+		expect(row()).toBeNull();
+		press('Tab');
+		press('Escape');
+		expect(row()).toBeNull();
+	});
+
+	it('does what the arrows do, once, and greys out what leads nowhere', () => {
+		store.trail = ['Start'];
+		passage('<sliders-stage></sliders-stage>');
+		press('Tab');
+		expect(off('Back')).toBe('true');
+		expect(off('Forward')).toBe('false');
+		expect(document.activeElement).toBe(button('Forward'));
+		button('Back').click();
+		expect(stage().steppedBack).toBe(0);
+		button('Forward').click();
+		expect(stage().advanced).toBe(1);
+	});
+
+	it('greys Forward out while there is a choice to make', () => {
+		passage('<sliders-stage></sliders-stage>' + link('Cellar') + link('Garden'));
+		stage().more = false;
+		press('Tab');
+		expect(off('Forward')).toBe('true');
+		expect(off('Back')).toBe('false');
+		button('Back').click();
+		expect(store.trail).toEqual(['Start']);
+	});
+
+	it('walks the row with the arrows, and turns no page meanwhile', () => {
+		mockFlags.on = true;
+		passage('<sliders-stage></sliders-stage>');
+		press('Tab');
+		press('ArrowRight');
+		expect(document.activeElement).toBe(button('Forward'));
+		press('ArrowRight');
+		expect(document.activeElement).toBe(button('Start screen'));
+		press('Enter');
+		press(' ');
+		expect(stage().advanced).toBe(0);
+		press('ArrowRight');
+		expect(document.activeElement?.textContent).toBe('en');
+
+		const pressed = jest.fn((event: Event) => event.preventDefault());
+
+		document.activeElement!.addEventListener('click', pressed);
+		press(' ');
+		expect(pressed).toHaveBeenCalledTimes(1);
+	});
+
+	it('goes home, except from a test play', () => {
+		passage('');
+		press('Tab');
+		button('Start screen').click();
+		expect(mockHome).toHaveBeenCalledTimes(1);
+		closeControls();
+		store['config.testing'] = true;
+		press('Tab');
+		expect(button('Start screen')).toBeNull();
+	});
+
+	it('gives the focus back to the link that had it', () => {
+		passage(link('Cellar') + link('Garden'));
+		press('ArrowDown');
+
+		const picked = document.activeElement;
+
+		press('Tab');
+		press('Tab');
+		expect(document.activeElement).toBe(picked);
+	});
+
+	it('is left alone with shift, in a text field, and in the test tools', () => {
+		passage('<input>');
+		expect(press('Tab', {shiftKey: true}).defaultPrevented).toBe(false);
+		document.querySelector('input')!.focus();
+		expect(press('Tab').defaultPrevented).toBe(false);
+		document.body.insertAdjacentHTML('beforeend', '<button id="tool"></button>');
+		document.querySelector<HTMLElement>('#tool')!.focus();
+		expect(press('Tab').defaultPrevented).toBe(false);
+		expect(row()).toBeNull();
 	});
 });
 

@@ -30,7 +30,23 @@ jest.mock('../../story', () => {
 			}))
 	};
 });
-jest.mock('../history', () => ({currentPassage: () => 'Start'}));
+let mockAt = 'Start';
+
+jest.mock('../history', () => ({currentPassage: () => mockAt}));
+jest.mock('../../actions', () => ({restart: jest.fn()}));
+jest.mock('../../state', () => ({get: () => undefined}));
+
+const mockSaved = {progress: false, reset: 0, state: 'none'};
+
+jest.mock('../saved', () => ({
+	hasProgress: () => mockSaved.progress,
+	hasStoryScript: () => false,
+	resetToStart: () => {
+		mockSaved.reset++;
+		mockAt = 'Start';
+	},
+	savedState: () => mockSaved.state
+}));
 jest.mock('../scene-graph', () => ({
 	sceneOf: (name: string) => jest.requireActual('../__fixtures__/preload-story').sceneOf(name)
 }));
@@ -56,6 +72,7 @@ const lang = {codes: [] as string[], text: '', unsaid: false};
 
 jest.mock('../language', () => ({
 	LANGUAGE_EVENT: 'sliders-language',
+	language: () => 'en',
 	languageText: () => lang.text,
 	languageUnsaid: () => lang.unsaid,
 	languages: () => lang.codes,
@@ -74,6 +91,7 @@ jest.mock('../language', () => ({
 
 import {
 	autoplayAllowed,
+	goHome,
 	pendingFor,
 	preloadArt,
 	preloading,
@@ -122,6 +140,8 @@ beforeAll(() => {
 
 beforeEach(() => {
 	Object.assign(lang, {codes: [], text: '', unsaid: false});
+	Object.assign(mockSaved, {progress: false, reset: 0, state: 'none'});
+	mockAt = 'Start';
 	downloads.clear();
 	fetched.length = 0;
 	document.body.innerHTML = '';
@@ -374,6 +394,94 @@ describe('player preload', () => {
 			preloadArt();
 			expect(flags()).toBeNull();
 			await flush();
+		});
+	});
+
+	describe('start screen', () => {
+		const labels = () =>
+			Array.from(document.querySelectorAll('.sliders-boot button'), el =>
+				el.textContent!.replace(/^\W+/, '')
+			);
+		const click = (name: string) =>
+			Array.from(document.querySelectorAll<HTMLElement>('.sliders-boot button'))
+				.find(el => el.textContent!.includes(name))!
+				.click();
+
+		it('asks a reader with a saved place, even when nothing else would', async () => {
+			mockSaved.state = 'progress';
+			preloadArt();
+			await flush();
+			await release('hall');
+			await release('theme');
+			await release('mira-idle');
+			expect(labels()).toEqual(['Continue', 'Restart']);
+			expect(document.querySelector('.sliders-boot__hint')?.textContent).toBe(
+				'Press Tab for the controls'
+			);
+			expect(preloading()).toBe(true);
+			click('Continue');
+			await whenRevealed();
+			expect(preloading()).toBe(false);
+			expect(mockSaved.reset).toBe(0);
+		});
+
+		it('Restart waits for the art of the first passage', async () => {
+			mockSaved.state = 'progress';
+			mockAt = 'Orphan';
+			preloadArt();
+			await flush();
+			await release('secret');
+			click('Restart');
+			await flush();
+			expect(mockSaved.reset).toBe(1);
+			expect(labels()).toEqual(['Loading…']);
+			expect(preloading()).toBe(true);
+			await release('hall');
+			await release('theme');
+			await release('mira-idle');
+			await whenRevealed();
+			expect(preloading()).toBe(false);
+		});
+
+		it('says nothing to one whose save leads nowhere', async () => {
+			mockSaved.state = 'stale';
+			await openStory();
+			expect(preloading()).toBe(false);
+		});
+
+		it('Home holds the stage, Continue lets it go on, nothing is fetched', async () => {
+			await openStory();
+
+			const before = fetched.length;
+			const stage = Object.assign(document.createElement('sliders-stage'), {
+				canStepBack: () => false,
+				resume: jest.fn(),
+				suspend: jest.fn()
+			});
+
+			document.body.append(stage);
+			mockSaved.progress = true;
+			void goHome();
+			expect(preloading()).toBe(true);
+			expect(stage.suspend).toHaveBeenCalledTimes(1);
+			expect(labels()).toEqual(['Continue', 'Restart']);
+			void goHome();
+			expect(document.querySelectorAll('.sliders-boot')).toHaveLength(1);
+			click('Continue');
+			await flush();
+			expect(preloading()).toBe(false);
+			expect(stage.resume).toHaveBeenCalledTimes(1);
+			expect(mockSaved.reset).toBe(0);
+			expect(fetched).toHaveLength(before);
+		});
+
+		it('Home from the very start offers Play', async () => {
+			await openStory();
+			void goHome();
+			expect(labels()).toEqual(['Play']);
+			click('Play');
+			await flush();
+			expect(preloading()).toBe(false);
 		});
 	});
 });

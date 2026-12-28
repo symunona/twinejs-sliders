@@ -11,7 +11,9 @@ scene or prose.
 | ← | previous line | previous passage, opened at its **last** line |
 | ↑ / ↓ | — (links still held) | move between ways out |
 | Enter | — | follow the focused way out; or the only one if nothing focused |
-| Shift+R | start over | same |
+| Tab | buttons on screen, on / off | same |
+| Esc | buttons off | same |
+| Shift+R | start screen (`18-player-loading.md`) | same |
 | R | test play only: replay the beat (`21-beat-list.md`) | same |
 
 Modified arrows (ctrl/alt/cmd) untouched — browser history. Typing in an input untouched.
@@ -34,10 +36,23 @@ Modified arrows (ctrl/alt/cmd) untouched — browser history. Typing in an input
 - **Held links are not reachable.** `[data-pending]` filtered out of link collection.
 - **Selection is DOM focus.** No highlight state. Agrees with Tab, works for screen
   readers, survives re-render.
-- **Shift+R = `restart()`** — clears state, reloads. No confirm, same as the footer link.
-  Needed because PLAY restores the saved trail on a plain reload, and a scene hides the
-  footer (`sliders.css`, `body.sliders-cinema #page > footer`). Ctrl+Shift+R left to the
-  browser.
+- **Shift+R = Home.** Start screen, nothing cleared, Restart is there. Test play has no start
+  screen: `restart()` at once. Ctrl+Shift+R left to the browser. Restart link in the footer
+  or in a passage (`{restart link}`) = author's, still restarts at once.
+
+## Buttons on screen
+
+Tab → top right: back, forward, home, one flag per language. Tab or Esc → gone.
+
+- Same steps as ← and → (`steering.ts`). Grey = nowhere to go, or a choice to make first.
+- On `<body>`, over the stage: moves nothing, a press is no click on the stage.
+- Opens with focus on the first live button. Arrows walk the row, Enter / Space press. Focus
+  comes back after a page turn. Closes → focus back to the link that had it.
+- Mouse press takes no focus: → still turns pages.
+- Price of taking Tab: it no longer walks the links. ↑ ↓ and Shift+Tab do. Not taken in a
+  text field, nor in the test tools.
+- Test play: no home, no flags.
+- Phone: no Tab, no way to open them. No gesture made up for it.
 
 ## Passage history
 
@@ -55,13 +70,15 @@ because any move changes name or depth.
 
 | file | holds |
 |---|---|
-| `sliders/keyboard.ts` | the key table, link collection, focus moves. One `document` listener from `initSliders()`. |
+| `sliders/keyboard.ts` | the key table, focus moves. One `document` listener from `initSliders()`. |
+| `sliders/steering.ts` | forward / back, link collection. Keys and buttons share it. |
+| `sliders/controls.ts` | the buttons on screen. |
 | `sliders/history.ts` | trail pop + the resume-at-end note. |
 | `sliders/sole-way-in.ts` | the one passage that leads here, for ← on an empty trail. |
 | `sliders/beat-steps.ts` | pure stop math (`stopIndices`, `currentStop`, `previousStop`, `lastStop`). |
 | `sliders/stage-element.ts` | `canAdvance()`, `advance()`, `stepBack()`, `goOn()`, `showStop()`. |
 
-Keyboard finds a stage by those four method names, not by class — an un-upgraded
+Keyboard finds a stage by method names, not by class — an un-upgraded
 `<sliders-stage>` falls through to links.
 
 ## Not covered
