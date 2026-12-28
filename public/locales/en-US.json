@@ -290,7 +290,7 @@
 			"stamp": "Add them",
 			"locked": "{{name}} is editing \"{{passage}}\". Try again when they are done.",
 			"shared": "Also used by: {{names}}. Changes show there too.",
-			"publish": "Readers see changes after you publish again: Build, Copy Public URL."
+			"publish": "Readers see changes after you publish again: in the story list, Story → Copy Public URL."
 		},
 		"aiPrefs": {
 			"title": "AI",
