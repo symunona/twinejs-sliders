@@ -37,7 +37,8 @@ did not just write.
 
 ## Loop
 
-After each larger unit: commit, push, `npm run deploy-cloudflare`.
+After each larger unit: commit, push, then deploy to BOTH:
+`npm run deploy-cloudflare` (twine-ig) and `npm run deploy-cloudflare twine` (twine).
 
 ```
 short keyword summary title
@@ -45,7 +46,8 @@ short keyword summary title
 - changes in list or short prose, caveman style
 ```
 
-Always deploy. "Done" = live on https://twine-ig.tmpx.space, bundle hash checked.
+Always deploy. "Done" = live on https://twine-ig.tmpx.space AND https://twine.tmpx.space,
+bundle hash checked on both.
 
 ## Demos
 

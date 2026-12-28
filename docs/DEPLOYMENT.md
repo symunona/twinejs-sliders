@@ -10,7 +10,8 @@ Two independent targets.
 ## Production: Cloudflare Pages
 
 ```sh
-npm run deploy-cloudflare
+npm run deploy-cloudflare twine   # twine.tmpx.space
+npm run deploy-cloudflare         # twine-ig.tmpx.space, the default
 ```
 
 This builds (`npm run build:web`), checks that `dist/web/index.html` exists, and

@@ -61,6 +61,7 @@ or through the editor.
 
 ```sh
 npm run deploy-cloudflare                    # -> https://twine-ig.tmpx.space
+npm run deploy-cloudflare twine              # -> https://twine.tmpx.space, always do this one too
 npm run deploy-cloudflare rebuild            # force
 ```
 
