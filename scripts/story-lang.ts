@@ -5,10 +5,14 @@
  *   node scripts/story-lang.mjs extract <storyId> --lang ko --dir <work>
  *   …fill `text` in <work>/ko.json…
  *   node scripts/story-lang.mjs apply <storyId> --lang ko --dir <work> [--cover <image>] [--dry-run]
+ *   node scripts/story-lang.mjs apply <storyId> --lang ko --dir <work> --only-hoots
  *
  * `extract` reads only: it backs the story up, gives every line an id and lists the lines.
  * `apply` writes the language asset (and the cover), then the story, `If-Match` the
  * revision that was extracted. It refuses while somebody has the story open.
+ *
+ * Quizzes the story links to (hoot) go along, in the same work file: `story-lang-hoots.ts`.
+ * `--only-hoots` writes just those.
  *
  * Server + token: LIB_SERVER_URL/LIB_TOKEN, else the twine-cli profile (--profile).
  * The token is never printed.
@@ -34,6 +38,8 @@ import {resolveBundleRefs} from '../src/util/sliders-bundle/resolve-refs';
 import {writeStoryCover} from '../src/util/story-cover';
 import {writeStoryLanguages} from '../src/util/story-languages';
 import {langAssetOf, linesOf, stampPassages} from '../src/util/story-lines';
+import {applyHoots, extractHoots} from './story-lang-hoots';
+import type {HootLines} from './story-lang-hoots';
 
 const CLIENT = 'story-lang';
 
@@ -44,6 +50,8 @@ interface Work {
 	lang: string;
 	main: string;
 	lines: Record<string, LangLine & {where: string}>;
+	/** Quiz id -> its lines. Work files from before 2026-12-28 have none. */
+	hoots?: Record<string, HootLines>;
 }
 
 function target(profile?: string): {server: string; token: string} {
@@ -152,6 +160,7 @@ async function main() {
 			'dry-run': {type: 'boolean'},
 			lang: {type: 'string'},
 			main: {default: 'en', type: 'string'},
+			'only-hoots': {type: 'boolean'},
 			profile: {type: 'string'}
 		}
 	});
@@ -160,6 +169,22 @@ async function main() {
 
 	if (!storyId || !dir || !lang || !['apply', 'extract'].includes(command)) {
 		throw new Error('story-lang extract|apply <storyId> --lang ko --dir <work>');
+	}
+
+	if (command === 'apply' && values['only-hoots']) {
+		const work = JSON.parse(
+			readFileSync(join(dir, `${lang}.json`), 'utf8')
+		) as Work;
+
+		if (work.storyId !== storyId) {
+			throw new Error(`the lines are from story ${work.storyId}`);
+		}
+
+		if (!applyHoots(work.hoots, lang, {dryRun: values['dry-run']})) {
+			process.exitCode = 1;
+		}
+
+		return;
 	}
 
 	const live = target(values.profile);
@@ -192,12 +217,14 @@ async function main() {
 			};
 		}
 
+		const hoots = extractHoots(stamped.passages, lang);
+
 		mkdirSync(dir, {recursive: true});
 		writeFileSync(join(dir, `story-backup-rev${rev}.json`), raw);
 		writeFileSync(stampedFile, JSON.stringify(stamped));
 		writeFileSync(
 			workFile,
-			JSON.stringify({storyId, rev, lang, main: values.main, lines}, null, 2)
+			JSON.stringify({storyId, rev, lang, main: values.main, lines, hoots}, null, 2)
 		);
 		console.log(`${Object.keys(lines).length} lines, rev ${rev} -> ${workFile}`);
 		return;
@@ -234,6 +261,7 @@ async function main() {
 	console.log(`${Object.keys(lines).length} lines, nobody has the story open`);
 
 	if (values['dry-run']) {
+		applyHoots(work.hoots, lang, {dryRun: true});
 		return;
 	}
 
@@ -345,6 +373,10 @@ async function main() {
 
 		if (resolved.unresolved.length > 0) {
 			console.log(`unresolved: ${resolved.unresolved.join(', ')}`);
+		}
+
+		if (!applyHoots(work.hoots, lang)) {
+			console.warn('the story is written, a quiz is not. Again: apply … --only-hoots');
 		}
 	} finally {
 		await engine.dispose();

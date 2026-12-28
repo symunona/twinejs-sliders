@@ -1,5 +1,8 @@
 import {openExternal} from '../external-link';
 
+// The real one pulls in Chapbook's state, whose lodash-es jest can not read.
+jest.mock('../language', () => ({language: () => 'ko'}));
+
 describe('openExternal', () => {
 	let clicked: HTMLAnchorElement[];
 
@@ -22,6 +25,22 @@ describe('openExternal', () => {
 		expect(clicked[0].getAttribute('href')).toBe(url);
 		expect(clicked[0].target).toBe('_blank');
 		expect(clicked[0].rel).toBe('noopener');
+	});
+
+	it('sets a lang= to the language being read', () => {
+		openExternal('https://quiz.example/id/1?a=x&lang=en#q');
+		expect(clicked[0].getAttribute('href')).toBe(
+			'https://quiz.example/id/1?a=x&lang=ko#q'
+		);
+	});
+
+	it.each([
+		'https://quiz.example/id/1?q=%20a&lang=ko',
+		'https://quiz.example/id/1?q=%20a&language=en',
+		'https://quiz.example/lang=en'
+	])('leaves %s as written', url => {
+		openExternal(url);
+		expect(clicked[0].getAttribute('href')).toBe(url);
 	});
 
 	it.each([

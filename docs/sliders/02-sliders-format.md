@@ -1235,7 +1235,7 @@ beats:
 |---|---|
 | `link: Cellar` | go to the passage `Cellar` |
 | `link: escape` | that entry under `links:`, with its `if:` |
-| `link: "https://…"` | that web page, new tab, story stays put. http/https only. Not a way out: a click beside it still goes on |
+| `link: "https://…"` | that web page, new tab, story stays put. http/https only. Not a way out: a click beside it still goes on. A `lang=` in the url becomes the language being read, else the url goes out as written |
 | `link: {to: Cellar, if: has_key}` | a condition of its own |
 | `link: ~` | stop being clickable |
 
