@@ -63,7 +63,7 @@ One picture, whole window, while the story loads. Per story, optional.
 ## Start screen (`boot.ts`)
 
 Up when the reader has something to say first. Hint under the buttons: Tab shows the controls
-(`17-keyboard.md`); hidden without a mouse-like pointer (phone).
+(`17-keyboard.md`); touch only: it names the ⋯ button.
 
 | why | buttons |
 |---|---|

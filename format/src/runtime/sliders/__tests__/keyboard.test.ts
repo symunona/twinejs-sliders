@@ -56,7 +56,7 @@ jest.mock('../language', () => ({
 }));
 
 import {clearResume, resumeAtEnd} from '../history';
-import {closeControls} from '../controls';
+import {closeControls, initControlsButton} from '../controls';
 import {initKeyboard} from '../keyboard';
 
 /**
@@ -483,6 +483,45 @@ describe('tab', () => {
 		document.querySelector<HTMLElement>('#tool')!.focus();
 		expect(press('Tab').defaultPrevented).toBe(false);
 		expect(row()).toBeNull();
+	});
+});
+
+describe('the button on a phone', () => {
+	const toggle = () =>
+		document.querySelector<HTMLElement>('.sliders-controls-toggle');
+	const device = (touch: boolean) => {
+		window.matchMedia = (() => ({
+			matches: touch
+		})) as unknown as typeof window.matchMedia;
+	};
+
+	afterAll(() => {
+		delete (window as Partial<Window>).matchMedia;
+	});
+
+	it('is not there with a mouse, nor in a test play', () => {
+		device(false);
+		initControlsButton();
+		expect(toggle()).toBeNull();
+		device(true);
+		store['config.testing'] = true;
+		initControlsButton();
+		expect(toggle()).toBeNull();
+	});
+
+	it('opens and closes the same row, and says so', () => {
+		passage('<sliders-stage></sliders-stage>');
+		device(true);
+		initControlsButton();
+		expect(toggle()!.getAttribute('aria-label')).toBe('Controls');
+		expect(toggle()!.getAttribute('aria-expanded')).toBe('false');
+		toggle()!.click();
+		expect(document.querySelectorAll('.sliders-controls button')).toHaveLength(3);
+		expect(toggle()!.getAttribute('aria-expanded')).toBe('true');
+		expect(stage().advanced).toBe(0);
+		toggle()!.click();
+		expect(document.querySelector('.sliders-controls')).toBeNull();
+		expect(toggle()!.getAttribute('aria-expanded')).toBe('false');
 	});
 });
 

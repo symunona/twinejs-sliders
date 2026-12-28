@@ -52,7 +52,9 @@ Tab → top right: back, forward, home, one flag per language. Tab or Esc → go
 - Price of taking Tab: it no longer walks the links. ↑ ↓ and Shift+Tab do. Not taken in a
   text field, nor in the test tools.
 - Test play: no home, no flags.
-- Phone: no Tab, no way to open them. No gesture made up for it.
+- Touch only (`touch.ts`, no mouse-like pointer): no Tab, so a ⋯ button in the same corner, always
+  there in play. Tap = on, tap = off. Row opens to its left. Not in a test play. Mouse there =
+  no button.
 
 ## Passage history
 

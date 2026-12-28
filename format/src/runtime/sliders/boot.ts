@@ -8,6 +8,7 @@
  */
 
 import {LANGUAGE_EVENT} from './language';
+import {touchOnly} from './touch';
 import {uiText} from './ui-text';
 
 export type BootChoice = 'go' | 'restart';
@@ -30,13 +31,15 @@ function button(press: () => void): HTMLButtonElement {
 	return el;
 }
 
-/** `Press [Tab] for the controls`. The stylesheet hides it where there is no keyboard. */
+/** `Press [Tab] for the controls`, or on a phone the button that does the same. */
 function writeHint(hint: HTMLElement): void {
 	hint.replaceChildren(
-		...uiText('hint')
-			.split(/(Tab)/)
+		...uiText(touchOnly() ? 'hintTouch' : 'hint')
+			.split(/(Tab|⋯)/)
 			.map(part => {
-				const el = document.createElement(part === 'Tab' ? 'kbd' : 'span');
+				const el = document.createElement(
+					part === 'Tab' || part === '⋯' ? 'kbd' : 'span'
+				);
 
 				el.textContent = part;
 				return el;

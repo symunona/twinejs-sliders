@@ -32,6 +32,7 @@
     {"feature": "Flags on the loading screen of a translated story", "find": "sliders-languages"},
     {"feature": "Continue and Restart on the start screen", "find": "sliders-boot__restart"},
     {"feature": "Buttons on screen, brought up by Tab", "find": "sliders-controls"},
+    {"feature": "Button that opens them on a phone", "find": "sliders-controls-toggle"},
     {"feature": "Preload debugger toggled from localStorage", "find": "sliders.preload.debug"},
     {"feature": "Test bar: Restart and a collapsed warning count in test play", "find": "sliders-test-bar__restart"},
     {"feature": "Particle emitters drawn by the player (GPU point sprites)", "find": "sliders-particles"},

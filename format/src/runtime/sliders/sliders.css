@@ -357,12 +357,6 @@ html.sliders-nav-wait passage-link:not(.sliders-link-loading) {
 	border: 1px solid currentColor;
 	border-radius: 4px;
 }
-/* A phone has no Tab. */
-@media not all and (any-pointer: fine) {
-	.sliders-boot__hint {
-		display: none;
-	}
-}
 .sliders-boot__restart {
 	opacity: 0.8;
 }
@@ -559,4 +553,44 @@ html.sliders-nav-wait passage-link:not(.sliders-link-loading) {
 }
 .sliders-controls .sliders-languages {
 	position: static;
+}
+/* A phone has no Tab: this is there instead, and the row opens to its left. */
+.sliders-controls-toggle {
+	position: fixed;
+	top: max(12px, env(safe-area-inset-top));
+	right: max(12px, env(safe-area-inset-right));
+	z-index: 351;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 44px;
+	height: 44px;
+	padding: 0;
+	color: #fff;
+	background: rgb(20 20 24 / 45%);
+	border: 0;
+	border-radius: 50%;
+	opacity: 0.75;
+	touch-action: manipulation;
+	view-transition-name: sliders-controls-toggle;
+}
+.sliders-controls-toggle[aria-expanded='true'] {
+	background: rgb(20 20 24 / 80%);
+	opacity: 1;
+}
+.sliders-controls-toggle svg {
+	width: 26px;
+	height: 26px;
+	fill: none;
+	stroke: currentColor;
+	stroke-linecap: round;
+	stroke-width: 3.5;
+}
+.sliders-controls-toggle:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: 2px;
+}
+.sliders-controls-toggle ~ .sliders-controls {
+	margin-right: 50px;
+	max-width: calc(100vw - 74px);
 }

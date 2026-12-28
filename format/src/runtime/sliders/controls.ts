@@ -8,6 +8,9 @@
  * Opened, the first live button has the focus, and the arrows walk the row, or a reader
  * without a mouse could see them and not press them. A mouse press takes no focus: the
  * arrow keys go on turning pages.
+ *
+ * A device with nothing but touch has no Tab: there a small button in the same corner is on
+ * screen all the time and does the same (`initControlsButton`).
  */
 
 import {get} from '../state';
@@ -19,6 +22,7 @@ import {
 	stepBackward,
 	stepForward
 } from './steering';
+import {touchOnly} from './touch';
 import {uiText} from './ui-text';
 
 type Word = Parameters<typeof uiText>[0];
@@ -32,10 +36,13 @@ interface Step {
 const ICONS: Partial<Record<Word, string>> = {
 	back: 'M15 5l-7 7 7 7',
 	forward: 'M9 5l7 7-7 7',
+	controls: 'M5 12h.01M12 12h.01M19 12h.01',
 	home: 'M4 11.5 12 5l8 6.5M6.5 10v9h11v-9'
 };
 
 let root: HTMLElement | undefined;
+/** The button that is there on a phone. */
+let toggle: HTMLButtonElement | undefined;
 let steps: Step[] = [];
 let observer: MutationObserver | undefined;
 let frame: number | undefined;
@@ -44,11 +51,17 @@ let before: HTMLElement | undefined;
 /** The button with the focus. Turning a page blurs it (`go()`); it gets it back. */
 let focused: HTMLElement | undefined;
 
-function step(word: Word, enabled: () => boolean, press: () => void): Step {
+function iconButton(word: Word): HTMLButtonElement {
 	const button = document.createElement('button');
 
 	button.type = 'button';
 	button.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[word]}"/></svg>`;
+	return button;
+}
+
+function step(word: Word, enabled: () => boolean, press: () => void): Step {
+	const button = iconButton(word);
+
 	button.addEventListener('click', () => {
 		if (enabled()) {
 			press();
@@ -67,6 +80,11 @@ function refresh(): void {
 		// Not `disabled`: that drops the focus of the reader who just pressed it.
 		button.setAttribute('aria-disabled', String(!enabled()));
 	}
+}
+
+function refreshToggle(): void {
+	toggle?.setAttribute('aria-label', uiText('controls'));
+	toggle?.setAttribute('aria-expanded', String(root !== undefined));
 }
 
 function refreshSoon(): void {
@@ -136,6 +154,7 @@ function open(): void {
 		focused = event.target as HTMLElement;
 	});
 	refresh();
+	refreshToggle();
 	document.body.append(row);
 	steps.find(({enabled}) => enabled())?.button.focus();
 
@@ -165,6 +184,7 @@ export function closeControls(): void {
 	root.remove();
 	root = undefined;
 	steps = [];
+	refreshToggle();
 
 	if (had && before?.isConnected) {
 		before.focus();
@@ -180,6 +200,24 @@ export function toggleControls(): void {
 	} else {
 		open();
 	}
+}
+
+/**
+ * The button for a device with touch only. Not in a test play: that is the author's, with a
+ * bar of its own. The loading screen hides it with the rest of the page.
+ */
+export function initControlsButton(): void {
+	if (toggle || get('config.testing') || !touchOnly()) {
+		return;
+	}
+
+	toggle = iconButton('controls');
+	toggle.className = 'sliders-controls-toggle';
+	toggle.addEventListener('mousedown', event => event.preventDefault());
+	toggle.addEventListener('click', toggleControls);
+	window.addEventListener(LANGUAGE_EVENT, refreshToggle);
+	refreshToggle();
+	document.body.append(toggle);
 }
 
 /**

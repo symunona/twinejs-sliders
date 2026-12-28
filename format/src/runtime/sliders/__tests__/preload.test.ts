@@ -418,6 +418,15 @@ describe('player preload', () => {
 			expect(document.querySelector('.sliders-boot__hint')?.textContent).toBe(
 				'Press Tab for the controls'
 			);
+			// The same line on a phone: `touch.ts`.
+			window.matchMedia = (() => ({
+				matches: true
+			})) as unknown as typeof window.matchMedia;
+			window.dispatchEvent(new Event('sliders-language'));
+			expect(document.querySelector('.sliders-boot__hint')?.textContent).toBe(
+				'Tap ⋯ for the controls'
+			);
+			delete (window as Partial<Window>).matchMedia;
 			expect(preloading()).toBe(true);
 			click('Continue');
 			await whenRevealed();

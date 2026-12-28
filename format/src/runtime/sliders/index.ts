@@ -11,6 +11,7 @@ import {setDefaults} from '../state';
 import {defineElements} from '../util/custom-element';
 import {resetManifests} from './assets';
 import {slidersDefaults} from './config';
+import {initControlsButton} from './controls';
 import {initKeyboard} from './keyboard';
 import {initLanguage} from './language';
 import {preloadArt} from './preload';
@@ -29,5 +30,6 @@ export function initSliders(): void {
 	initSceneIndex();
 	defineElements({'sliders-stage': SlidersStage});
 	initKeyboard();
+	initControlsButton();
 	initTestBar();
 }

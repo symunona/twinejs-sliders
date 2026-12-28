@@ -10,6 +10,7 @@ const EN = {
 	controls: 'Controls',
 	forward: 'Forward',
 	hint: 'Press Tab for the controls',
+	hintTouch: 'Tap ⋯ for the controls',
 	home: 'Start screen',
 	restart: 'Restart'
 };
@@ -22,6 +23,7 @@ const WORDS: Record<string, typeof EN> = {
 		controls: '버튼',
 		forward: '앞으로',
 		hint: 'Tab 키를 누르면 버튼이 나와요',
+		hintTouch: '⋯ 를 누르면 버튼이 나와요',
 		home: '시작 화면',
 		restart: '처음부터'
 	}
