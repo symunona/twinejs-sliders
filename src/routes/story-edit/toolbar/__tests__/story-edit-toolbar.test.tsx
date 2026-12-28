@@ -54,7 +54,7 @@ describe('<StoryEditToolbar>', () => {
 		expect(screen.getByText('common.appName')).toBeInTheDocument();
 	});
 
-	it('displays an Assets link between the app and Sync tabs', async () => {
+	it('displays Assets and Translations links between the app and Sync tabs', async () => {
 		await renderComponent();
 
 		// Links sit beside the tablist in the DOM; CSS `order` places them among the tabs.
@@ -64,9 +64,10 @@ describe('<StoryEditToolbar>', () => {
 			.sort((a, b) => Number(a.style.order) - Number(b.style.order))
 			.map(item => item.textContent);
 
-		expect(items.slice(-3)).toEqual([
+		expect(items.slice(-4)).toEqual([
 			'common.appName',
 			'routes.storyEdit.toolbar.slidersAssets',
+			'dialogs.translations.title',
 			'common.sync'
 		]);
 	});

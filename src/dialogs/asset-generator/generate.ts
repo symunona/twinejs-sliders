@@ -55,7 +55,7 @@ function blobFromBase64(data: string, mime: string): Blob {
 }
 
 /** Digs the human-readable half out of whatever shape the error came back in. */
-async function failureMessage(response: Response): Promise<string> {
+export async function failureMessage(response: Response): Promise<string> {
 	let body: any;
 
 	try {

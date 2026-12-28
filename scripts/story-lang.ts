@@ -21,10 +21,7 @@ import {
 } from '@sliders/asset-library';
 import type {AssetRecord} from '@sliders/asset-library';
 import {sniffImage} from '@sliders/asset-store';
-import {sourceLines} from '@sliders/scene-core';
-import {stampLineIds} from '@sliders/scene-edit';
-import {extractSceneBlock} from '@sliders/scene-index';
-import {parseScene, storyLanguages} from '@sliders/scene-schema';
+import {storyLanguages} from '@sliders/scene-schema';
 import type {LangLine} from '@sliders/scene-types';
 import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {homedir} from 'node:os';
@@ -36,6 +33,7 @@ import {collectAssetRefs} from '../src/util/sliders-bundle/collect-asset-refs';
 import {resolveBundleRefs} from '../src/util/sliders-bundle/resolve-refs';
 import {writeStoryCover} from '../src/util/story-cover';
 import {writeStoryLanguages} from '../src/util/story-languages';
+import {langAssetOf, linesOf, stampPassages} from '../src/util/story-lines';
 
 const CLIENT = 'story-lang';
 
@@ -127,55 +125,8 @@ function whoIsIn(
 	});
 }
 
-function newId(taken: Set<string>): string {
-	for (;;) {
-		// A letter first: `1e3` and `0755` are numbers in YAML.
-		const id =
-			'abcdefghijkmnpqrstuvwxyz'[Math.floor(Math.random() * 24)] +
-			Math.random().toString(36).slice(2, 5).padEnd(3, 'x');
-
-		// Nor `null`, `true`: no such words of four with a digit in them.
-		if (/\d/.test(id) && !taken.has(id)) {
-			taken.add(id);
-			return id;
-		}
-	}
-}
-
-function linesOf(story: Story) {
-	return story.passages.flatMap(passage => {
-		const block = extractSceneBlock(passage.text);
-
-		return block
-			? sourceLines(parseScene(block.text).scene).map(line => ({
-					...line,
-					passage: passage.name
-			  }))
-			: [];
-	});
-}
-
 function stamp(story: Story): Story {
-	const taken = new Set(linesOf(story).map(line => line.key.split('/')[0]));
-
-	return {
-		...story,
-		passages: story.passages.map(passage => {
-			const block = extractSceneBlock(passage.text);
-
-			if (!block) {
-				return passage;
-			}
-
-			const {offset} = block;
-			const text =
-				passage.text.slice(0, offset) +
-				stampLineIds(block.text, () => newId(taken)) +
-				passage.text.slice(offset + block.text.length);
-
-			return {...passage, text};
-		})
-	};
+	return {...story, passages: stampPassages(story.passages)};
 }
 
 async function openLibrary({server, token}: {server: string; token: string}) {
@@ -190,21 +141,6 @@ async function openLibrary({server, token}: {server: string; token: string}) {
 	await engine.start();
 	await engine.sync();
 	return engine;
-}
-
-/** The story's translation: one it names (that may be in a shared collection), else its own. */
-function langOf(
-	engine: LibraryEngine,
-	story: Story,
-	lang: string
-): AssetRecord | undefined {
-	const resolver = engine.resolver(story.id);
-	const own = engine.binding(story.id)?.own;
-
-	return [
-		...storyLanguages(story.passages).map(name => resolver.asset(name)),
-		...(own ? engine.assets(own) : [])
-	].find(asset => asset?.kind === 'lang' && asset.lang === lang);
 }
 
 async function main() {
@@ -238,12 +174,12 @@ async function main() {
 
 		const stamped = stamp(story);
 		const engine = await openLibrary(live);
-		const before = langOf(engine, story, lang);
+		const before = langAssetOf(engine, story, lang);
 		const lines: Work['lines'] = {};
 
 		await engine.dispose();
 
-		for (const line of linesOf(stamped)) {
+		for (const line of linesOf(stamped.passages)) {
 			const known = before?.lines?.[line.key];
 
 			lines[line.key] = {
@@ -308,7 +244,7 @@ async function main() {
 			engine.binding(storyId) ?? engine.createStory(storyId, {name: story.name});
 		const mine = engine.assets(own);
 		const fields = {lang, lines, main: work.main};
-		const existing = langOf(engine, stamped, lang);
+		const existing = langAssetOf(engine, stamped, lang);
 		let asset: AssetRecord | undefined;
 
 		if (existing) {

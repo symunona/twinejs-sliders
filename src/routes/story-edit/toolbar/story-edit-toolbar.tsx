@@ -1,6 +1,7 @@
 import * as React from 'react';
 import {useTranslation} from 'react-i18next';
 import {RouteToolbar} from '../../../components/route-toolbar';
+import {TranslationsDialog, useDialogsContext} from '../../../dialogs';
 import {
 	AppActions,
 	BuildActions,
@@ -30,6 +31,7 @@ export const StoryEditToolbar: React.FC<StoryEditToolbarProps> = props => {
 	const {getCenter, onOpenFuzzyFinder, setCenter, story} = props;
 	const {t} = useTranslation();
 	const openAssets = useOpenSlidersAssets();
+	const {dispatch: dialogsDispatch} = useDialogsContext();
 
 	return (
 		<RouteToolbar
@@ -62,6 +64,15 @@ export const StoryEditToolbar: React.FC<StoryEditToolbarProps> = props => {
 				[t('routes.storyEdit.toolbar.slidersAssets')]: {
 					commandId: 'sliders.assets',
 					onClick: openAssets
+				},
+				[t('dialogs.translations.title')]: {
+					onClick: () =>
+						dialogsDispatch({
+							type: 'addDialog',
+							component: TranslationsDialog,
+							maximized: true,
+							props: {storyId: story.id}
+						})
 				},
 				[t('common.sync')]: <SyncActions story={story} />
 			}}

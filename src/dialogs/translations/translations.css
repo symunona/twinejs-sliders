@@ -1,0 +1,180 @@
+@import '../../styles/colors.css';
+@import '../../styles/metrics.css';
+
+.translations {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-height: 0;
+}
+
+.translations-empty {
+	padding: var(--grid-size);
+}
+
+.translations-add,
+.translations-bar,
+.translations-banner {
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--grid-size);
+	padding: calc(var(--grid-size) / 2) var(--grid-size);
+}
+
+.translations-status {
+	color: var(--dark-gray);
+	margin-left: auto;
+}
+
+.translations-banner {
+	background: var(--faint-yellow);
+	margin: 0;
+	overflow-wrap: anywhere;
+}
+
+.translations-banner.quiet {
+	background: var(--faint-blue);
+}
+
+.translations-scroll {
+	flex: 1;
+	min-height: 0;
+	overflow: auto;
+}
+
+.translations table {
+	border-collapse: collapse;
+	table-layout: fixed;
+	width: 100%;
+}
+
+.translations thead th {
+	background: var(--white);
+	border-bottom: 2px solid var(--gray);
+	padding: calc(var(--grid-size) / 2) var(--grid-size);
+	position: sticky;
+	text-align: left;
+	top: 0;
+	z-index: 1;
+}
+
+.translations thead th:first-child {
+	width: 16%;
+}
+
+.translations thead th:last-child {
+	width: 150px;
+}
+
+.translations thead select {
+	background: var(--white);
+	border: 1px solid var(--gray);
+	border-radius: var(--corner-round);
+	color: var(--black);
+	font: inherit;
+	max-width: 70%;
+	padding: calc(var(--grid-size) / 4);
+}
+
+.translation-row > * {
+	border-bottom: 1px solid var(--light-gray);
+	overflow-wrap: anywhere;
+	padding: calc(var(--grid-size) / 2) var(--grid-size);
+	text-align: left;
+	vertical-align: top;
+}
+
+.translation-row th {
+	color: var(--dark-gray);
+	font-weight: normal;
+}
+
+.translation-where,
+.translation-who {
+	display: block;
+}
+
+.translation-who {
+	font-size: 85%;
+}
+
+.translation-review {
+	color: var(--dark-orange);
+	font-size: 85%;
+}
+
+.translation-source {
+	white-space: pre-wrap;
+}
+
+.translation-field {
+	display: grid;
+}
+
+.translation-field::after,
+.translation-field textarea {
+	border: 1px solid var(--light-gray);
+	border-radius: var(--corner-round);
+	box-sizing: border-box;
+	font: inherit;
+	grid-area: 1 / 1;
+	line-height: 1.4;
+	margin: 0;
+	min-width: 0;
+	overflow: hidden;
+	overflow-wrap: anywhere;
+	padding: calc(var(--grid-size) / 2);
+	white-space: pre-wrap;
+	width: 100%;
+}
+
+.translation-field::after {
+	/* The space keeps a last empty line its height. */
+	content: attr(data-text) ' ';
+	visibility: hidden;
+}
+
+.translation-field textarea {
+	background: var(--white);
+	color: var(--black);
+	resize: none;
+}
+
+.translation-field textarea:focus {
+	border-color: var(--blue);
+	outline: 1px solid var(--blue);
+}
+
+/* Changed, and not on the server yet. */
+.translation-row.unsaved textarea {
+	background: #fff3b0;
+	border-color: var(--yellow);
+}
+
+[data-app-theme='dark'] .translation-row.unsaved textarea {
+	background: #4f4508;
+}
+
+.translation-note {
+	color: var(--dark-yellow);
+	font-size: 85%;
+	margin: calc(var(--grid-size) / 4) 0 0;
+	white-space: pre-wrap;
+}
+
+.translations-foot,
+.translations-nothing {
+	color: var(--dark-gray);
+	margin: 0;
+	padding: calc(var(--grid-size) / 2) var(--grid-size);
+}
+
+.translations-hidden {
+	clip-path: inset(50%);
+	height: 1px;
+	overflow: hidden;
+	position: absolute;
+	white-space: nowrap;
+	width: 1px;
+}
