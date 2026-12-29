@@ -214,7 +214,7 @@ body.sliders-cinema #page > error-handler.active {
  * first scene is drawn (`preload.ts`). `visibility`, not `display`, so the stage still has a
  * box to lay out and draw into behind it.
  */
-html.sliders-preloading body > :not(.sliders-preload):not(.sliders-preload-debug):not(.sliders-boot):not(.sliders-cover):not(noscript) {
+html.sliders-preloading body > :not(.sliders-preload):not(.sliders-preload-debug):not(.sliders-boot):not(.sliders-cover):not(.sliders-version):not(noscript) {
 	visibility: hidden;
 }
 /* What went wrong is worth seeing, also when the story never came. */
@@ -523,6 +523,22 @@ html.sliders-nav-wait passage-link:not(.sliders-link-loading) {
 	height: 24px;
 	border-radius: 3px;
 	box-shadow: 0 0 0 1px rgb(0 0 0 / 35%);
+}
+
+/* Which player this is (`version.ts`). Above the stage and the cover, takes no click. */
+.sliders-version {
+	position: fixed;
+	bottom: max(4px, env(safe-area-inset-bottom));
+	left: max(6px, env(safe-area-inset-left));
+	z-index: 340;
+	color: #fff;
+	font: 9px/1.25 ui-monospace, monospace;
+	opacity: 0.35;
+	pointer-events: none;
+	text-align: left;
+	text-shadow: 0 0 2px #000;
+	user-select: none;
+	white-space: pre;
 }
 
 /*

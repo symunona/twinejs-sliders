@@ -7,6 +7,7 @@
  * `public/story-formats/`, because that is the copy the editor and every deploy serve.
  */
 
+import {execFileSync} from 'child_process';
 import fs from 'fs-extra';
 import path from 'path';
 import {fileURLToPath} from 'url';
@@ -40,6 +41,33 @@ const {config: testToolsConfig} = await loadConfigFromFile(
 	path.join(root, 'vite.test-tools.config.js')
 );
 
+/**
+ * What the player says it is: the last commit that touched it and that commit's time, not
+ * this build's, so the same code builds the same file. So commit the code first, then build,
+ * then commit `format.js`. Built before that = `+`, and the time of the build.
+ */
+function buildMark() {
+	const git = (...args) =>
+		execFileSync('git', [...args, '--', '../format', '../packages'], {encoding: 'utf8'}).trim();
+	const [sha, seconds] = git('log', '-1', '--abbrev=8', '--format=%h %ct').split(' ');
+	const dirty = git('status', '--porcelain') !== '';
+	const at = dirty ? new Date() : new Date(Number(seconds) * 1000);
+	const two = n => String(n).padStart(2, '0');
+
+	return (
+		`sha: ${sha}${dirty ? '+' : ''}\n` +
+		`${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())} ` +
+		`${two(at.getHours())}${two(at.getMinutes())}`
+	);
+}
+
+const mark = buildMark();
+
+runtimeConfig.define = {
+	...runtimeConfig.define,
+	__SLIDERS_BUILD__: JSON.stringify(mark)
+};
+
 const {output: runtimeOutput} = await build(runtimeConfig);
 const [extensionsOutput] = await build(extensionsConfig);
 const [testToolsOutput] = await build(testToolsConfig);
@@ -69,4 +97,4 @@ await fs.writeFile(
 );
 await fs.copy(path.join(root, 'src', 'logo.svg'), path.join(dest, 'logo.svg'));
 await fs.remove(path.join(root, 'build'));
-console.log(`Wrote ${path.join(dest, 'format.js')}.`);
+console.log(`Wrote ${path.join(dest, 'format.js')}, ${mark.replace('\n', ', ')}.`);

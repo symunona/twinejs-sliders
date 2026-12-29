@@ -97,6 +97,15 @@ This is why the format is in this repo at all. It used to be a separate project 
 source was not checked out anywhere, so every renderer fix had to be hand-patched into the
 minified bundle — the reason old notes mention patching `bgD`/`bgIm` by hand.
 
+## Which player is it
+
+Bottom left in the player: `sha: <sha8>` + commit time (`sliders/version.ts`). Last commit that
+touched `format/` or `packages/`. So: commit code, `npm run build:format`, commit `format.js`.
+`+` after the sha = built before the commit.
+
+A published story keeps the player it was published with. All exported decks onto the deployed one:
+`npm run republish` in g-slides-to-sliders-exporter.
+
 ## Versioning
 
 The version in `format.js` comes from `format/package.json`. Bumping it writes a NEW

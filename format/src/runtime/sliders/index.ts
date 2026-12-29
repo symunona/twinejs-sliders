@@ -18,6 +18,7 @@ import {preloadArt} from './preload';
 import {initSceneIndex} from './scene-graph';
 import {SlidersStage} from './stage-element';
 import {initTestBar} from './test-bar';
+import {initVersion} from './version';
 
 export {sceneModifier} from './scene-modifier';
 export {sceneOnlyBlocks} from './scene-only';
@@ -32,4 +33,5 @@ export function initSliders(): void {
 	initKeyboard();
 	initControlsButton();
 	initTestBar();
+	initVersion();
 }
