@@ -591,8 +591,8 @@ ${Object.entries(HIGHLIGHT_PRESETS)
 
 .sliders-root[data-guides='true'] .sliders-guides { display: block; }
 
-/* "Waiting for you": a mouse in a ring, bottom right of the stage, while a beat waits for
-   a click (DomRenderer.setWaitingForClick). Laid over the stage box at the box's rect, over
+/* "Waiting for you": a faint hand, bottom right of the stage, while the host waits for a
+   click (DomRenderer.setWaitingForClick). Laid over the stage box at the box's rect, over
    the dialogue layer (50) and the link list (55). A host moves it with the two custom
    properties -- the editor does, to clear its own badge in that corner. */
 .sliders-wait-cue {
@@ -608,29 +608,18 @@ ${Object.entries(HIGHLIGHT_PRESETS)
 	position: absolute;
 	right: var(--sliders-wait-cue-right, 12px);
 	bottom: var(--sliders-wait-cue-bottom, 12px);
-	width: 34px;
-	height: 34px;
-	padding: 3px;
-	box-sizing: border-box;
-	border-radius: 50%;
-	background: rgba(10, 12, 18, 0.5);
+	width: 38px;
+	height: 38px;
 	color: #fff;
-	filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6));
-	animation: sliders-wait-cue-in 0.55s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+	filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.9));
+	animation: sliders-wait-cue-in 0.8s ease-out both;
 }
 
-.sliders-wait-cue-ring { opacity: 0.6; }
+.sliders-wait-cue-tap { opacity: 0.6; }
 
 @keyframes sliders-wait-cue-in {
-	from { opacity: 0; transform: rotate(-200deg) scale(0.4); }
-	to { opacity: 0.9; transform: rotate(0deg) scale(1); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-	@keyframes sliders-wait-cue-in {
-		from { opacity: 0; }
-		to { opacity: 0.9; }
-	}
+	from { opacity: 0; }
+	to { opacity: 0.55; }
 }
 
 .sliders-guides {

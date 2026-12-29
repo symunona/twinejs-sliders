@@ -932,10 +932,10 @@ export class DomRenderer implements Renderer {
 	}
 
 	/**
-	 * Show or hide the "waiting for you" cue: a mouse in a ring, bottom right of the stage.
+	 * Show or hide the "waiting for you" cue: a hand, bottom right of the stage.
 	 *
 	 * The host says when — only it knows whether a timer is about to advance the beat. The
-	 * player shows it while a line waits for the reader's click, the editor while playback
+	 * player shows it once the beats are done, the editor while playback
 	 * waits on `autoAdvance: 0`. Pointer-transparent: the click that answers it lands on
 	 * whatever the host already listens on. Remembered across a remount.
 	 */
@@ -3108,13 +3108,14 @@ export class DomRenderer implements Renderer {
 // Helpers
 // ---------------------------------------------------------------------------
 
-/** A mouse with its wheel, inside a ring. `currentColor`, so CSS picks the colour. */
+/** A hand, index finger up, tapping. `currentColor`, so CSS picks the colour. */
 const WAIT_CUE_SVG =
 	'<svg class="sliders-wait-cue-icon" viewBox="0 0 32 32" fill="none" ' +
-	'stroke="currentColor" stroke-linecap="round" stroke-width="1.6">' +
-	'<circle class="sliders-wait-cue-ring" cx="16" cy="16" r="14.2"/>' +
-	'<rect x="11" y="8" width="10" height="16" rx="5"/>' +
-	'<path d="M16 11.2v3"/></svg>';
+	'stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" ' +
+	'stroke-width="1.8">' +
+	'<path class="sliders-wait-cue-tap" d="M8.6 11.2a5.6 5.6 0 1 1 10.8 0"/>' +
+	'<path d="M12 19V9.2a2 2 0 0 1 4 0V15l6.2 1.3a2.6 2.6 0 0 1 2 3l-.9 5.2' +
+	'a4 4 0 0 1-4 3.3h-3.6a4 4 0 0 1-3.1-1.5L7.9 20.6a1.8 1.8 0 0 1 2.6-2.4z"/></svg>';
 
 /** How long a change takes and what shape it takes, which always travel together. */
 interface TransitionTiming {

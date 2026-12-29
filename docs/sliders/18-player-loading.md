@@ -81,8 +81,8 @@ One picture, whole window, while the story loads. Per story, optional.
 
 - Story with sound: speaker + "Turn sounds on for the full experience". On. Press = muted, crossed out
   (`13-sound.md`).
-- Under them flags (`20-i18n.md`) and hint: Tab shows the controls (`17-keyboard.md`); touch
-  only: it names the ⋯ button.
+- Under them flags (`20-i18n.md`) and hints: ← → move between slides, Tab shows the
+  controls (`17-keyboard.md`); touch only: just the ⋯ button.
 - **Black, whitish words**, from the first paint: class `sliders-home` is in the page. Not the
   story's colours. Story stylesheet that names `.sliders-boot` / `.sliders-preload` wins.
 - **With a cover**: strip at the bottom (`--sliders-boot-strip`: 176px, 72px on a low window),

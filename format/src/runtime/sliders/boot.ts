@@ -33,15 +33,18 @@ function button(press: () => void): HTMLButtonElement {
 	return el;
 }
 
-/** `Press [Tab] for the controls`, or on a phone the button that does the same. */
-function writeHint(hint: HTMLElement): void {
+const KEYS = /(Tab|⋯|←|→)/;
+
+/** The words of a hint, its keys drawn as keys. */
+function writeHint(
+	hint: HTMLElement,
+	text: 'hint' | 'hintKeys' | 'hintTouch'
+): void {
 	hint.replaceChildren(
-		...uiText(touchOnly() ? 'hintTouch' : 'hint')
-			.split(/(Tab|⋯)/)
+		...uiText(text)
+			.split(KEYS)
 			.map(part => {
-				const el = document.createElement(
-					part === 'Tab' || part === '⋯' ? 'kbd' : 'span'
-				);
+				const el = document.createElement(KEYS.test(part) ? 'kbd' : 'span');
 
 				el.textContent = part;
 				return el;
@@ -74,6 +77,7 @@ export function mountBoot(): Boot {
 	const buttons = document.createElement('div');
 	const more = document.createElement('div');
 	const flags = languageRow();
+	const arrows = document.createElement('p');
 	const hint = document.createElement('p');
 	const speaker = soundButton();
 	let saved = false;
@@ -83,7 +87,10 @@ export function mountBoot(): Boot {
 	const go = button(() => choose('go'));
 	const restart = button(() => choose('restart'));
 	const words = () => {
-		writeHint(hint);
+		writeHint(arrows, 'hintKeys');
+		writeHint(hint, touchOnly() ? 'hintTouch' : 'hint');
+		// Fingers only: no arrow keys.
+		arrows.hidden = touchOnly();
 		speaker.words();
 		go.textContent = loading
 			? uiText('loading')
@@ -132,6 +139,7 @@ export function mountBoot(): Boot {
 	root.className = 'sliders-boot';
 	buttons.className = 'sliders-boot__buttons';
 	more.className = 'sliders-boot__more';
+	arrows.className = 'sliders-boot__hint sliders-boot__arrows';
 	hint.className = 'sliders-boot__hint';
 	panel.className = 'sliders-boot__panel';
 
@@ -139,7 +147,7 @@ export function mountBoot(): Boot {
 		more.append(flags);
 	}
 
-	more.append(hint);
+	more.append(arrows, hint);
 	panel.append(buttons, more);
 	root.append(panel);
 	window.addEventListener(LANGUAGE_EVENT, words);

@@ -423,7 +423,16 @@ describe('player preload', () => {
 			mockSaved.state = 'progress';
 			await toHome();
 			expect(labels()).toEqual(['Continue', 'Restart']);
-			expect(document.querySelector('.sliders-boot__hint')?.textContent).toBe(
+
+			const arrows = () =>
+				document.querySelector<HTMLElement>('.sliders-boot__arrows')!;
+			const hint = () =>
+				document.querySelector('.sliders-boot__hint:not(.sliders-boot__arrows)');
+
+			expect(arrows().textContent).toBe('Press ← → to move between slides');
+			expect(arrows().querySelectorAll('kbd')).toHaveLength(2);
+			expect(arrows().hidden).toBe(false);
+			expect(hint()?.textContent).toBe(
 				'Press Tab for the controls'
 			);
 			// The same line on a phone: `touch.ts`.
@@ -431,9 +440,10 @@ describe('player preload', () => {
 				matches: true
 			})) as unknown as typeof window.matchMedia;
 			window.dispatchEvent(new Event('sliders-language'));
-			expect(document.querySelector('.sliders-boot__hint')?.textContent).toBe(
+			expect(hint()?.textContent).toBe(
 				'Tap ⋯ for the controls'
 			);
+			expect(arrows().hidden).toBe(true);
 			delete (window as Partial<Window>).matchMedia;
 			expect(started).toEqual([]);
 			click('Continue');

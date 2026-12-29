@@ -39,7 +39,7 @@ describe('DomRenderer wait cue', () => {
 
 		expect(cue(mount)).not.toBeNull();
 		expect(cue(mount)!.dataset.shown).toBeUndefined();
-		expect(cue(mount)!.querySelector('svg circle')).not.toBeNull();
+		expect(cue(mount)!.querySelector('svg path')).not.toBeNull();
 	});
 
 	it('shows and hides on setWaitingForClick', async () => {

@@ -46,7 +46,7 @@ import {enterCinema, leaveCinema} from './cinema';
 import {
 	STAGE_VAR,
 	autoAdvanceMs,
-	clickCueOn,
+	endCueOn,
 	fullScreenScenes,
 	muted,
 	storyBubbleDefaults
@@ -178,6 +178,8 @@ export class SlidersStage extends CustomElement {
 	private timer?: number;
 	/** What `timer` was set to, while it runs. */
 	private timerMs?: number;
+	/** Runs while the last move does: the hand comes up after it. */
+	private cueTimer?: number;
 	/** Behind the start screen (`goHome` in `preload.ts`). */
 	private suspended = false;
 	/** `performance.now()` the beat on screen stops moving at. A click before it snaps. */
@@ -594,6 +596,7 @@ export class SlidersStage extends CustomElement {
 		document.removeEventListener('pointerdown', this.handleGesture);
 		document.removeEventListener('keydown', this.handleGesture);
 		this.disarm();
+		window.clearTimeout(this.cueTimer);
 		this.dialogue?.destroy();
 		this.linkListLayer?.destroy();
 		this.renderer?.destroy();
@@ -640,12 +643,13 @@ export class SlidersStage extends CustomElement {
 			const shown = beats[this.beatIndex - 1];
 
 			if (shown && beatLines(shown).length > 0) {
+				this.syncCue();
 				return;
 			}
 		}
 
 		this.disarm();
-		this.renderer?.setWaitingForClick?.(false);
+		this.hideCue();
 
 		while (this.beatIndex < beats.length) {
 			const index = this.beatIndex;
@@ -721,6 +725,7 @@ export class SlidersStage extends CustomElement {
 		// marker now brings the list up.
 		releaseLinkList(this.linkList);
 		this.revealLinkList();
+		this.syncCue();
 	}
 
 	/**
@@ -845,9 +850,9 @@ export class SlidersStage extends CustomElement {
 			this.hideLinkList();
 		} else {
 			this.removeAttribute('data-waiting');
-			this.renderer?.setWaitingForClick?.(false);
 			releaseLinkList(this.linkList);
 			this.revealLinkList();
+			this.syncCue();
 		}
 	}
 
@@ -924,7 +929,7 @@ export class SlidersStage extends CustomElement {
 		this.movingUntil = 0;
 		this.beatIndex = index;
 		this.removeAttribute('data-waiting');
-		this.renderer.setWaitingForClick(false);
+		this.hideCue();
 		holdLinkListAgain(this.linkList);
 		this.hideLinkList();
 		// Before the stage: `apply` hands the deck the same music again, with its fades.
@@ -959,13 +964,42 @@ export class SlidersStage extends CustomElement {
 	}
 
 	/**
-	 * Nothing will move on without the reader: `data-waiting='click'` and the renderer's
-	 * mouse cue, bottom right. `'beat'` (the small triangle) is the same wait with a timer
-	 * still running, which needs no "your turn".
+	 * Nothing will move on without the reader. `'beat'` (the small triangle) is the same
+	 * wait with a timer still running.
 	 */
 	private waitForClick() {
 		this.setAttribute('data-waiting', 'click');
-		this.renderer?.setWaitingForClick?.(clickCueOn());
+		this.syncCue();
+	}
+
+	private hideCue() {
+		window.clearTimeout(this.cueTimer);
+		this.renderer?.setWaitingForClick?.(false);
+	}
+
+	/**
+	 * The hand, bottom right: every beat has played, nothing moves any more, and there is
+	 * something to click. A wait in the middle of the scene has none, nor has a dead end.
+	 */
+	private syncCue() {
+		this.hideCue();
+
+		const offers =
+			Object.keys(this.links).length > 0 ||
+			this.querySelector('[data-sliders-link]') !== null;
+
+		if (
+			!endCueOn() ||
+			!offers ||
+			this.beatIndex < (this.scene?.beats?.length ?? 0)
+		) {
+			return;
+		}
+
+		this.cueTimer = window.setTimeout(
+			() => this.renderer?.setWaitingForClick?.(true),
+			Math.max(0, this.movingUntil - performance.now())
+		);
 	}
 
 	/**
