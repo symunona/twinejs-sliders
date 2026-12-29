@@ -1,10 +1,10 @@
 /**
  * What is locked on the stage right now: the scene's word, then the author's preference.
  *
- * Two sources with different lifetimes. `sliders.preview.locked` and the camera tool
- * (`sliders.preview.camera`) are a PREFERENCE and follow the author from passage to
- * passage. `locked:` in the scene is a PROPERTY of that shot: it is framed, and nobody
- * opening the passage should pan it by accident.
+ * Sources with different lifetimes. `sliders.preview.locked` is a PREFERENCE and follows
+ * the author from passage to passage. The camera tool is put down on every passage change.
+ * `locked:` in the scene is a PROPERTY of that shot: it is framed, and nobody opening the
+ * passage should pan it by accident.
  *
  * So the scene wins where it speaks, and only where it speaks. A scene with `locked: [bg]`
  * pins its camera for everyone while leaving the author's own stage-lock preference to

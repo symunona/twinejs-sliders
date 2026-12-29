@@ -296,19 +296,6 @@ export interface ScenePreviewProps {
 const LOCKED_KEY = 'sliders.preview.locked';
 
 /**
- * The camera tool: while it is on, empty ground pans the shot and ctrl+wheel zooms it.
- *
- * OFF by default, which is the opposite of how this started life (a background LOCK the
- * author had to remember to switch on). Panning is a mode, not the resting state: a pan
- * begun by grabbing empty ground while staging a cast is easy to do by accident, it
- * rewrites `camera:`, and `camera:` is not somewhere an author looks afterwards. Framing a
- * shot is a deliberate job, so it gets a deliberate tool.
- *
- * Survives the session the same way the other toggles do, and for the same reason.
- */
-const CAMERA_KEY = 'sliders.preview.camera';
-
-/**
  * The grid survives the dialog too, for the same reason the lock does: an author who turned
  * it on is staging, and staging outlasts one passage.
  */
@@ -445,10 +432,17 @@ export const ScenePreview: React.FC<ScenePreviewProps> = ({
 	const [storedLocked, setLocked] = React.useState(
 		() => window.localStorage.getItem(LOCKED_KEY) === 'true'
 	);
-	// The tool, not the lock: on means the camera may be moved. Default off.
-	const [cameraTool, setCameraTool] = React.useState(
-		() => window.localStorage.getItem(CAMERA_KEY) === 'true'
-	);
+	/**
+	 * The camera tool: while on, empty ground pans the shot and ctrl+wheel zooms it. While
+	 * off, ctrl+wheel zooms the view and `camera:` is safe.
+	 *
+	 * Never remembered, and put down on every passage change: a tool left on turns the next
+	 * ctrl+wheel into a silent `camera:` write in a shot nobody meant to reframe.
+	 */
+	const [cameraTool, setCameraTool] = React.useState(false);
+
+	React.useEffect(() => setCameraTool(false), [passageId]);
+
 	const [grid, setGrid] = React.useState(
 		() => window.localStorage.getItem(GRID_KEY) === 'true'
 	);
@@ -2218,11 +2212,7 @@ export const ScenePreview: React.FC<ScenePreviewProps> = ({
 	}
 
 	function toggleCameraTool() {
-		setCameraTool(value => {
-			window.localStorage.setItem(CAMERA_KEY, String(!value));
-
-			return !value;
-		});
+		setCameraTool(value => !value);
 	}
 
 	function goToPreviousBeat() {

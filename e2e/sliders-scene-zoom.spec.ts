@@ -120,6 +120,39 @@ test.describe('scene editor view zoom', () => {
 		expect(shown).toBeGreaterThan(100);
 	});
 
+	test('the camera tool is not remembered, so ctrl + wheel zooms the view again', async ({
+		page
+	}) => {
+		test.setTimeout(180000);
+		// What an author who once left the tool on still has stored.
+		await page.addInitScript(() =>
+			window.localStorage.setItem('sliders.preview.camera', 'true')
+		);
+		await openSceneEditor(page, 'Scene Zoom Camera Tool ' + Date.now());
+
+		const viewport = (await page
+			.locator('.scene-stage-viewport')
+			.first()
+			.boundingBox())!;
+
+		await page.mouse.move(
+			viewport.x + viewport.width / 2,
+			viewport.y + viewport.height / 2
+		);
+		await page.keyboard.down('Control');
+		await page.mouse.wheel(0, -300);
+		await page.keyboard.up('Control');
+		await expect(percent(page)).not.toHaveText('100%');
+		// Past the wheel burst's commit delay: `camera:` must not have been written.
+		await page.waitForTimeout(1000);
+		expect(
+			await page
+				.locator('.CodeMirror')
+				.first()
+				.evaluate((el: any) => el.CodeMirror.getValue())
+		).not.toContain('camera:');
+	});
+
 	test('the selection box stays on the sprite zoomed in and scrolled', async ({
 		page
 	}) => {
