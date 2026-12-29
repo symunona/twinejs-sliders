@@ -61,9 +61,14 @@ One picture, whole window, while the story loads. Per story, optional.
   (5 s cap) → screen gone, all tiers open, beats start (`whenRevealed`).
 - Was before 2026-12-29: scene drawn BEHIND the screen, muted. Any key or click beside the
   button counted as the gesture → music played behind it.
-- By itself, no press: **Test / Test from here** (drawn behind the bar, as ever) and **a load
-  that is a restart** (`{restart link}`, note in sessionStorage). Both still ask when the first
-  scene has sound and the browser blocks it.
+- By itself, no press: only **a load that is a restart** (`{restart link}`, `↺ Restart` of the test
+  bar; note in sessionStorage). Still asks when the first scene has sound and the browser blocks
+  it.
+- **Test / Test from here: the same**, since 2026-12-29. Its save (`save-slot.ts`) is apart from the
+  reader's: sessionStorage, per start passage. Reload → Continue / Restart. New test tab → Play.
+  Restart = where the test started, beat and story vars too.
+- Page turn behind the screen: no view transition. One the browser drops (tab hidden, window
+  resized: `InvalidStateError`) is no error. Was the error screen on reload before 2026-12-29.
 - No embed / autoplay parameter. Kiosk browser that allows sound: waits for Play too.
 
 ## Start screen (`boot.ts`)
@@ -106,7 +111,7 @@ Detect, in order, every step try/catch:
 | `navigator.getAutoplayPolicy('mediaelement')` | Firefox 112+ only. `allowed` → allowed, `allowed-muted`/`disallowed` → blocked |
 | silent WAV through unmuted `<audio>` | resolves → allowed. `NotAllowedError`, other throw, no promise + paused, 1.5 s no answer → blocked |
 
-Asked only where the story starts by itself (test play, restart):
+Asked only where the story starts by itself (restart):
 
 - Allowed → no button, stages unmute without a gesture.
 - Blocked → Play. Click = gesture, deck unmutes.

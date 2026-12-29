@@ -4,7 +4,7 @@ import {initExtensibility} from './extensibility';
 import {initLoggerState, loggerDefaults} from './logger';
 import {initSliders} from './sliders';
 import {resetToStart, restoreSaved} from './sliders/saved';
-import {onStoryStart} from './sliders/story-gate';
+import {holdStory, onStoryStart} from './sliders/story-gate';
 import {applyStoryStartVars} from './sliders/story-start-vars';
 import {initSound} from './sound';
 import {initState, setDefaults} from './state';
@@ -52,6 +52,11 @@ export function init() {
   initLookups();
   initSound();
 
+  // Sliders: from here on nothing is saved until the reader presses a button, or what is set
+  // below would replace the save the start screen offers.
+
+  holdStory(true);
+
   // Before `initStory()`, which defaults `trail` -- and the `trail` state-change is what
   // renders the first passage. A "test from here" publish points `startnode=` at the
   // passage under test, so the story's own vars, which live in the REAL start passage,
@@ -65,7 +70,7 @@ export function init() {
 
   addCustomStyles();
 
-  // Sliders: the rest waits for Play (`sliders/story-gate.ts`), except in a test play.
+  // Sliders: the rest waits for Play (`sliders/story-gate.ts`).
 
   onStoryStart(restart => {
     // Sliders: a save whose passage is gone is left alone (`sliders/saved.ts`).

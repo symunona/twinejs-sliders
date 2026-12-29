@@ -11,13 +11,15 @@
 
 import {get as deepGet, set as deepSet, unset as deepUnset} from 'lodash-es';
 import {createLoggers} from '../logger';
+import {saveSlot} from '../sliders/save-slot';
 import {storyHeld} from '../sliders/story-gate';
-import {ifid, name} from '../story/story';
+import {name} from '../story/story';
 import {isSettable} from '../util';
 import {Lookup, Settable} from './types';
 
 const {log, warn} = createLoggers('state');
 let saveKey: string;
+let saveStorage: () => Storage;
 const defaults: Record<string, Settable> = {};
 const lookups: Record<string, Lookup> = {};
 const vars: Record<string, Settable> = {};
@@ -115,14 +117,15 @@ function removeProxy(target: any, property: string) {
  * calls, and must occur after the story is loaded from the DOM.
  */
 export function initState() {
-	const storyIfid = ifid();
 	const storyName = name();
 
 	if (storyName === undefined) {
 		throw new Error('Cannot set up state: the story has no name');
 	}
 
-	saveKey = `chapbook-${storyName}-${storyIfid}`;
+	// Sliders edit (see format/README.md): a test play saves in a place of its own.
+
+	({key: saveKey, storage: saveStorage} = saveSlot());
 	setDefault('config.state.autosave', true);
 }
 
@@ -334,8 +337,8 @@ export function restoreFromObject(previous: Record<string, Settable>) {
  */
 export function canSaveToStorage() {
 	try {
-		window.localStorage.setItem('chapbook-test', 'a');
-		window.localStorage.removeItem('chapbook-test');
+		saveStorage().setItem('chapbook-test', 'a');
+		saveStorage().removeItem('chapbook-test');
 		return true;
 	} catch (e) {
 		return false;
@@ -355,7 +358,7 @@ export function saveToStorage() {
 	}
 
 	log('Saving to local storage: ' + JSON.stringify(saveToObject()));
-	window.localStorage.setItem(saveKey, JSON.stringify(saveToObject()));
+	saveStorage().setItem(saveKey, JSON.stringify(saveToObject()));
 	log('Save complete');
 }
 
@@ -363,7 +366,7 @@ export function saveToStorage() {
  * Returns whether there is state to restore in local storage.
  */
 export function canRestoreFromStorage() {
-	return canSaveToStorage() && window.localStorage.getItem(saveKey) !== null;
+	return canSaveToStorage() && saveStorage().getItem(saveKey) !== null;
 }
 
 /**
@@ -372,7 +375,7 @@ export function canRestoreFromStorage() {
 export function restoreFromStorage() {
 	log('Restoring variables from local storage');
 
-	const raw = window.localStorage.getItem(saveKey);
+	const raw = saveStorage().getItem(saveKey);
 
 	if (!raw) {
 		throw new Error(`No value is set in local storage at "${saveKey}"`);
@@ -396,13 +399,10 @@ export function purgeFromStorage(quiet?: boolean) {
 		log('Purging variables from local storage');
 	}
 
-	const raw = window.localStorage.getItem(saveKey);
+	// Sliders edit (see format/README.md): Chapbook put the save back here, and threw without
+	// one, so "Hard restart" came back to the same error.
 
-	if (!raw) {
-		throw new Error(`No value is set in local storage at "${saveKey}"`);
-	}
-
-	restoreFromObject(JSON.parse(raw));
+	saveStorage().removeItem(saveKey);
 
 	if (!quiet) {
 		log('Purge complete');

@@ -55,8 +55,8 @@ function saved(): string | null {
  * Reads the story's languages and picks one: `?lang=`, the reader's last pick, the browser's
  * languages in its order, the main one. Once per page load, after the manifests are reset.
  *
- * Test and Test from here play the main language with no flags, like they play no cover;
- * `?lang=` still works there.
+ * A test play does not ask the browser: the author wrote the main language and starts in it,
+ * until they press a flag.
  */
 export function initLanguage(): void {
 	const translations = manifestArt()
@@ -73,18 +73,15 @@ export function initLanguage(): void {
 		new URLSearchParams(window.location.search).get('lang')
 	);
 
-	if (get('config.testing')) {
-		current = wished ?? main;
-		codes = [];
-	} else {
-		current =
-			wished ??
-			matchLanguage(codes, saved()) ??
-			(navigator.languages ?? [navigator.language])
-				.map(code => matchLanguage(codes, code))
-				.find(Boolean) ??
-			main;
-	}
+	const browser = get('config.testing')
+		? []
+		: navigator.languages ?? [navigator.language];
+
+	current =
+		wished ??
+		matchLanguage(codes, saved()) ??
+		browser.map(code => matchLanguage(codes, code)).find(Boolean) ??
+		main;
 
 	if (specs.size > 0) {
 		document.documentElement.lang = current;

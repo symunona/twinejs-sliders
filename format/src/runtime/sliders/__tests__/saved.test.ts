@@ -9,8 +9,11 @@ const mockRestore = jest.fn(() => {
 });
 
 jest.mock('../../state', () => ({
-	canRestoreFromStorage: () =>
-		window.localStorage.getItem('chapbook-Tale-IFID') !== null,
+	canRestoreFromStorage: () => {
+		const {key, storage} = jest.requireActual('../save-slot').saveSlot();
+
+		return storage().getItem(key) !== null;
+	},
 	get: (name: string) => mockVars[name],
 	reset: () => {
 		for (const key of Object.keys(mockVars)) {
@@ -21,6 +24,17 @@ jest.mock('../../state', () => ({
 	set: (name: string, value: unknown) => {
 		mockVars[name] = value;
 	}
+}));
+jest.mock('../../story/story', () => ({
+	ifid: () => 'IFID',
+	name: () => 'Tale',
+	startPassage: () => ({name: 'Start'}),
+	testPlay: () => mockVars['config.testing'] === true
+}));
+const mockStartVars = jest.fn();
+
+jest.mock('../story-start-vars', () => ({
+	applyStoryStartVars: () => mockStartVars()
 }));
 jest.mock('../../story', () => {
 	const names = ['Start', 'Hall', 'Cellar'];
@@ -38,10 +52,12 @@ jest.mock('../player-deck', () => ({silenceDeck: jest.fn()}));
 import {
 	hasProgress,
 	hasStoryScript,
+	openingPassage,
 	resetToStart,
 	restoreSaved,
 	savedState
 } from '../saved';
+import {resetStartBeat, takeStartBeat} from '../start-beat';
 
 function save(value: unknown) {
 	window.localStorage.setItem(
@@ -81,13 +97,48 @@ it.each([
 	expect(savedState()).toBe(state);
 });
 
-it('has nothing to say without a save, or in a test play', () => {
-	expect(savedState()).toBe('none');
-	save({trail: ['Start', 'Hall']});
-	mockVars['config.testing'] = true;
-	expect(savedState()).toBe('none');
-	restoreSaved();
-	expect(mockRestore).not.toHaveBeenCalled();
+describe('in a test play', () => {
+	const KEY = 'chapbook-test-Tale-IFID-Start';
+
+	beforeEach(() => {
+		window.sessionStorage.clear();
+		mockVars['config.testing'] = true;
+	});
+
+	it('knows nothing of the place of a real play', () => {
+		save({trail: ['Start', 'Hall']});
+		expect(savedState()).toBe('none');
+		restoreSaved();
+		expect(mockRestore).not.toHaveBeenCalled();
+	});
+
+	it('has a place of its own, in this tab', () => {
+		window.sessionStorage.setItem(KEY, '{"trail":["Start","Hall"]}');
+		mockRestore.mockImplementation(() => undefined);
+		expect(savedState()).toBe('progress');
+		expect(openingPassage()).toBe('Hall');
+		restoreSaved();
+		expect(mockRestore).toHaveBeenCalledTimes(1);
+	});
+
+	it('Play is fresh: variables of the first passage are not put back', () => {
+		window.sessionStorage.setItem(KEY, '{"coins":3,"trail":["Start"]}');
+		restoreSaved();
+		expect(mockRestore).not.toHaveBeenCalled();
+	});
+
+	it('asks for the beat under test once per start, not when it goes on elsewhere', () => {
+		document.body.innerHTML =
+			'<tw-storydata data-sliders-start-beat="3"></tw-storydata>';
+		resetStartBeat();
+		window.sessionStorage.setItem(KEY, '{"trail":["Start","Hall"]}');
+		mockRestore.mockImplementation(() => undefined);
+		restoreSaved();
+		expect(takeStartBeat()).toBeUndefined();
+		resetToStart();
+		expect(mockStartVars).toHaveBeenCalled();
+		expect(takeStartBeat()).toBe(3);
+	});
 });
 
 it('restores, minus the passages that are gone behind the reader', () => {

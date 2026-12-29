@@ -27,7 +27,9 @@ The edits into Chapbook's own files, runtime half:
 | `runtime/index.html` | classes on `<html>` + one style first in `<head>`: start screen black from the first paint |
 | `runtime/index.html` | `<link rel="icon">`: `sliders/favicon.svg`, inlined by `vite.runtime.config.js` |
 | `runtime/display/events.ts` | renders nothing while the story is held (`sliders/story-gate.ts`) |
-| `runtime/state/state.ts` | saves nothing while the story is held, or the reader's save is gone before Continue |
+| `runtime/state/state.ts` | saves nothing while the story is held, or the reader's save is gone before Continue. Where: `sliders/save-slot.ts`, a test play apart from the reader |
+| `runtime/state/state.ts` | `purgeFromStorage()` removes the save. Chapbook's put it back |
+| `runtime/story/story.ts` | `testPlay()`, out of `initStory()` |
 | `runtime/actions.ts` | `restart()` leaves a note: the load after it starts by itself |
 | `runtime/sound/sound-bank.ts` | adds `pauseAll()`, for the start screen. A `play()` cut off by it is no error |
 | `runtime/index.css` | imports `sliders/sliders.css` |

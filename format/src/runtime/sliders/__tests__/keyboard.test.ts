@@ -382,12 +382,12 @@ describe('shift+R', () => {
 		expect(mockHome).not.toHaveBeenCalled();
 	});
 
-	it('starts a test play over: it has no start screen', () => {
+	it('goes there from a test play too', () => {
 		passage('');
 		store['config.testing'] = true;
 		press('R', {shiftKey: true});
-		expect(mockRestart).toHaveBeenCalled();
-		expect(mockHome).not.toHaveBeenCalled();
+		expect(mockHome).toHaveBeenCalledTimes(1);
+		expect(mockRestart).not.toHaveBeenCalled();
 	});
 });
 
@@ -460,7 +460,8 @@ describe('tab', () => {
 		closeControls();
 		store['config.testing'] = true;
 		press('Tab');
-		expect(button('Start screen')).toBeNull();
+		button('Start screen').click();
+		expect(mockHome).toHaveBeenCalledTimes(2);
 	});
 
 	it('gives the focus back to the link that had it', () => {
@@ -474,15 +475,16 @@ describe('tab', () => {
 		expect(document.activeElement).toBe(picked);
 	});
 
-	it('is left alone with shift, in a text field, and in the test tools', () => {
+	it('is left alone with shift and in a text field, not in the test tools', () => {
 		passage('<input>');
 		expect(press('Tab', {shiftKey: true}).defaultPrevented).toBe(false);
 		document.querySelector('input')!.focus();
 		expect(press('Tab').defaultPrevented).toBe(false);
 		document.body.insertAdjacentHTML('beforeend', '<button id="tool"></button>');
 		document.querySelector<HTMLElement>('#tool')!.focus();
-		expect(press('Tab').defaultPrevented).toBe(false);
 		expect(row()).toBeNull();
+		expect(press('Tab').defaultPrevented).toBe(true);
+		expect(row()).not.toBeNull();
 	});
 });
 
@@ -503,15 +505,13 @@ describe('the button on a phone', () => {
 		device(false);
 		initControlsButton();
 		expect(toggle()).toBeNull();
-		device(true);
-		store['config.testing'] = true;
-		initControlsButton();
-		expect(toggle()).toBeNull();
 	});
 
 	it('opens and closes the same row, and says so', () => {
 		passage('<sliders-stage></sliders-stage>');
 		device(true);
+		// A test play is no different.
+		store['config.testing'] = true;
 		initControlsButton();
 		expect(toggle()!.getAttribute('aria-label')).toBe('Controls');
 		expect(toggle()!.getAttribute('aria-expanded')).toBe('false');

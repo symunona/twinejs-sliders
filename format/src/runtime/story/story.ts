@@ -80,15 +80,24 @@ export function initStory() {
 
 	setDefaults({
 		trail: [start.name],
-		'config.testing':
-			(typeof story.options === 'string' &&
-				story.options.indexOf('debug') !== -1) ||
-			process.env.NODE_ENV !== 'production'
+		'config.testing': testPlay()
 	});
 
 	if (story.name) {
 		document.title = story.name;
 	}
+}
+
+/**
+ * Sliders edit (see format/README.md): is this a test play. `config.testing` starts out as
+ * this; the state needs it earlier, to know where it saves.
+ */
+export function testPlay() {
+	return (
+		(typeof story.options === 'string' &&
+			story.options.indexOf('debug') !== -1) ||
+		process.env.NODE_ENV !== 'production'
+	);
 }
 
 /**

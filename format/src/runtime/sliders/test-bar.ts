@@ -8,8 +8,8 @@
  * count — `⚠ 3` — that opens into the list on a click and closes again. Nothing is
  * dropped: every message still reaches the console and the list.
  *
- * Next to it, Restart: fresh state, same start. `restart()` resets state and reloads, and a
- * test play never restores from storage (`runtime/index.ts`), so the reload replays the
+ * Next to it, Restart: fresh state, same start. `restart()` resets state and
+ * reloads past the start screen (`story-gate.ts`), so the reload replays the
  * passage (and beat) under test with only the story's own vars set — the quickest way to
  * undo whatever the last run did to the variables. The cinema scene hides Chapbook's footer,
  * which is where its own Restart lives, so without this there was none.
@@ -101,7 +101,13 @@ function update(): void {
 }
 
 function onStateChange(event: Event): void {
-	if ((event as CustomEvent<{name: string}>).detail.name === 'trail') {
+	const {name, previous, value} = (
+		event as CustomEvent<{name: string; previous?: unknown; value?: unknown}>
+	).detail;
+
+	// Neither: `startStory()` asking for the first render, not a new passage. What went wrong
+	// while the page loaded stays on the list.
+	if (name === 'trail' && (previous !== undefined || value !== undefined)) {
 		entries = [];
 		open = false;
 		update();

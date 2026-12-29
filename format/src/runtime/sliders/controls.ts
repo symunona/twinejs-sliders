@@ -13,7 +13,6 @@
  * screen all the time and does the same (`initControlsButton`).
  */
 
-import {get} from '../state';
 import {LANGUAGE_EVENT, languageRow} from './language';
 import {goHome} from './preload';
 import {
@@ -133,13 +132,9 @@ function open(): void {
 			: undefined;
 	steps = [
 		step('back', canStepBackward, stepBackward),
-		step('forward', canStepForward, stepForward)
+		step('forward', canStepForward, stepForward),
+		step('home', () => true, () => void goHome())
 	];
-
-	// A test play has no start screen.
-	if (!get('config.testing')) {
-		steps.push(step('home', () => true, () => void goHome()));
-	}
 
 	row.className = 'sliders-controls';
 	row.setAttribute('role', 'toolbar');
@@ -203,11 +198,11 @@ export function toggleControls(): void {
 }
 
 /**
- * The button for a device with touch only. Not in a test play: that is the author's, with a
- * bar of its own. The loading screen hides it with the rest of the page.
+ * The button for a device with touch only. The loading screen hides it with the rest of the
+ * page.
  */
 export function initControlsButton(): void {
-	if (toggle || get('config.testing') || !touchOnly()) {
+	if (toggle || !touchOnly()) {
 		return;
 	}
 

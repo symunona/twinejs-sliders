@@ -16,8 +16,8 @@
  *
  * What the reader sees meanwhile is the start screen (`boot.ts`), and there every load ends:
  * the story itself is held (`story-gate.ts`) until they press Play, Continue or Restart. Only
- * then is its passage rendered. Home comes back to the same screen (`goHome`). Two exceptions:
- * a test play, which runs behind the bar and opens by itself, and a load that IS a restart.
+ * then is its passage rendered. Home comes back to the same screen (`goHome`). One exception:
+ * a load that IS a restart. A test play is no different.
  *
  * The story's cover, when it has one, is on screen before any of this runs (`cover.ts`).
  *
@@ -28,7 +28,6 @@ import {holdParticles} from '@sliders/render-dom';
 import {restart} from '../actions';
 import {createLoggers} from '../logger';
 import {pauseAll} from '../sound/sound-bank';
-import {get} from '../state';
 import {passageNamed, passages} from '../story';
 import {manifestArt, routeUrls} from './assets';
 import {AssetLoader} from './asset-loader';
@@ -38,7 +37,6 @@ import type {Boot, BootChoice} from './boot';
 import {closeControls} from './controls';
 import {coverShown, removeCover, restoreCover} from './cover';
 import type {LoaderEntry} from './asset-loader';
-import {currentPassage} from './history';
 import {buildPreloadPlan} from './preload-plan';
 import type {PreloadPlan} from './preload-plan';
 import {mountPreloadDebug, preloadDebugOn, preloadDelay} from './preload-debug';
@@ -135,7 +133,7 @@ function showStory(): void {
 }
 
 /**
- * Settles when the page is shown: the start screen gone, or in a test play the bar. A stage starts its beats only then, or a timed beat runs out unseen.
+ * Settles when the page is shown: the start screen gone. A stage starts its beats only then, or a timed beat runs out unseen.
  */
 export function whenRevealed(): Promise<void> {
 	return revealed;
@@ -426,10 +424,10 @@ async function firstArt(): Promise<void> {
 }
 
 /** Runs `work` with the buttons dead, and says Loading when it takes long. */
-async function behind(boot: Boot | undefined, work: () => Promise<void>) {
-	const slow = window.setTimeout(() => boot?.busy(), SLOW_MS);
+async function behind(boot: Boot, work: () => Promise<void>) {
+	const slow = window.setTimeout(() => boot.busy(), SLOW_MS);
 
-	boot?.hold();
+	boot.hold();
 
 	try {
 		await work();
@@ -495,7 +493,7 @@ function freezePage(): () => void {
  * rendered again: Continue takes the screen away and the scene goes on from its beat.
  */
 export async function goHome(): Promise<void> {
-	if (preloading() || waiting || get('config.testing')) {
+	if (preloading() || waiting) {
 		return;
 	}
 
@@ -575,32 +573,29 @@ async function queueArt(start: string | undefined): Promise<void> {
 }
 
 /**
- * - `home`: a reader. The start screen, and the story when they say so.
+ * - `home`: the start screen, and the story when they say so.
  * - `restart`: a reader who just asked for a restart. Asked again only when the opening scene
  *   has sound and the browser wants a click for it.
- * - `test`: the author. The story runs behind the bar and opens by itself, same exception.
  */
-type Opening = 'home' | 'restart' | 'test';
+type Opening = 'home' | 'restart';
 
 async function run(
 	bar: ReturnType<typeof mountBar>,
 	opening: Opening
 ): Promise<void> {
 	const started = performance.now();
-	const test = opening === 'test';
 	const saved = opening === 'home' && savedState() === 'progress';
-	let boot = test ? undefined : mountBoot();
+	const boot = mountBoot();
 	let sound = false;
 	let verdict: ReturnType<typeof probeAutoplay> | undefined;
 
 	try {
 		// After `init()` has finished.
 		await Promise.resolve();
-		await queueArt(test ? currentPassage() : openingPassage());
+		await queueArt(openingPassage());
 		sound = plan!.sound.has(plan!.start);
 
 		if (sound && opening !== 'home') {
-			boot ??= mountBoot();
 			verdict = probeAutoplay();
 		}
 
@@ -608,10 +603,6 @@ async function run(
 		await fonts;
 	} catch (error) {
 		warn(`Preload stopped: ${(error as Error).message}. Art loads as it is shown.`);
-	}
-
-	if (test) {
-		await firstSceneDrawn();
 	}
 
 	if (verdict) {
@@ -623,34 +614,32 @@ async function run(
 
 	let choice: BootChoice = 'go';
 
-	if (boot && (opening === 'home' || (sound && !soundAllowed))) {
+	if (opening === 'home' || (sound && !soundAllowed)) {
 		loader!.emit({type: 'boot-wait'});
-		bar.show(test);
+		bar.show(false);
 		boot.arm(saved);
 		choice = await boot.choice;
 		loader!.emit({detail: choice, type: 'boot-click'});
 		bar.show(true);
 
-		// The press is the gesture. In a test play the stage is up and heard it itself.
-		soundAllowed ||= !test;
+		// The press is the gesture.
+		soundAllowed = true;
 	}
 
-	if (!test) {
-		await behind(boot, async () => {
-			if (choice === 'restart') {
-				await firstArt();
-			}
+	await behind(boot, async () => {
+		if (choice === 'restart') {
+			await firstArt();
+		}
 
-			startStory(choice === 'restart');
-			await rendered();
-			await firstSceneDrawn();
-		});
-	}
+		startStory(choice === 'restart');
+		await rendered();
+		await firstSceneDrawn();
+	});
 
 	await coverShown(started);
 	// Again: a flag may have asked for other letters meanwhile.
 	await fonts;
-	boot?.remove();
+	boot.remove();
 	bar.remove();
 	showStory();
 	removeCover();
@@ -660,8 +649,6 @@ async function run(
 
 /** Called once per page load, after the manifests are reset and before any stage mounts. */
 export function preloadArt(): void {
-	const {urls} = manifestArt();
-	const test = Boolean(get('config.testing'));
 	const restarted = takeRestart();
 
 	loader = undefined;
@@ -669,18 +656,8 @@ export function preloadArt(): void {
 	soundAllowed = false;
 	revealed = Promise.resolve();
 
-	holdStory(!test);
-
-	if (test) {
-		showStory();
-
-		if (Object.keys(urls).length === 0) {
-			removeCover();
-			return;
-		}
-	} else {
-		document.documentElement.classList.add(HOME_CLASS);
-	}
+	holdStory(true);
+	document.documentElement.classList.add(HOME_CLASS);
 
 	const current = new AssetLoader({concurrency: CONCURRENCY, fetch: fetchLocal});
 
@@ -724,7 +701,7 @@ export function preloadArt(): void {
 	};
 	current.progress = progress;
 	progress();
-	revealed = run(bar, test ? 'test' : restarted ? 'restart' : 'home').catch(
+	revealed = run(bar, restarted ? 'restart' : 'home').catch(
 		error => {
 			warn(`The start screen stopped: ${(error as Error).message}.`);
 			document.querySelector('.sliders-boot')?.remove();

@@ -11,13 +11,17 @@ import {
 	restoreFromStorage,
 	set
 } from '../state';
-import {ifid, name, passageNamed, startPassage} from '../story';
+import {passageNamed, startPassage} from '../story';
 import {clearResume} from './history';
 import {silenceDeck} from './player-deck';
+import {saveSlot} from './save-slot';
+import {resetStartBeat, skipStartBeat} from './start-beat';
+import {applyStoryStartVars} from './story-start-vars';
 
-/** Same as `initState()` in `state.ts`, which keeps it to itself. */
-function saveKey(): string {
-	return `chapbook-${name()}-${ifid()}`;
+function savedVars(): Record<string, unknown> | null {
+	const {key, storage} = saveSlot();
+
+	return JSON.parse(storage().getItem(key) ?? '{}');
 }
 
 /** The passages of a trail this story still has. */
@@ -43,13 +47,12 @@ function pastStart(trail: string[]): boolean {
  * - `stale`: unreadable, or its passage is gone (the story was exported again).
  */
 export function savedState(): 'none' | 'progress' | 'stale' {
-	if (get('config.testing') || !canRestoreFromStorage()) {
+	if (!canRestoreFromStorage()) {
 		return 'none';
 	}
 
 	try {
-		const vars = JSON.parse(window.localStorage.getItem(saveKey()) ?? '{}');
-		const trail = vars?.trail;
+		const trail = savedVars()?.trail;
 
 		if (trail === undefined) {
 			return 'none';
@@ -65,17 +68,27 @@ export function savedState(): 'none' | 'progress' | 'stale' {
 	}
 }
 
-/** Puts the save back, unless it leads nowhere. Not in a test play. */
+/**
+ * Puts the save back, unless it leads nowhere. In a test play only what Continue was offered
+ * for: Play there means fresh variables.
+ */
 export function restoreSaved(): void {
+	const state = savedState();
+
 	if (
-		get('config.testing') ||
 		!canRestoreFromStorage() ||
-		savedState() === 'stale'
+		state === 'stale' ||
+		(get('config.testing') && state !== 'progress')
 	) {
 		return;
 	}
 
 	restoreFromStorage();
+
+	// "Test from this beat" is about the passage the test starts at, not the one gone back to.
+	if (state === 'progress') {
+		skipStartBeat();
+	}
 
 	const trail = get('trail');
 
@@ -88,9 +101,7 @@ export function restoreSaved(): void {
 /** The passage the reader will open on, before anything is put back. */
 export function openingPassage(): string | undefined {
 	if (savedState() === 'progress') {
-		const vars = JSON.parse(window.localStorage.getItem(saveKey()) ?? '{}');
-
-		return known(vars.trail).pop();
+		return known(savedVars()!.trail as unknown[]).pop();
 	}
 
 	return startPassage()?.name;
@@ -117,6 +128,10 @@ export function resetToStart(): void {
 	reset();
 	// `reset()` renders nothing when the trail was never set: still in the first passage.
 	set('trail', [startPassage()!.name]);
+	// A test that starts elsewhere: the story's own vars and the beat, as on the first load.
+	// After the trail, which clears the warnings of the passage before.
+	applyStoryStartVars();
+	resetStartBeat();
 }
 
 /** Where Restart leads. */

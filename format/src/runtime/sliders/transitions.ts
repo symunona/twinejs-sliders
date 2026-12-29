@@ -39,7 +39,9 @@ const {warn} = createLoggers('scene');
  * yet — same gap as `ActivationNavigator` in `stage-element.ts`.
  */
 interface ViewTransitionDocument {
-	startViewTransition?: (update: () => Promise<void>) => {finished: Promise<void>};
+	startViewTransition?: (
+		update: () => Promise<void>
+	) => {finished: Promise<void>; ready: Promise<void>};
 }
 
 /** Longest the swap waits for the new `<sliders-stage>` to draw before snapshotting. */
@@ -215,8 +217,9 @@ export async function startSlidersTransition(
 
 	const start = (document as ViewTransitionDocument).startViewTransition;
 
-	// A view transition snapshots the whole page: under a cover it would fade the cover.
-	if (!start || kind === 'cut' || coverUp()) {
+	// A view transition snapshots the whole page: under a cover it would fade the cover, and
+	// behind the start screen nobody sees it.
+	if (!start || kind === 'cut' || coverUp() || preloading()) {
 		await swap();
 		return;
 	}
@@ -232,6 +235,11 @@ export async function startSlidersTransition(
 		await swap();
 		await stagesReady(host);
 	});
+
+	// The browser drops the animation when the tab is hidden or the window resized before it
+	// starts (`InvalidStateError`), or when a newer one takes over. The swap itself goes on, so
+	// it is no error for the error screen.
+	transition.ready.catch(() => undefined);
 
 	try {
 		// Rejects only when the swap itself threw; that error has already been reported.

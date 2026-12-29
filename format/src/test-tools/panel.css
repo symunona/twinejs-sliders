@@ -28,6 +28,16 @@ body.sliders-beats-open #backdrop {
 	max-width: calc(100vw - clamp(260px, 27vw, 400px));
 }
 
+/* The player's own buttons (Tab): beside the list, in the corner of the stage. */
+body.sliders-beats-open .sliders-controls,
+body.sliders-beats-open .sliders-controls-toggle {
+	right: calc(clamp(260px, 27vw, 400px) + 12px);
+}
+
+body.sliders-beats-open .sliders-controls {
+	max-width: calc(100vw - clamp(260px, 27vw, 400px) - 24px);
+}
+
 .sliders-beats button {
 	background: none;
 	border: 1px solid #4a4f5a;

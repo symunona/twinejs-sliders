@@ -459,42 +459,35 @@ describe('player preload', () => {
 			expect(started).toEqual([]);
 		});
 
-		describe('in a test play', () => {
-			beforeEach(() => {
-				mockSaved.testing = true;
+		it('asks after a restart when the probe itself throws', async () => {
+			setAutoplayPolicy(undefined);
+			jest.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(() => {
+				throw new DOMException('nope', 'NotAllowedError');
 			});
+			noteRestart();
+			await toHome();
+			expect(labels()).toEqual(['Play']);
+		});
 
-			it('is not there: the story runs behind the bar and opens by itself', async () => {
-				init();
-				expect(started).toEqual([false]);
-				await flush();
-				expect(document.documentElement.classList.contains('sliders-home')).toBe(false);
-				await firstArt();
-				await whenRevealed();
-				expect(autoplayAllowed()).toBe(true);
-				expect(preloading()).toBe(false);
-			});
+		it('is there in a test play as well, with Continue after a reload', async () => {
+			mockSaved.testing = true;
+			await toHome();
+			expect(labels()).toEqual(['Play']);
+			expect(started).toEqual([]);
+			click('Play');
+			await whenRevealed();
+			mockSaved.progress = true;
+			void goHome();
+			expect(labels()).toEqual(['Continue', 'Restart']);
+			click('Continue');
+			await flush();
 
-			it('asks for a click when the browser blocks sound', async () => {
-				setAutoplayPolicy('allowed-muted');
-				await toHome();
-				expect(labels()).toEqual(['Play']);
-				click('Play');
-				await whenRevealed();
-				expect(preloading()).toBe(false);
-				expect(autoplayAllowed()).toBe(false);
-			});
-
-			it('asks for it when the probe itself throws', async () => {
-				setAutoplayPolicy(undefined);
-				jest
-					.spyOn(HTMLMediaElement.prototype, 'play')
-					.mockImplementation(() => {
-						throw new DOMException('nope', 'NotAllowedError');
-					});
-				await toHome();
-				expect(labels()).toEqual(['Play']);
-			});
+			document.body.innerHTML = '<div id="page"><article></article></div>';
+			mockSaved.state = 'progress';
+			init();
+			await flush();
+			await firstArt();
+			expect(labels()).toEqual(['Continue', 'Restart']);
 		});
 
 		it('Home holds the stage, Continue lets it go on, nothing is fetched', async () => {

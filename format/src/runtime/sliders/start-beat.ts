@@ -13,7 +13,7 @@
  * story, and Chapbook itself only ever reads that element, so an extra attribute on it is
  * inert.
  *
- * ONE-SHOT, and deliberately: the request means "this scene, this beat", and a story whose
+ * ONE-SHOT per start, and deliberately: the request means "this scene, this beat", and a story whose
  * every later scene also jumped to beat eight would be unplayable. Reading it takes it.
  */
 
@@ -46,7 +46,12 @@ export function takeStartBeat(): number | undefined {
 	return Number.isFinite(beat) && beat > 0 ? beat : undefined;
 }
 
-/** Tests only — a request taken in one case would be missing from the next. */
+/** Not wanted: the reader goes on somewhere else. */
+export function skipStartBeat(): void {
+	taken = true;
+}
+
+/** From the top again: the beat is part of where the test starts. */
 export function resetStartBeat(): void {
 	taken = false;
 }

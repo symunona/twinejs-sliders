@@ -101,7 +101,10 @@ it('has nothing to pick in a one-language story, nor in a test', () => {
 	browser('ko');
 	open();
 	expect(language()).toBe('en');
-	expect(languageRow()).toBeUndefined();
+	document.body.append(languageRow()!);
+	document.querySelectorAll<HTMLAnchorElement>('.sliders-languages a')[1].click();
+	open();
+	expect(language()).toBe('ko');
 });
 
 it('shows a named flag per language and swaps in place', () => {

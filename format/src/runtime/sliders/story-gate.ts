@@ -10,8 +10,6 @@
  * in the order Chapbook does it.
  *
  * After that Home covers a story that stands still. `atHome()` is for whatever comes up late.
- *
- * A test play is never held.
  */
 
 import {ifid} from '../story/story';

@@ -267,7 +267,9 @@ export class BeatPanel implements TestHook {
 				!event.altKey &&
 				!event.ctrlKey &&
 				!event.metaKey &&
-				!typing
+				!typing &&
+				// The start screen is up: the story behind it stands still.
+				!document.documentElement.classList.contains('sliders-home')
 			) {
 				this.replay();
 			}

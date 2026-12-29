@@ -27,8 +27,6 @@
  * scene, and should not have to.
  */
 
-import {restart} from '../actions';
-import {get} from '../state';
 import {closeControls, controlsKey, toggleControls} from './controls';
 import {goHome, preloading} from './preload';
 import {followOnly, links, stepBackward, stepForward} from './steering';
@@ -64,16 +62,6 @@ function isTyping(target: EventTarget | null): boolean {
 	);
 }
 
-/** Not from the test tools beside a test play, which are the author's, with their own Tab. */
-function tabIsOurs(target: EventTarget | null): boolean {
-	return (
-		!(target instanceof Element) ||
-		target === document.body ||
-		target === document.documentElement ||
-		target.closest('#page, article') !== null
-	);
-}
-
 function move(delta: number): void {
 	const list = links();
 
@@ -105,17 +93,10 @@ function onKeyDown(event: KeyboardEvent): void {
 		return;
 	}
 
-	// To the start screen, where Restart is. A scene hides the footer and its restart link. A
-	// test play has no start screen: there it starts over at once.
+	// To the start screen, where Restart is. A scene hides the footer and its restart link.
 	if (event.shiftKey && (event.key === 'R' || event.key === 'r')) {
 		event.preventDefault();
-
-		if (get('config.testing')) {
-			restart();
-		} else {
-			void goHome();
-		}
-
+		void goHome();
 		return;
 	}
 
@@ -123,7 +104,8 @@ function onKeyDown(event: KeyboardEvent): void {
 		return;
 	}
 
-	if (event.key === 'Tab' && !event.shiftKey && tabIsOurs(event.target)) {
+	// Also from the tools beside a test play: Tab is the same key everywhere.
+	if (event.key === 'Tab' && !event.shiftKey) {
 		event.preventDefault();
 		toggleControls();
 		return;

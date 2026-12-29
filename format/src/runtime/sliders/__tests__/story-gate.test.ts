@@ -4,9 +4,13 @@ jest.mock('lodash-es', () => jest.requireActual('lodash'));
 jest.mock('../../logger', () => ({
 	createLoggers: () => ({log: () => undefined, warn: () => undefined})
 }));
-jest.mock('../../story/story', () => ({ifid: () => 'IFID', name: () => 'Story'}));
+jest.mock('../../story/story', () => ({
+	ifid: () => 'IFID',
+	name: () => 'Story',
+	testPlay: () => false
+}));
 
-import {initState, set} from '../../state/state';
+import {initState, purgeFromStorage, set} from '../../state/state';
 import {
 	holdStory,
 	noteRestart,
@@ -32,7 +36,7 @@ it('starts the story once, and then asks for the first render', () => {
 	expect(seen).toEqual(['start true', 'render trail false']);
 });
 
-it('starts a test play at once', () => {
+it('starts at once when nothing holds it', () => {
 	const start = jest.fn();
 
 	holdStory(false);
@@ -49,6 +53,10 @@ it('leaves the save alone until then', () => {
 	startStory(false);
 	set('coins', 1);
 	expect(window.localStorage.getItem(KEY)).toContain('"coins":1');
+	// Hard restart on the error screen: gone, and no throw when it is gone already.
+	purgeFromStorage(true);
+	expect(window.localStorage.getItem(KEY)).toBeNull();
+	purgeFromStorage(true);
 });
 
 it('takes the note of a restart once', () => {
