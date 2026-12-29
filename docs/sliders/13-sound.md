@@ -105,7 +105,11 @@ Shared by editor and player on purpose. Same mix both places or the preview is u
 | Surface | Default | Control |
 |---|---|---|
 | Editor preview | MUTED | speaker button in the preview bar, `sliders.preview.sound` |
-| Player | plays after first gesture | `sliders.mute: true` in a vars section |
+| Player | plays after first gesture | story: `sliders.mute: true` in a vars section. Reader: speaker on the start screen and in the Tab row |
+
+Reader's speaker (`sound-switch.ts`): only when a scene somewhere has `music:` / `sfx:`. On by
+default. Mutes music, effects, videos (Drive: no). Story can not undo it. Kept for the tab
+(sessionStorage), new visit = on. Chapbook's own `sound.*` inserts: not covered.
 
 Editor is silent by default because a passage opened to fix a typo must not start music.
 Someone wearing headphones next to other people would mute the browser tab, and then every

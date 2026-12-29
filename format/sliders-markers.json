@@ -35,6 +35,8 @@
     {"feature": "Continue and Restart on the start screen", "find": "sliders-boot__restart"},
     {"feature": "Buttons on screen, brought up by Tab", "find": "sliders-controls"},
     {"feature": "Button that opens them on a phone", "find": "sliders-controls-toggle"},
+    {"feature": "Speaker on the start screen", "find": "sliders-boot__sound"},
+    {"feature": "Speaker among the buttons Tab brings up", "find": "sliders-controls__sound"},
     {"feature": "Which player this is, bottom left", "find": "sliders-version"},
     {"feature": "Preload debugger toggled from localStorage", "find": "sliders.preload.debug"},
     {"feature": "Test bar: Restart and a collapsed warning count in test play", "find": "sliders-test-bar__restart"},

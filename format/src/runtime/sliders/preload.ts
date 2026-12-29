@@ -237,6 +237,11 @@ export function preloading(): boolean {
 	return document.documentElement.classList.contains(LOADING_CLASS);
 }
 
+/** Music or a sound effect anywhere in the story. `false` before the plan. */
+export function storyHasSound(): boolean {
+	return (plan?.sound.size ?? 0) > 0;
+}
+
 /** The urls a passage's scene draws that are not down yet. Empty before the plan. */
 export function pendingFor(passage: string): string[] {
 	const name = passageNamed(passage)?.name ?? passage;
@@ -514,7 +519,7 @@ export async function goHome(): Promise<void> {
 
 	const boot = mountBoot();
 
-	boot.arm(saved);
+	boot.arm(saved, storyHasSound());
 
 	const choice = await boot.choice;
 
@@ -617,7 +622,7 @@ async function run(
 	if (opening === 'home' || (sound && !soundAllowed)) {
 		loader!.emit({type: 'boot-wait'});
 		bar.show(false);
-		boot.arm(saved);
+		boot.arm(saved, storyHasSound());
 		choice = await boot.choice;
 		loader!.emit({detail: choice, type: 'boot-click'});
 		bar.show(true);

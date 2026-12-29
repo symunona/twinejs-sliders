@@ -79,6 +79,8 @@ One picture, whole window, while the story loads. Per story, optional.
 | saved place past the opening (`saved.ts`) | Continue, Restart |
 | Home | Continue, Restart. Still at the very start: Play |
 
+- Story with sound: speaker + "Turn sounds on for the full experience". On. Press = muted, crossed out
+  (`13-sound.md`).
 - Under them flags (`20-i18n.md`) and hint: Tab shows the controls (`17-keyboard.md`); touch
   only: it names the ⋯ button.
 - **Black, whitish words**, from the first paint: class `sliders-home` is in the page. Not the

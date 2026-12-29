@@ -58,6 +58,7 @@ import {openExternal} from './external-link';
 import {LANGUAGE_EVENT, translated} from './language';
 import {holdLinkList, holdLinkListAgain, releaseLinkList} from './link-list';
 import {claimDeck, releaseDeck} from './player-deck';
+import {SOUND_EVENT} from './sound-switch';
 import {autoplayAllowed, navigateWhenReady, whenRevealed} from './preload';
 import {stageFrom} from './scene-graph';
 import {atHome} from './story-gate';
@@ -417,6 +418,7 @@ export class SlidersStage extends CustomElement {
 		}
 
 		window.addEventListener(LANGUAGE_EVENT, this.handleLanguage);
+		window.addEventListener(SOUND_EVENT, this.handleGesture);
 		this.links = payload.links ?? {};
 
 		// Before the first `await`: the outgoing stage may already have released the deck,
@@ -585,6 +587,7 @@ export class SlidersStage extends CustomElement {
 		window.removeEventListener('passage-navigate', this.handleNavigate);
 		window.removeEventListener(GRID_EVENT, this.handleGrid);
 		window.removeEventListener(LANGUAGE_EVENT, this.handleLanguage);
+		window.removeEventListener(SOUND_EVENT, this.handleGesture);
 		// `once` removes it on the way in, never on the way out — a stage that left before
 		// the reader touched anything would otherwise unmute the NEXT stage's renderer
 		// through a closure over a destroyed one.

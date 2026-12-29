@@ -13,8 +13,11 @@ const EN = {
 	hintTouch: 'Tap ⋯ for the controls',
 	home: 'Start screen',
 	loading: 'Loading…',
+	mute: 'Turn sound off',
 	play: 'Play',
-	restart: 'Restart'
+	restart: 'Restart',
+	soundHint: 'Turn sounds on for the full experience',
+	unmute: 'Turn sound on'
 };
 
 const WORDS: Record<string, typeof EN> = {
@@ -28,8 +31,11 @@ const WORDS: Record<string, typeof EN> = {
 		hintTouch: '⋯ 를 누르면 버튼이 나와요',
 		home: '시작 화면',
 		loading: '불러오는 중…',
+		mute: '소리 끄기',
 		play: '시작',
-		restart: '처음부터'
+		restart: '처음부터',
+		soundHint: '소리를 켜면 더 재미있어요',
+		unmute: '소리 켜기'
 	}
 };
 

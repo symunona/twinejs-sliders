@@ -100,6 +100,8 @@ import {
 	preloading,
 	whenRevealed
 } from '../preload';
+import {muted} from '../config';
+import {resetSoundSwitch} from '../sound-switch';
 import {noteRestart, onStoryStart, storyHeld} from '../story-gate';
 
 /** fetch() that answers when the test releases a url. */
@@ -206,7 +208,7 @@ async function toHome(): Promise<void> {
 }
 
 const labels = () =>
-	Array.from(document.querySelectorAll('.sliders-boot button'), el =>
+	Array.from(document.querySelectorAll('.sliders-boot__buttons button'), el =>
 		el.textContent!.replace(/^\W+/, '')
 	);
 const click = (name: string) =>
@@ -370,6 +372,31 @@ describe('player preload', () => {
 			expect(document.documentElement.classList.contains('sliders-home')).toBe(false);
 			expect(autoplayAllowed()).toBe(true);
 			expect(document.querySelector('.sliders-boot')).toBeNull();
+		});
+
+		it('has a speaker when the story has sound: on, a press mutes, kept for the tab', async () => {
+			const speaker = () =>
+				document.querySelector<HTMLElement>('.sliders-boot__sound')!;
+
+			init();
+			await flush();
+			expect(speaker()).toBeNull();
+			await firstArt();
+			expect(speaker().textContent).toBe('Turn sounds on for the full experience');
+			expect(speaker().getAttribute('aria-pressed')).toBe('true');
+			expect(muted()).toBe(false);
+			speaker().click();
+			expect(speaker().getAttribute('aria-pressed')).toBe('false');
+			expect(muted()).toBe(true);
+			// Not a start.
+			expect(started).toEqual([]);
+			// A reload.
+			resetSoundSwitch();
+			expect(muted()).toBe(true);
+			speaker().click();
+			expect(muted()).toBe(false);
+			resetSoundSwitch();
+			expect(muted()).toBe(false);
 		});
 
 		it('is busy while the art loads', async () => {

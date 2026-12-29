@@ -42,7 +42,8 @@ Modified arrows (ctrl/alt/cmd) untouched — browser history. Typing in an input
 
 ## Buttons on screen
 
-Tab → top right: back, forward, home, one flag per language. Tab or Esc → gone.
+Tab → top right: back, forward, home, speaker (mute, only when the story has sound, `13-sound.md`),
+one flag per language. Tab or Esc → gone.
 
 - Same steps as ← and → (`steering.ts`). Grey = nowhere to go, or a choice to make first.
 - On `<body>`, over the stage: moves nothing, a press is no click on the stage.

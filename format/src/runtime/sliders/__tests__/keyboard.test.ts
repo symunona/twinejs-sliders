@@ -23,6 +23,7 @@ jest.mock('../../actions', () => ({restart: () => mockRestart()}));
 
 const mockPassages: {id: number; name: string; source: string}[] = [];
 
+jest.mock('../../story/story', () => ({ifid: () => 'IFID'}));
 jest.mock('../../story', () => ({
 	passages: () => mockPassages,
 	passageWithId: (id: number) => mockPassages.find(p => p.id === id),
@@ -30,12 +31,14 @@ jest.mock('../../story', () => ({
 }));
 
 let mockPreloading = false;
+let mockSound = false;
 
 const mockHome = jest.fn();
 
 jest.mock('../preload', () => ({
 	goHome: () => mockHome(),
-	preloading: () => mockPreloading
+	preloading: () => mockPreloading,
+	storyHasSound: () => mockSound
 }));
 
 const mockFlags = {on: false};
@@ -58,6 +61,7 @@ jest.mock('../language', () => ({
 import {clearResume, resumeAtEnd} from '../history';
 import {closeControls, initControlsButton} from '../controls';
 import {initKeyboard} from '../keyboard';
+import {muted} from '../config';
 
 /**
  * A stage that only answers the three questions the keyboard asks.
@@ -462,6 +466,21 @@ describe('tab', () => {
 		press('Tab');
 		button('Start screen').click();
 		expect(mockHome).toHaveBeenCalledTimes(2);
+	});
+
+	it('has a speaker when the story has sound, and it mutes', () => {
+		passage('<sliders-stage></sliders-stage>');
+		press('Tab');
+		expect(button('Turn sound off')).toBeNull();
+		press('Tab');
+		mockSound = true;
+		press('Tab');
+		button('Turn sound off').click();
+		expect(muted()).toBe(true);
+		expect(stage().advanced).toBe(0);
+		button('Turn sound on').click();
+		expect(muted()).toBe(false);
+		mockSound = false;
 	});
 
 	it('gives the focus back to the link that had it', () => {

@@ -1,6 +1,7 @@
 /**
- * The buttons on screen: back, forward, home, and a flag per language. Tab shows them, Tab
- * or Escape hides them.
+ * The buttons on screen: back, forward, home, a speaker when the
+ * story has sound, and a flag per language. Tab
+ * shows them, Tab or Escape hides them.
  *
  * On `<body>`, outside the stage, so a press on one is not also a click on the stage. They
  * do what the arrow keys do (`steering.ts`), greyed out when that is nothing.
@@ -14,7 +15,8 @@
  */
 
 import {LANGUAGE_EVENT, languageRow} from './language';
-import {goHome} from './preload';
+import {goHome, storyHasSound} from './preload';
+import {SOUND_EVENT, readerMuted, speakerIcon, toggleSound} from './sound-switch';
 import {
 	canStepBackward,
 	canStepForward,
@@ -43,6 +45,7 @@ let root: HTMLElement | undefined;
 /** The button that is there on a phone. */
 let toggle: HTMLButtonElement | undefined;
 let steps: Step[] = [];
+let speaker: HTMLButtonElement | undefined;
 let observer: MutationObserver | undefined;
 let frame: number | undefined;
 /** Who had the focus before, for when the row goes. */
@@ -78,6 +81,14 @@ function refresh(): void {
 		button.setAttribute('aria-label', uiText(word));
 		// Not `disabled`: that drops the focus of the reader who just pressed it.
 		button.setAttribute('aria-disabled', String(!enabled()));
+	}
+
+	if (speaker) {
+		const word = uiText(readerMuted() ? 'unmute' : 'mute');
+
+		speaker.innerHTML = speakerIcon();
+		speaker.title = word;
+		speaker.setAttribute('aria-label', word);
 	}
 }
 
@@ -140,6 +151,14 @@ function open(): void {
 	row.setAttribute('role', 'toolbar');
 	row.append(...steps.map(({button}) => button));
 
+	if (storyHasSound()) {
+		speaker = document.createElement('button');
+		speaker.type = 'button';
+		speaker.className = 'sliders-controls__sound';
+		speaker.addEventListener('click', toggleSound);
+		row.append(speaker);
+	}
+
 	if (flags) {
 		row.append(flags);
 	}
@@ -162,6 +181,7 @@ function open(): void {
 	});
 	window.addEventListener('state-change', onTrail);
 	window.addEventListener(LANGUAGE_EVENT, refresh);
+	window.addEventListener(SOUND_EVENT, refresh);
 	document.addEventListener('pointerdown', onPointerDown);
 }
 
@@ -175,10 +195,12 @@ export function closeControls(): void {
 	observer?.disconnect();
 	window.removeEventListener('state-change', onTrail);
 	window.removeEventListener(LANGUAGE_EVENT, refresh);
+	window.removeEventListener(SOUND_EVENT, refresh);
 	document.removeEventListener('pointerdown', onPointerDown);
 	root.remove();
 	root = undefined;
 	steps = [];
+	speaker = undefined;
 	refreshToggle();
 
 	if (had && before?.isConnected) {

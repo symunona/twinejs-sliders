@@ -414,6 +414,41 @@ html.sliders-nav-wait passage-link:not(.sliders-link-loading) {
 .sliders-boot__restart:focus-visible {
 	opacity: 1;
 }
+/* The speaker (`sound-switch.ts`): how it is meant, and off with a press. */
+.sliders-boot__sound {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	padding: 4px 10px;
+	color: inherit;
+	font: 14px/1.3 system-ui, sans-serif;
+	text-align: left;
+	background: none;
+	border: 0;
+	border-radius: 8px;
+	cursor: pointer;
+	opacity: 0.9;
+}
+.sliders-boot__sound:hover {
+	background: rgb(128 128 128 / 30%);
+	opacity: 1;
+}
+.sliders-boot__sound:focus-visible {
+	outline: 2px solid currentColor;
+}
+.sliders-boot__sound svg {
+	flex: none;
+	width: 24px;
+	height: 24px;
+	fill: none;
+	stroke: currentColor;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+	stroke-width: 1.8;
+}
+.sliders-boot__sound[aria-pressed='false'] {
+	opacity: 0.6;
+}
 .sliders-cover ~ .sliders-boot {
 	top: auto;
 	align-items: center;
@@ -465,6 +500,9 @@ html.sliders-nav-wait passage-link:not(.sliders-link-loading) {
 
 /* A phone upright: two buttons side by side. On its side: one line, or no room for the cover. */
 @media (max-width: 480px) {
+	:root {
+		--sliders-boot-strip: 208px;
+	}
 	.sliders-boot__play {
 		padding: 0.9em 1.1em;
 		font-size: 1.05rem;
@@ -481,8 +519,15 @@ html.sliders-nav-wait passage-link:not(.sliders-link-loading) {
 		padding: 0.7em 1.1em;
 		font-size: 1rem;
 	}
-	.sliders-boot__hint {
+	.sliders-boot__hint,
+	.sliders-boot__sound {
 		font-size: 12px;
+	}
+}
+/* One line has no room for the words: the speaker alone. */
+@media (max-height: 480px) and (max-width: 860px) {
+	.sliders-boot__sound span {
+		display: none;
 	}
 }
 
@@ -583,6 +628,13 @@ html.sliders-nav-wait passage-link:not(.sliders-link-loading) {
 	stroke-linecap: round;
 	stroke-linejoin: round;
 	stroke-width: 2.2;
+}
+.sliders-controls .sliders-controls__sound {
+	width: 40px;
+}
+.sliders-controls .sliders-controls__sound svg {
+	width: 20px;
+	height: 20px;
 }
 .sliders-controls button:hover {
 	background: rgb(255 255 255 / 18%);

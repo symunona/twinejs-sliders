@@ -7,6 +7,7 @@
  */
 
 import {LANGUAGE_EVENT, languageRow} from './language';
+import {SOUND_EVENT, readerMuted, speakerIcon, toggleSound} from './sound-switch';
 import {touchOnly} from './touch';
 import {uiText} from './ui-text';
 
@@ -14,8 +15,8 @@ export type BootChoice = 'go' | 'restart';
 
 export interface Boot {
 	choice: Promise<BootChoice>;
-	/** The story is ready. `saved`: offer the way back to it. */
-	arm(saved: boolean): void;
+	/** The story is ready. `saved`: offer the way back to it. `sound`: it has some. */
+	arm(saved: boolean, sound: boolean): void;
 	/** Loading again: Restart needs the art of another passage. */
 	busy(): void;
 	/** Pressed: no second press. */
@@ -48,6 +49,25 @@ function writeHint(hint: HTMLElement): void {
 	);
 }
 
+/** The speaker and what it is for. Sound is on; a press turns it off, the next one on again. */
+function soundButton(): {el: HTMLButtonElement; words: () => void} {
+	const el = document.createElement('button');
+	const words = () => {
+		const text = document.createElement('span');
+
+		text.textContent = uiText('soundHint');
+		el.innerHTML = speakerIcon();
+		el.append(text);
+		el.title = uiText(readerMuted() ? 'unmute' : 'mute');
+		el.setAttribute('aria-pressed', String(!readerMuted()));
+	};
+
+	el.type = 'button';
+	el.className = 'sliders-boot__sound';
+	el.addEventListener('click', toggleSound);
+	return {el, words};
+}
+
 export function mountBoot(): Boot {
 	const root = document.createElement('div');
 	const panel = document.createElement('div');
@@ -55,6 +75,7 @@ export function mountBoot(): Boot {
 	const more = document.createElement('div');
 	const flags = languageRow();
 	const hint = document.createElement('p');
+	const speaker = soundButton();
 	let saved = false;
 	let loading = true;
 	let choose!: (choice: BootChoice) => void;
@@ -63,13 +84,14 @@ export function mountBoot(): Boot {
 	const restart = button(() => choose('restart'));
 	const words = () => {
 		writeHint(hint);
+		speaker.words();
 		go.textContent = loading
 			? uiText('loading')
 			: `▶ ${uiText(saved ? 'continue' : 'play')}`;
 		restart.textContent = `↺ ${uiText('restart')}`;
 	};
 	const boot: Boot = {
-		arm(offer) {
+		arm(offer, sound) {
 			saved = offer;
 			loading = false;
 			go.disabled = false;
@@ -77,6 +99,10 @@ export function mountBoot(): Boot {
 
 			if (offer) {
 				buttons.append(restart);
+			}
+
+			if (sound) {
+				more.before(speaker.el);
 			}
 
 			words();
@@ -96,6 +122,7 @@ export function mountBoot(): Boot {
 		},
 		remove() {
 			window.removeEventListener(LANGUAGE_EVENT, words);
+			window.removeEventListener(SOUND_EVENT, speaker.words);
 			root.remove();
 		}
 	};
@@ -116,6 +143,7 @@ export function mountBoot(): Boot {
 	panel.append(buttons, more);
 	root.append(panel);
 	window.addEventListener(LANGUAGE_EVENT, words);
+	window.addEventListener(SOUND_EVENT, speaker.words);
 	boot.busy();
 	document.body.append(root);
 	return boot;
