@@ -198,12 +198,26 @@ interface EntityRecord {
 	 * from — the same two-copies trick the backdrop's twin plays (see `syncBgTwin`).
 	 */
 	motionTwin?: {el: HTMLElement; key: string};
+	/** What `layout` last placed: where a zoom starts from. Unset for a plane. */
+	placed?: Placement;
+	/** The box a running zoom is drawn in, in px. Unset at rest. See `startZoom`. */
+	zoomBox?: {width: number; height: number};
 	/** The outgoing picture of a grade cross-fade, and the hold on its old filter. */
 	gradeGhost?: {
 		el: HTMLDivElement;
 		handle: GradeHandle;
 		timer: ReturnType<typeof setTimeout>;
 	};
+}
+
+/** A sprite's geometry on the layer, by its origin point. `mirror` is -1 when flipped. */
+interface Placement {
+	x: number;
+	y: number;
+	width: number;
+	height: number;
+	rot: number;
+	mirror: number;
 }
 
 /** What one entity needs before any DOM is touched. Resolved off the critical path. */
@@ -1362,6 +1376,15 @@ export class DomRenderer implements Renderer {
 		// After the box is in the layer: the particle canvas goes right after it.
 		this.applyParticles(rec, res);
 
+		const endZoom = (event: TransitionEvent) => {
+			if (event.target === el && event.propertyName === 'transform') {
+				this.endZoom(rec);
+			}
+		};
+
+		el.addEventListener('transitionend', endZoom);
+		el.addEventListener('transitioncancel', endZoom);
+
 		// Enter: fade + slight rise. Snap into the start pose with transitions off, force a
 		// reflow so the browser has something to animate FROM, then transition to the target.
 		this.layout(rec, 0, {rise: ENTER_RISE * this.box.height, opacity: 0});
@@ -1997,7 +2020,8 @@ export class DomRenderer implements Renderer {
 			alpha: Number.isFinite(opacity) ? opacity : 1,
 			flip,
 			rot,
-			unit: width,
+			// Mid-zoom the box stands still and the matrix carries the size.
+			unit: rec.zoomBox ? width * Math.hypot(a, b) : width,
 			x: e + origin.x * width,
 			y: f + origin.y * height
 		};
@@ -2126,7 +2150,8 @@ export class DomRenderer implements Renderer {
 
 				scale = rec.entity.fit === 'cover' ? Math.max(x, y) : Math.min(x, y);
 			} else {
-				scale = rec.metrics.height / art.h;
+				// Mid-zoom the filter is drawn in the zoom's box and shrinks with it.
+				scale = (rec.zoomBox ?? rec.metrics).height / art.h;
 			}
 		}
 
@@ -2205,28 +2230,153 @@ export class DomRenderer implements Renderer {
 		rec.rect = spriteRect(this.box, entity.at ?? {x: 0, y: 0}, metrics);
 
 		const style = rec.el.style;
-		const y = rec.rect.top + (from?.rise ?? 0);
+		const origin = originPointInRect(rec.rect, metrics.origin);
+		const to: Placement = {
+			x: origin.x,
+			y: origin.y + (from?.rise ?? 0),
+			width: metrics.width,
+			height: metrics.height,
+			rot: entity.rot ?? 0,
+			mirror: entity.flip ? -1 : 1
+		};
+		const last = rec.placed;
 
-		style.width = `${metrics.width}px`;
-		style.height = `${metrics.height}px`;
 		style.transformOrigin = `${metrics.origin.x * 100}% ${metrics.origin.y * 100}%`;
-		style.transitionDuration = boxDurations(rec.el, duration);
-		style.transitionTimingFunction = ease;
-		// Order is the renderer's to decide, and this is why `rot` is a key rather than a
-		// CSS string the author writes: the mirror has to come LAST so it is applied to the
-		// sprite FIRST, and a positive `rot` therefore leans the same way on screen whether
-		// the character faces left or right. Written the other way round, flipping a tilted
-		// sprite would silently reverse its tilt.
-		const rot = entity.rot ?? 0;
+		rec.placed = to;
 
-		style.transform = `translate3d(${rec.rect.left}px, ${y}px, 0)${
-			rot ? ` rotate(${rot}deg)` : ''
-		} scaleX(${entity.flip ? -1 : 1})`;
+		// The editor applies on every keystroke: a zoom already on its way there runs on.
+		const zooming =
+			rec.zoomBox !== undefined &&
+			last !== undefined &&
+			samePlacement(last, to) &&
+			transformRuns(rec.el);
+
+		if (
+			!zooming &&
+			!(duration > 0 && last && this.startZoom(rec, last, to, duration, ease))
+		) {
+			rec.zoomBox = undefined;
+			style.transitionDuration = boxDurations(rec.el, duration);
+			style.transitionTimingFunction = ease;
+			this.place(rec, to);
+		}
+
 		this.syncGradeScale(rec);
 		this.syncMotion(rec);
 		style.opacity = String(
 			from ? from.opacity : clamp01(entity.opacity ?? 1)
 		);
+	}
+
+	/**
+	 * Size and place, as they stand at rest: real width and height, no scale.
+	 *
+	 * Order is the renderer's to decide, and this is why `rot` is a key rather than a CSS
+	 * string the author writes: the mirror has to come LAST so it is applied to the sprite
+	 * FIRST, and a positive `rot` therefore leans the same way on screen whether the
+	 * character faces left or right. Written the other way round, flipping a tilted sprite
+	 * would silently reverse its tilt.
+	 */
+	private place(rec: EntityRecord, p: Placement): void {
+		const {origin} = rec.metrics;
+		const style = rec.el.style;
+
+		style.width = `${p.width}px`;
+		style.height = `${p.height}px`;
+		style.transform = `translate3d(${p.x - origin.x * p.width}px, ${
+			p.y - origin.y * p.height
+		}px, 0)${p.rot ? ` rotate(${p.rot}deg)` : ''} scaleX(${p.mirror})`;
+	}
+
+	/**
+	 * A change of size, drawn as `scale()` about the origin in a box that does not change.
+	 *
+	 * Animating width and height beside `translate3d` puts one movement on two threads:
+	 * the browser moves the corner on the compositor while the size waits for layout, so on
+	 * a busy page the sprite slides off its origin and jumps back.
+	 *
+	 * The box is the LARGER of the two sizes, so the art is never drawn enlarged. It is
+	 * given back at the end (`endZoom`), so nothing at rest is ever scaled.
+	 *
+	 * False = not a zoom, and nothing was written.
+	 */
+	private startZoom(
+		rec: EntityRecord,
+		last: Placement,
+		to: Placement,
+		duration: number,
+		ease: string
+	): boolean {
+		const {el} = rec;
+
+		if (typeof el.getAnimations !== 'function') {
+			return false;
+		}
+
+		if (!rec.zoomBox && last.width === to.width && last.height === to.height) {
+			return false;
+		}
+
+		const now = transformRuns(el) ? shownPlacement(el, rec.metrics.origin, last) : last;
+		const width = Math.max(now.width, to.width);
+		const height = Math.max(now.height, to.height);
+
+		// Another shape is another picture or a squeeze: scaled, it would be bent on the way.
+		if (
+			!(width > 0 && height > 0) ||
+			Math.abs(now.width * to.height - to.width * now.height) > 0.01 * width * height
+		) {
+			return false;
+		}
+
+		const {origin} = rec.metrics;
+		const {style} = el;
+		// `rotate` is always written: two lists of the same functions interpolate one by one,
+		// others as a matrix, and a matrix of scale 0 does not interpolate at all.
+		const draw = (p: Placement) =>
+			`translate3d(${p.x - origin.x * width}px, ${p.y - origin.y * height}px, 0) rotate(${
+				p.rot
+			}deg) scale(${(p.mirror * p.width) / width}, ${p.height / height})`;
+
+		rec.zoomBox = {width, height};
+		style.transitionDuration = boxDurations(el, 0);
+		style.width = `${width}px`;
+		style.height = `${height}px`;
+		style.transform = draw(now);
+		void el.offsetWidth;
+		style.transitionDuration = boxDurations(el, duration);
+		style.transitionTimingFunction = ease;
+		style.transform = draw(to);
+
+		if (!transformRuns(el)) {
+			// Not rendered, or a stylesheet turned transitions off: no end will be announced.
+			this.endZoom(rec);
+		}
+
+		return true;
+	}
+
+	/** The zoom is over: back to a real size, which looks the same. */
+	private endZoom(rec: EntityRecord): void {
+		// A cancel is also announced for the movement that a newer one has replaced.
+		if (!rec.zoomBox || !rec.placed || transformRuns(rec.el)) {
+			return;
+		}
+
+		rec.zoomBox = undefined;
+
+		// On its way out the box's duration belongs to the exit fade; only geometry is ours.
+		const {style} = rec.el;
+		const duration = style.transitionDuration;
+
+		style.transitionDuration = boxDurations(rec.el, 0);
+		this.place(rec, rec.placed);
+		this.syncGradeScale(rec);
+
+		if (rec.exiting) {
+			void rec.el.offsetWidth;
+			style.transitionDuration = duration;
+		}
 	}
 
 	/**
@@ -2255,6 +2405,8 @@ export class DomRenderer implements Renderer {
 		const {entity} = rec;
 		const style = rec.el.style;
 
+		rec.placed = undefined;
+		rec.zoomBox = undefined;
 		rec.rect = {
 			left: 0,
 			top: 0,
@@ -3062,6 +3214,59 @@ function normalizeCamera(camera: Camera | undefined): Camera {
 	return {
 		at: {x: camera?.at?.x ?? 0, y: camera?.at?.y ?? 0},
 		zoom: safeZoom(camera?.zoom)
+	};
+}
+
+function samePlacement(a: Placement, b: Placement): boolean {
+	return (
+		a.x === b.x &&
+		a.y === b.y &&
+		a.width === b.width &&
+		a.height === b.height &&
+		a.rot === b.rot &&
+		a.mirror === b.mirror
+	);
+}
+
+/** Is a transition of the box's own `transform` on its way? */
+function transformRuns(el: HTMLElement): boolean {
+	return (
+		typeof el.getAnimations === 'function' &&
+		el
+			.getAnimations()
+			.some(one => (one as CSSTransition).transitionProperty === 'transform')
+	);
+}
+
+/** Where a sprite is on screen mid-transition. `last` = where it was heading. */
+function shownPlacement(el: HTMLElement, origin: Frac2, last: Placement): Placement {
+	const style = el.ownerDocument.defaultView?.getComputedStyle(el);
+	const list = /matrix(3d)?\(([^)]+)\)/.exec(style?.transform ?? '');
+
+	if (!style || !list) {
+		return last;
+	}
+
+	const v = list[2].split(',').map(Number);
+	const [a, b, c, d, e, f] = list[1] ? [v[0], v[1], v[4], v[5], v[12], v[13]] : v;
+	const width = parseFloat(style.width);
+	const height = parseFloat(style.height);
+	const scaleY = Math.hypot(c, d);
+	// Scale 0 has no angle. Whole turns are not in a matrix: the nearest to `last` it is.
+	const turn = scaleY > 0 ? (Math.atan2(-c, d) * 180) / Math.PI : last.rot;
+	const rot = turn + 360 * Math.round((last.rot - turn) / 360);
+	const rad = (rot * Math.PI) / 180;
+	const scaleX = a * Math.cos(rad) + b * Math.sin(rad);
+	// Half way through a flip the picture is narrow, not small: that belongs to the mirror.
+	const mirror = scaleY > 0 ? scaleX / scaleY : last.mirror;
+
+	return {
+		x: e + origin.x * width,
+		y: f + origin.y * height,
+		width: width * scaleY,
+		height: height * scaleY,
+		rot,
+		mirror
 	};
 }
 

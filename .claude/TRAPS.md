@@ -17,6 +17,7 @@
 | 1 | `<label>` wrapping a number box AND a range gives its name to the FIRST labelable child only. | e2e must target the `spinbutton`, not the slider. |
 | 1 | A parent's ref attaches AFTER its children's layout effects run — first measure sees null. | One-tick `mounted` state. |
 | 1 | `display: none` and `visibility: hidden` give a subtree NO LAYOUT, so anything that rasterises it draws nothing. An offscreen render host that is "hidden" produces a blank PNG and the model describes it confidently. | Park it at `left: -20000px`, which keeps the box measurable. `voice-screenshot-host`. |
+| 1 | Size by `width`/`height` + place by `transform` in one transition = two threads. Busy page: sprite slides off its origin, jumps back (E26 s1, 25 px). | One `scale()` about the origin, box stands still. `startZoom` in `dom-renderer.ts`. |
 | 1 | `el.animate({transform})` on an element whose `transform` is in a CSS transition stops that transition: the position jumps to its end, even with `composite: 'add'`. The angle still measures right. | Animate another element (`.sliders-entity-art`) or the separate `rotate` / `scale` / `translate` property. |
 
 ## Tests
