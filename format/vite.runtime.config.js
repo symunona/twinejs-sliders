@@ -1,8 +1,16 @@
+import {readFileSync} from 'fs';
 import {resolve} from 'path';
 import postcssUrl from 'postcss-url';
 import {defineConfig} from 'vite';
 import {createHtmlPlugin} from 'vite-plugin-html';
 import {viteSingleFile} from 'vite-plugin-singlefile';
+
+/** The default tab icon, inside the page: a published story is one file. */
+const favicon =
+	'data:image/svg+xml;base64,' +
+	readFileSync(
+		new URL('./src/runtime/sliders/favicon.svg', import.meta.url)
+	).toString('base64');
 
 /**
  * Builds the runtime — the HTML page a published story becomes — into one file.
@@ -25,7 +33,7 @@ export default defineConfig(async () => ({
 	plugins: [
 		createHtmlPlugin({
 			inject: {
-				data: {storyData: '{{STORY_DATA}}'},
+				data: {favicon, storyData: '{{STORY_DATA}}'},
 				ejsOptions: {root: 'src/runtime'}
 			},
 			minify: true

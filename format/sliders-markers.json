@@ -29,6 +29,7 @@
     {"feature": "Click waits for its destination's art (navigation stop)", "find": "sliders-nav-wait"},
     {"feature": "Start screen: every story waits for Play", "find": "sliders-boot__play"},
     {"feature": "Start screen black from the first paint", "find": "sliders-home"},
+    {"feature": "Default favicon", "find": "rel=\"icon\""},
     {"feature": "Story cover shown while the art loads", "find": "sliders-cover--out"},
     {"feature": "Flags on the loading screen of a translated story", "find": "sliders-languages"},
     {"feature": "Continue and Restart on the start screen", "find": "sliders-boot__restart"},
