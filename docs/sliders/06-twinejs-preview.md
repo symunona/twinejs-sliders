@@ -80,7 +80,7 @@ view.
 - `autoAdvance: 0` honoured again: untimed `say`/`box` stops play (`beatWaitsForClick`,
   `beat-hold.ts`). Press on stage = go on. Last beat = play ends, no wait.
 - Waiting = hand cue, bottom right of the stage, fades in. Renderer's own
-  (`DomRenderer.setWaitingForClick`), same in player, but there only at the end of the beats. Editor moves it left of the error
+  (`DomRenderer.setWaitingForClick`), same in player. Editor moves it left of the error
   badge (`--sliders-wait-cue-right`).
 - Play stopping does NOT re-apply the stage: a zero-duration re-apply in the same task
   killed the last beat's move (drone landed in one frame). `scene-stage.tsx`.

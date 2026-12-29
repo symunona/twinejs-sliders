@@ -46,7 +46,7 @@ import {enterCinema, leaveCinema} from './cinema';
 import {
 	STAGE_VAR,
 	autoAdvanceMs,
-	endCueOn,
+	handCueOn,
 	fullScreenScenes,
 	muted,
 	storyBubbleDefaults
@@ -978,21 +978,19 @@ export class SlidersStage extends CustomElement {
 	}
 
 	/**
-	 * The hand, bottom right: every beat has played, nothing moves any more, and there is
-	 * something to click. A wait in the middle of the scene has none, nor has a dead end.
+	 * The hand, bottom right: the scene waits for a click and nothing moves any more. Between
+	 * beats and at the end alike. None while a timer goes on by itself, none at a dead end.
 	 */
 	private syncCue() {
 		this.hideCue();
 
-		const offers =
-			Object.keys(this.links).length > 0 ||
-			this.querySelector('[data-sliders-link]') !== null;
-
-		if (
-			!endCueOn() ||
-			!offers ||
+		const waits =
 			this.beatIndex < (this.scene?.beats?.length ?? 0)
-		) {
+				? this.getAttribute('data-waiting') === 'click'
+				: Object.keys(this.links).length > 0 ||
+				  this.querySelector('[data-sliders-link]') !== null;
+
+		if (!handCueOn() || !waits) {
 			return;
 		}
 

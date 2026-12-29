@@ -32,15 +32,16 @@ export const FULL_SCREEN = 'sliders.fullScreen';
 export const SHOW_LINKS = 'sliders.showLinks';
 
 /**
- * Draw the "your turn" cue (a hand, bottom right) once the beats are done. On unless `false`.
+ * Draw the "your turn" cue (a hand, bottom right) while the scene waits for a click. On unless
+ * `false`.
  *
- * Not `sliders.clickCue`, which turned off a cue on EVERY wait: exported slide decks all
- * carry that one as `false`, and this cue is meant for them too. The old name is not read.
+ * Not `sliders.clickCue`: exported slide decks all carry that one as `false`, and the hand is
+ * meant for them too. The old name is not read.
  */
-export const END_CUE = 'sliders.endCue';
+export const HAND_CUE = 'sliders.handCue';
 
-export function endCueOn(): boolean {
-	return flagOn(END_CUE);
+export function handCueOn(): boolean {
+	return flagOn(HAND_CUE);
 }
 
 /** Where the current stage is published for other code to read. */

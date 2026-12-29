@@ -83,9 +83,9 @@ Nothing moves on without a click (last beat, `autoAdvance: 0`, stepped back) →
 `data-waiting="click"`. Timer still
 running → `data-waiting="beat"`, the `▸`.
 
-Hand cue, bottom right, half see-through, fades in: ALL beats done, last move over, something to
-click (`links:`, entity or bubble link). Not on a wait mid-scene, not on a dead end. Slide decks too.
-`sliders.endCue: false` (story var) = no hand. Old `sliders.clickCue` not read any more.
+Hand cue, bottom right, half see-through, fades in: scene waits for a click, mid-scene or at the end,
+and the move on screen is over. Not while a timer runs, not on a dead end (beats done, no link). Slide decks too.
+`sliders.handCue: false` (story var) = no hand. Old `sliders.clickCue` not read any more.
 
 Cursor: arrow over the stage, hand only over links (entity `link:`, bubble, list, buttons). A click
 anywhere still goes on.

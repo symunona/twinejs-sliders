@@ -935,7 +935,7 @@ export class DomRenderer implements Renderer {
 	 * Show or hide the "waiting for you" cue: a hand, bottom right of the stage.
 	 *
 	 * The host says when — only it knows whether a timer is about to advance the beat. The
-	 * player shows it once the beats are done, the editor while playback
+	 * player shows it on every wait for a click, the editor while playback
 	 * waits on `autoAdvance: 0`. Pointer-transparent: the click that answers it lands on
 	 * whatever the host already listens on. Remembered across a remount.
 	 */
