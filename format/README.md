@@ -23,8 +23,12 @@ The edits into Chapbook's own files, runtime half:
 | --- | --- |
 | `runtime/index.ts` | calls `initSliders()` after `initStory()` |
 | `runtime/index.ts` | calls `applyStoryStartVars()` before `initStory()` — story vars when `startnode=` is not the real start |
-| `runtime/index.ts` | restores the save through `restoreSaved()` — one whose passage is gone is left alone |
-| `runtime/sound/sound-bank.ts` | adds `pauseAll()`, for the start screen |
+| `runtime/index.ts` | save and story JavaScript wait for Play (`onStoryStart()`). Save goes through `restoreSaved()` — one whose passage is gone is left alone |
+| `runtime/index.html` | classes on `<html>` + one style first in `<head>`: start screen black from the first paint |
+| `runtime/display/events.ts` | renders nothing while the story is held (`sliders/story-gate.ts`) |
+| `runtime/state/state.ts` | saves nothing while the story is held, or the reader's save is gone before Continue |
+| `runtime/actions.ts` | `restart()` leaves a note: the load after it starts by itself |
+| `runtime/sound/sound-bank.ts` | adds `pauseAll()`, for the start screen. A `play()` cut off by it is no error |
 | `runtime/index.css` | imports `sliders/sliders.css` |
 | `runtime/template/modifiers/index.ts` | adds `sceneModifier` to the builtins |
 | `runtime/template/render-parsed.ts` | filters blocks through `sceneOnlyBlocks()` |

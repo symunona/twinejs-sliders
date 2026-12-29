@@ -3,7 +3,8 @@ import {initDisplay} from './display';
 import {initExtensibility} from './extensibility';
 import {initLoggerState, loggerDefaults} from './logger';
 import {initSliders} from './sliders';
-import {restoreSaved} from './sliders/saved';
+import {resetToStart, restoreSaved} from './sliders/saved';
+import {onStoryStart} from './sliders/story-gate';
 import {applyStoryStartVars} from './sliders/story-start-vars';
 import {initSound} from './sound';
 import {initState, setDefaults} from './state';
@@ -62,14 +63,23 @@ export function init() {
 
   // Sliders: no backstage. The test tools are a script of their own (`src/test-tools`).
 
-  // Sliders: a save whose passage is gone is left alone (`sliders/saved.ts`).
-
-  restoreSaved();
-
-  // Run story custom code last.
-
   addCustomStyles();
-  runCustomScripts();
+
+  // Sliders: the rest waits for Play (`sliders/story-gate.ts`), except in a test play.
+
+  onStoryStart(restart => {
+    // Sliders: a save whose passage is gone is left alone (`sliders/saved.ts`).
+
+    if (restart) {
+      resetToStart();
+    } else {
+      restoreSaved();
+    }
+
+    // Run story custom code last.
+
+    runCustomScripts();
+  });
 }
 
 init();

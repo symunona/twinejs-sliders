@@ -1,10 +1,16 @@
 import {SystemThemeChangeEventDetail} from '../custom-events';
+import {storyHeld} from '../sliders/story-gate';
 import {get} from '../state';
 import {passageNamed} from '../story';
 import {render} from '../template';
 import {coalesceCalls} from '../util';
 
 const collectStateChanges = coalesceCalls<boolean[]>(calls => {
+  // Sliders edit (see format/README.md): nothing renders before the reader pressed Play.
+  if (storyHeld()) {
+    return;
+  }
+
   if (calls.some(call => call[0])) {
     // The trail has changed. Render content and emit a page-change event.
     const trail = get('trail');

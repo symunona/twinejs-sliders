@@ -60,6 +60,7 @@ import {holdLinkList, holdLinkListAgain, releaseLinkList} from './link-list';
 import {claimDeck, releaseDeck} from './player-deck';
 import {autoplayAllowed, navigateWhenReady, whenRevealed} from './preload';
 import {stageFrom} from './scene-graph';
+import {atHome} from './story-gate';
 import {takeStartBeat} from './start-beat';
 import {testHook, type StageTestInfo} from './test-hook';
 import {setLinkTransition} from './transitions';
@@ -446,6 +447,12 @@ export class SlidersStage extends CustomElement {
 			onLink: this.followLink
 		});
 		await this.renderer.mount(this, manifestResolver);
+
+		// The reader went to the start screen while this page was being turned to.
+		if (atHome()) {
+			this.suspend();
+		}
+
 		this.dialogue = new DialogueLayer({onLink: this.followLink});
 		this.dialogue.mount(this, this.renderer);
 

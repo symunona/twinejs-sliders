@@ -16,10 +16,9 @@ import {
 	LANGUAGE_EVENT,
 	initLanguage,
 	language,
-	languageUnsaid,
+	languageRow,
 	languages,
 	matchLanguage,
-	mountLanguages,
 	translated
 } from '../language';
 
@@ -63,7 +62,6 @@ describe('preselect', () => {
 		browser('hu', 'ko-KR', 'en');
 		open();
 		expect(language()).toBe('ko');
-		expect(languageUnsaid()).toBe(true);
 		expect(document.documentElement.lang).toBe('ko');
 		expect(hello()).toBe('안녕');
 	});
@@ -80,17 +78,14 @@ describe('preselect', () => {
 		window.localStorage.setItem('sliders-lang-IFID', 'en');
 		open();
 		expect(language()).toBe('en');
-		expect(languageUnsaid()).toBe(false);
 		open('?lang=ko');
 		expect(language()).toBe('ko');
-		expect(languageUnsaid()).toBe(false);
 	});
 
 	it('ignores a language the story does not have', () => {
 		window.localStorage.setItem('sliders-lang-IFID', 'fr');
 		open('?lang=de');
 		expect(language()).toBe('en');
-		expect(languageUnsaid()).toBe(true);
 	});
 });
 
@@ -98,8 +93,7 @@ it('has nothing to pick in a one-language story, nor in a test', () => {
 	story.assets = [{kind: 'bg'} as Partial<AssetMeta>];
 	open('?lang=ko');
 	expect(languages()).toEqual([]);
-	expect(languageUnsaid()).toBe(false);
-	expect(mountLanguages()).toBeUndefined();
+	expect(languageRow()).toBeUndefined();
 	expect(document.documentElement.lang).toBe('');
 
 	story.assets = [KO];
@@ -107,7 +101,7 @@ it('has nothing to pick in a one-language story, nor in a test', () => {
 	browser('ko');
 	open();
 	expect(language()).toBe('en');
-	expect(mountLanguages()).toBeUndefined();
+	expect(languageRow()).toBeUndefined();
 });
 
 it('shows a named flag per language and swaps in place', () => {
@@ -116,7 +110,7 @@ it('shows a named flag per language and swaps in place', () => {
 	const heard = jest.fn();
 
 	window.addEventListener(LANGUAGE_EVENT, heard);
-	mountLanguages();
+	document.body.append(languageRow()!);
 
 	const [en, ko] = Array.from(
 		document.querySelectorAll<HTMLAnchorElement>('.sliders-languages a')
@@ -131,7 +125,6 @@ it('shows a named flag per language and swaps in place', () => {
 	ko.click();
 	expect(heard).toHaveBeenCalledTimes(1);
 	expect(language()).toBe('ko');
-	expect(languageUnsaid()).toBe(false);
 	expect(window.localStorage.getItem('sliders-lang-IFID')).toBe('ko');
 	expect(ko.getAttribute('aria-current')).toBe('true');
 	expect(en.hasAttribute('aria-current')).toBe(false);
@@ -142,7 +135,7 @@ it('shows a named flag per language and swaps in place', () => {
 
 it('keeps the address in step, or a reload would undo the pick', () => {
 	open('?lang=ko&x=1');
-	mountLanguages();
+	document.body.append(languageRow()!);
 	document.querySelector<HTMLElement>('.sliders-languages a[lang="en"]')!.click();
 	expect(window.location.search).toBe('?lang=en&x=1');
 	open(window.location.search);
@@ -154,7 +147,7 @@ it('writes the code where it has no flag', () => {
 		{kind: 'lang', lang: {code: 'hu', lines: {}}} as unknown as Partial<AssetMeta>
 	];
 	open();
-	mountLanguages();
+	document.body.append(languageRow()!);
 	expect(
 		document.querySelector('.sliders-languages a[lang="hu"]')?.textContent
 	).toBe('HU');

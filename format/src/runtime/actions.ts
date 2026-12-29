@@ -4,6 +4,7 @@
  */
 
 import {createLoggers} from './logger';
+import {noteRestart} from './sliders/story-gate';
 import {get, reset, set} from './state';
 import {passageNamed} from './story';
 
@@ -47,6 +48,10 @@ export function go(name: string) {
 export function restart() {
 	log('Restarting');
 	reset();
+
+	// Sliders edit (see format/README.md): the reader asked for the story, not for Play.
+
+	noteRestart();
 
 	// We need to reload the window so that any JavaScript in story code is
 	// removed.

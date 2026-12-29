@@ -15,6 +15,7 @@ import {
 jest.mock('../../logger', () => ({
 	createLoggers: () => ({log: () => undefined, warn: () => undefined})
 }));
+jest.mock('../../story/story', () => ({ifid: () => 'IFID'}));
 jest.mock('../../story', () => {
 	const {passages} = jest.requireActual('../__fixtures__/preload-story');
 
@@ -34,11 +35,16 @@ let mockAt = 'Start';
 
 jest.mock('../history', () => ({currentPassage: () => mockAt}));
 jest.mock('../../actions', () => ({restart: jest.fn()}));
-jest.mock('../../state', () => ({get: () => undefined}));
+jest.mock('../../state', () => ({
+	get: (name: string) => name === 'config.testing' && mockSaved.testing
+}));
+jest.mock('@sliders/render-dom', () => ({holdParticles: () => undefined}));
 
-const mockSaved = {progress: false, reset: 0, state: 'none'};
+const mockSaved = {progress: false, reset: 0, state: 'none', testing: false};
 
 jest.mock('../saved', () => ({
+	firstPassage: () => 'Start',
+	openingPassage: () => mockAt,
 	hasProgress: () => mockSaved.progress,
 	hasStoryScript: () => false,
 	resetToStart: () => {
@@ -68,15 +74,13 @@ jest.mock('../assets', () => {
 	};
 });
 
-const lang = {codes: [] as string[], text: '', unsaid: false};
+const lang = {codes: [] as string[], text: ''};
 
 jest.mock('../language', () => ({
 	LANGUAGE_EVENT: 'sliders-language',
 	language: () => 'en',
 	languageText: () => lang.text,
-	languageUnsaid: () => lang.unsaid,
-	languages: () => lang.codes,
-	mountLanguages: () => {
+	languageRow: () => {
 		if (lang.codes.length < 2) {
 			return undefined;
 		}
@@ -84,8 +88,7 @@ jest.mock('../language', () => ({
 		const nav = document.createElement('nav');
 
 		nav.className = 'sliders-languages';
-		document.body.append(nav);
-		return {remove: () => nav.remove()};
+		return nav;
 	}
 }));
 
@@ -97,6 +100,7 @@ import {
 	preloading,
 	whenRevealed
 } from '../preload';
+import {noteRestart, onStoryStart, storyHeld} from '../story-gate';
 
 /** fetch() that answers when the test releases a url. */
 const downloads = new Map<string, () => void>();
@@ -139,12 +143,19 @@ beforeAll(() => {
 });
 
 beforeEach(() => {
-	Object.assign(lang, {codes: [], text: '', unsaid: false});
-	Object.assign(mockSaved, {progress: false, reset: 0, state: 'none'});
+	Object.assign(lang, {codes: [], text: ''});
+	Object.assign(mockSaved, {
+		progress: false,
+		reset: 0,
+		state: 'none',
+		testing: false
+	});
+	started.length = 0;
+	window.sessionStorage.clear();
 	mockAt = 'Start';
 	downloads.clear();
 	fetched.length = 0;
-	document.body.innerHTML = '';
+	document.body.innerHTML = '<div id="page"><article></article></div>';
 	document.documentElement.className = '';
 	setAutoplayPolicy('allowed');
 	(globalThis as {fetch?: unknown}).fetch = jest.fn(
@@ -169,20 +180,51 @@ beforeEach(() => {
 		window.setTimeout(() => cb(0), 0);
 });
 
-/** Run the opening up to and past the reveal, the browser allowing sound. */
-async function openStory(): Promise<void> {
+/** Each start of the story: `false` = goes on, `true` = from the top. */
+const started: boolean[] = [];
+
+/** As `runtime/index.ts` does it, with a first render the moment the story starts. */
+function init(): void {
 	preloadArt();
-	await flush();
+	onStoryStart(restart => {
+		started.push(restart);
+		document.querySelector('article')!.innerHTML = '<div>story</div>';
+	});
+}
+
+async function firstArt(): Promise<void> {
 	await release('hall');
 	await release('theme');
 	await release('mira-idle');
+}
+
+/** The start screen, its art down. */
+async function toHome(): Promise<void> {
+	init();
+	await flush();
+	await firstArt();
+}
+
+const labels = () =>
+	Array.from(document.querySelectorAll('.sliders-boot button'), el =>
+		el.textContent!.replace(/^\W+/, '')
+	);
+const click = (name: string) =>
+	Array.from(document.querySelectorAll<HTMLElement>('.sliders-boot button'))
+		.find(el => el.textContent!.includes(name))!
+		.click();
+
+/** Past the start screen. */
+async function openStory(): Promise<void> {
+	await toHome();
+	click('Play');
 	await whenRevealed();
 	await flush();
 }
 
 describe('player preload', () => {
 	it('fetches only the opening scene before the page shows', async () => {
-		preloadArt();
+		init();
 		await flush();
 
 		expect(preloading()).toBe(true);
@@ -196,6 +238,7 @@ describe('player preload', () => {
 		expect(names()).toEqual(['hall', 'theme', 'mira-idle']);
 
 		await release('mira-idle');
+		click('Play');
 		await whenRevealed();
 		expect(preloading()).toBe(false);
 		expect(document.querySelector('.sliders-preload')).toBeNull();
@@ -294,126 +337,64 @@ describe('player preload', () => {
 		it('stays up under the bar until the reveal, then fades', async () => {
 			const cover = mountCover(performance.now() - 60000);
 
-			preloadArt();
-			await flush();
+			await toHome();
 			expect(preloading()).toBe(true);
 			expect(cover.classList.contains('sliders-cover--out')).toBe(false);
-			await release('hall');
-			await release('theme');
-			await release('mira-idle');
+			click('Play');
 			await whenRevealed();
 			expect(cover.classList.contains('sliders-cover--out')).toBe(true);
 		});
 	});
 
-	describe('boot screen (opening scene has music)', () => {
-		it('skips the click when the browser allows sound', async () => {
-			setAutoplayPolicy('allowed');
-			await openStory();
-
-			expect(autoplayAllowed()).toBe(true);
-			expect(document.querySelector('.sliders-boot')).toBeNull();
-		});
-
-		it('waits for a click when the browser blocks sound', async () => {
-			setAutoplayPolicy('allowed-muted');
-			preloadArt();
-			await flush();
-
-			const button = document.querySelector<HTMLButtonElement>('.sliders-boot__play');
-
-			expect(button?.disabled).toBe(true);
-			await release('hall');
-			await release('theme');
-			await release('mira-idle');
-
-			expect(button?.disabled).toBe(false);
-			expect(preloading()).toBe(true);
-			expect(names()).toEqual(['hall', 'theme', 'mira-idle']);
-
-			button!.click();
-			await whenRevealed();
-			expect(preloading()).toBe(false);
-			expect(autoplayAllowed()).toBe(false);
-			expect(document.querySelector('.sliders-boot')).toBeNull();
-		});
-
-		it('asks for the click when the probe itself throws', async () => {
-			setAutoplayPolicy(undefined);
-			jest
-				.spyOn(HTMLMediaElement.prototype, 'play')
-				.mockImplementation(() => {
-					throw new DOMException('nope', 'NotAllowedError');
-				});
-			preloadArt();
-			await flush();
-			await release('hall');
-			await release('theme');
-			await release('mira-idle');
-
-			const button = document.querySelector<HTMLButtonElement>('.sliders-boot__play');
-
-			expect(button?.disabled).toBe(false);
-			button!.click();
-			await whenRevealed();
-			expect(preloading()).toBe(false);
-		});
-	});
-
-	describe('languages', () => {
+	describe('start screen', () => {
 		const flags = () => document.querySelector('.sliders-languages');
 
-		it('waits for Play while the reader has not said which, sound or not', async () => {
-			Object.assign(lang, {codes: ['en', 'ko'], unsaid: true});
-			preloadArt();
+		it('holds the story until Play, also where the browser allows sound', async () => {
+			await toHome();
+			expect(labels()).toEqual(['Play']);
+
+			// Neither time, nor a press beside the button, nor a key.
+			document.body.click();
+			document.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowRight'}));
+			await flush();
+			expect(started).toEqual([]);
+			expect(storyHeld()).toBe(true);
+			expect(preloading()).toBe(true);
+			expect(document.querySelector('article')!.childElementCount).toBe(0);
+			expect(names()).toEqual(['hall', 'theme', 'mira-idle']);
+
+			click('Play');
+			await whenRevealed();
+			expect(started).toEqual([false]);
+			expect(preloading()).toBe(false);
+			expect(document.documentElement.classList.contains('sliders-home')).toBe(false);
+			expect(autoplayAllowed()).toBe(true);
+			expect(document.querySelector('.sliders-boot')).toBeNull();
+		});
+
+		it('is busy while the art loads', async () => {
+			init();
+			await flush();
+			expect(labels()).toEqual(['Loading…']);
+			expect(
+				document.querySelector<HTMLButtonElement>('.sliders-boot__play')?.disabled
+			).toBe(true);
+		});
+
+		it('has the flags of a translated story', async () => {
+			Object.assign(lang, {codes: ['en', 'ko']});
+			init();
 			expect(flags()).not.toBeNull();
 			await flush();
-			await release('hall');
-			await release('theme');
-			await release('mira-idle');
-
-			const button = document.querySelector<HTMLButtonElement>('.sliders-boot__play');
-
-			expect(button?.disabled).toBe(false);
-			expect(preloading()).toBe(true);
-			button!.click();
+			await firstArt();
+			click('Play');
 			await whenRevealed();
-			expect(preloading()).toBe(false);
-			expect(autoplayAllowed()).toBe(true);
 			expect(flags()).toBeNull();
 		});
 
-		it('goes straight on when they have', async () => {
-			Object.assign(lang, {codes: ['en', 'ko']});
-			await openStory();
-			expect(preloading()).toBe(false);
-			expect(flags()).toBeNull();
-		});
-
-		it('shows no flags for one language', async () => {
-			preloadArt();
-			expect(flags()).toBeNull();
-			await flush();
-		});
-	});
-
-	describe('start screen', () => {
-		const labels = () =>
-			Array.from(document.querySelectorAll('.sliders-boot button'), el =>
-				el.textContent!.replace(/^\W+/, '')
-			);
-		const click = (name: string) =>
-			Array.from(document.querySelectorAll<HTMLElement>('.sliders-boot button'))
-				.find(el => el.textContent!.includes(name))!
-				.click();
-
-		it('asks a reader with a saved place, even when nothing else would', async () => {
+		it('offers a reader with a saved place the way back', async () => {
 			mockSaved.state = 'progress';
-			preloadArt();
-			await flush();
-			await release('hall');
-			await release('theme');
-			await release('mira-idle');
+			await toHome();
 			expect(labels()).toEqual(['Continue', 'Restart']);
 			expect(document.querySelector('.sliders-boot__hint')?.textContent).toBe(
 				'Press Tab for the controls'
@@ -427,35 +408,93 @@ describe('player preload', () => {
 				'Tap ⋯ for the controls'
 			);
 			delete (window as Partial<Window>).matchMedia;
-			expect(preloading()).toBe(true);
+			expect(started).toEqual([]);
 			click('Continue');
 			await whenRevealed();
 			expect(preloading()).toBe(false);
-			expect(mockSaved.reset).toBe(0);
+			expect(started).toEqual([false]);
 		});
 
-		it('Restart waits for the art of the first passage', async () => {
+		it('Restart waits for the art of the first passage, then starts from the top', async () => {
 			mockSaved.state = 'progress';
 			mockAt = 'Orphan';
-			preloadArt();
+			init();
 			await flush();
 			await release('secret');
 			click('Restart');
 			await flush();
-			expect(mockSaved.reset).toBe(1);
-			expect(labels()).toEqual(['Loading…']);
+			expect(started).toEqual([]);
 			expect(preloading()).toBe(true);
-			await release('hall');
-			await release('theme');
-			await release('mira-idle');
+			await firstArt();
 			await whenRevealed();
+			expect(started).toEqual([true]);
 			expect(preloading()).toBe(false);
 		});
 
-		it('says nothing to one whose save leads nowhere', async () => {
+		it('offers Play when the save leads nowhere', async () => {
 			mockSaved.state = 'stale';
-			await openStory();
+			await toHome();
+			expect(labels()).toEqual(['Play']);
+		});
+
+		it('is skipped by a load that is a restart', async () => {
+			noteRestart();
+			await toHome();
+			await whenRevealed();
+			expect(started).toEqual([false]);
 			expect(preloading()).toBe(false);
+			// Once: the next load asks again.
+			await flush();
+			document.body.innerHTML = '<div id="page"><article></article></div>';
+			init();
+			await flush();
+			expect(storyHeld()).toBe(true);
+		});
+
+		it('still asks after a restart where the browser blocks sound', async () => {
+			setAutoplayPolicy('allowed-muted');
+			noteRestart();
+			await toHome();
+			expect(labels()).toEqual(['Play']);
+			expect(started).toEqual([]);
+		});
+
+		describe('in a test play', () => {
+			beforeEach(() => {
+				mockSaved.testing = true;
+			});
+
+			it('is not there: the story runs behind the bar and opens by itself', async () => {
+				init();
+				expect(started).toEqual([false]);
+				await flush();
+				expect(document.documentElement.classList.contains('sliders-home')).toBe(false);
+				await firstArt();
+				await whenRevealed();
+				expect(autoplayAllowed()).toBe(true);
+				expect(preloading()).toBe(false);
+			});
+
+			it('asks for a click when the browser blocks sound', async () => {
+				setAutoplayPolicy('allowed-muted');
+				await toHome();
+				expect(labels()).toEqual(['Play']);
+				click('Play');
+				await whenRevealed();
+				expect(preloading()).toBe(false);
+				expect(autoplayAllowed()).toBe(false);
+			});
+
+			it('asks for it when the probe itself throws', async () => {
+				setAutoplayPolicy(undefined);
+				jest
+					.spyOn(HTMLMediaElement.prototype, 'play')
+					.mockImplementation(() => {
+						throw new DOMException('nope', 'NotAllowedError');
+					});
+				await toHome();
+				expect(labels()).toEqual(['Play']);
+			});
 		});
 
 		it('Home holds the stage, Continue lets it go on, nothing is fetched', async () => {

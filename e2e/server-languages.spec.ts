@@ -150,7 +150,7 @@ test('a translated story is read in either language', async ({
 
 	// A Korean browser opens in Korean, and waits: nobody has said so yet.
 	const ko = await read(browser, url, 'ko-KR');
-	const play = ko.getByRole('button', {name: /Play/});
+	const play = ko.getByRole('button', {name: /시작/});
 
 	await expect(play).toBeEnabled({timeout: 20000});
 	await expect(ko.locator(flags)).toHaveCount(2);
@@ -186,13 +186,17 @@ test('a translated story is read in either language', async ({
 	);
 	await en.evaluate(() => ((window as {same?: boolean}).same = true));
 	await en.getByRole('link', {name: '한국어'}).click();
-	await en.getByRole('button', {name: /Play/}).click();
+	await en.getByRole('button', {name: /시작/}).click();
 	await expect(en.locator('sliders-stage')).toContainText('늦게까지 영업');
 	await expect(en.locator('sliders-stage')).toContainText('안녕하세요!');
 	await expect(en.locator('html')).toHaveAttribute('lang', 'ko');
 	expect(await en.evaluate(() => (window as {same?: boolean}).same)).toBe(true);
+	// Every load ends on the start screen, with nothing of the story behind it.
 	await en.reload();
-	await expect(en.locator('sliders-stage')).toContainText('안녕하세요!', {timeout: 20000});
+	await expect(en.getByRole('button', {name: /시작/})).toBeEnabled({timeout: 20000});
+	await expect(en.locator('sliders-stage')).toHaveCount(0);
+	await en.getByRole('button', {name: /시작/}).click();
+	await expect(en.locator('sliders-stage')).toContainText('안녕하세요!');
 
 	// The buttons Tab brings up: a flag in the middle of a scene, Home, and back.
 	const lamp = en.locator('sliders-stage');
@@ -213,16 +217,18 @@ test('a translated story is read in either language', async ({
 	await en.getByRole('button', {name: /Restart/}).click({timeout: 20000});
 	await expect(lamp).toContainText('HELLO');
 
-	// The address wins over the browser, and nobody has to press Play.
+	// The address wins over the browser.
 	const asked = await read(browser, `${url}?lang=en`, 'ko-KR');
 
-	await expect(asked.locator('sliders-stage')).toContainText('HELLO', {timeout: 20000});
+	await asked.getByRole('button', {name: /Play/}).click({timeout: 20000});
+	await expect(asked.locator('sliders-stage')).toContainText('HELLO');
 	await expect(asked.locator('sliders-stage')).toContainText('OPEN LATE');
 	await expect(asked.locator('.sliders-boot')).toHaveCount(0);
 	await shot(asked, 'one-en');
 
 	const single = await read(browser, `${server.url}/pub/${plain}?lang=ko`, 'ko-KR');
 
-	await expect(single.locator('sliders-stage')).toContainText('HELLO', {timeout: 20000});
+	await single.getByRole('button', {name: /Play/}).click({timeout: 20000});
+	await expect(single.locator('sliders-stage')).toContainText('HELLO');
 	await expect(single.locator('.sliders-languages')).toHaveCount(0);
 });

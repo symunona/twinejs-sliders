@@ -214,10 +214,35 @@ body.sliders-cinema #page > error-handler.active {
  * first scene is drawn (`preload.ts`). `visibility`, not `display`, so the stage still has a
  * box to lay out and draw into behind it.
  */
-html.sliders-preloading body > :not(.sliders-preload):not(.sliders-preload-debug):not(.sliders-boot):not(.sliders-cover):not(.sliders-languages) {
+html.sliders-preloading body > :not(.sliders-preload):not(.sliders-preload-debug):not(.sliders-boot):not(.sliders-cover):not(noscript) {
 	visibility: hidden;
 }
+/* What went wrong is worth seeing, also when the story never came. */
+html.sliders-preloading error-handler.active {
+	position: fixed;
+	inset: 0 0 auto 0;
+	z-index: 400;
+	margin: 0;
+	visibility: visible;
+}
 
+/*
+ * The start screen is black, from the first paint: the class is in the page (`index.html`) and
+ * goes with the start screen. Nothing of the story takes part. One class deep, so a story's
+ * stylesheet that names `.sliders-boot` or `.sliders-preload` wins.
+ */
+html.sliders-home,
+html.sliders-home body {
+	background: #000;
+}
+:where(html.sliders-home) .sliders-preload,
+:where(html.sliders-home) .sliders-boot {
+	color: #f2f2f2;
+}
+
+.sliders-preload[hidden] {
+	display: none;
+}
 .sliders-preload {
 	position: fixed;
 	inset: 0 0 auto 0;
@@ -319,34 +344,38 @@ html.sliders-nav-wait passage-link:not(.sliders-link-loading) {
 	display: none;
 }
 
-/* The start screen (`boot.ts`): Play, or Continue and Restart. */
+/*
+ * The start screen (`boot.ts`): Play, or Continue and Restart, then the flags and the hint. In
+ * the lower part of the window; with a cover, in a strip of its own under the picture.
+ */
+:root {
+	--sliders-boot-strip: 176px;
+}
 .sliders-boot {
 	position: fixed;
 	inset: 0;
 	z-index: 99;
 	display: flex;
-	align-items: center;
+	align-items: flex-end;
 	justify-content: center;
+	padding: 0 12px 22vh;
 	visibility: visible;
 }
-.sliders-boot__panel {
-	position: relative;
-}
-.sliders-boot__buttons {
+.sliders-boot__panel,
+.sliders-boot__buttons,
+.sliders-boot__more {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 12px;
+	align-items: center;
 	justify-content: center;
 }
-/* Out of the flow: Play stays where it is without one. */
+.sliders-boot__panel {
+	flex-direction: column;
+	flex-wrap: nowrap;
+}
 .sliders-boot__hint {
-	position: absolute;
-	top: 100%;
-	left: 50%;
-	translate: -50%;
-	width: max-content;
-	max-width: 90vw;
-	margin: 14px 0 0;
+	margin: 0;
 	font: 14px/1.4 system-ui, sans-serif;
 	text-align: center;
 	opacity: 0.8;
@@ -357,6 +386,27 @@ html.sliders-nav-wait passage-link:not(.sliders-link-loading) {
 	border: 1px solid currentColor;
 	border-radius: 4px;
 }
+.sliders-boot__play {
+	font: 600 1.25rem/1 system-ui, sans-serif;
+	padding: 0.9em 1.8em;
+	color: inherit;
+	white-space: nowrap;
+	background: transparent;
+	border: 2px solid currentColor;
+	border-radius: 999px;
+	cursor: pointer;
+}
+.sliders-boot__play:hover {
+	background: rgb(128 128 128 / 30%);
+}
+.sliders-boot__play:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: 3px;
+}
+.sliders-boot__play:disabled {
+	opacity: 0.6;
+	cursor: progress;
+}
 .sliders-boot__restart {
 	opacity: 0.8;
 }
@@ -364,27 +414,15 @@ html.sliders-nav-wait passage-link:not(.sliders-link-loading) {
 .sliders-boot__restart:focus-visible {
 	opacity: 1;
 }
-.sliders-boot__play:focus-visible {
-	outline: 2px solid currentColor;
-	outline-offset: 3px;
-}
-.sliders-boot__play {
-	font: 600 1.25rem/1 system-ui, sans-serif;
-	padding: 0.9em 1.8em;
-	color: inherit;
-	background: transparent;
-	border: 2px solid currentColor;
-	border-radius: 999px;
-	cursor: pointer;
-}
-.sliders-boot__play:disabled {
-	opacity: 0.5;
-	cursor: progress;
+.sliders-cover ~ .sliders-boot {
+	top: auto;
+	align-items: center;
+	height: calc(var(--sliders-boot-strip) + env(safe-area-inset-bottom));
+	padding: 0 12px env(safe-area-inset-bottom);
 }
 
 /*
- * The story's cover (`cover.ts`), under the bar and the Play button. `[data-at]` = painted:
- * until then the page behind is blank and the bar keeps its plain colours.
+ * The story's cover (`cover.ts`), all of it, above the buttons. `[data-at]` = painted.
  */
 .sliders-cover {
 	position: fixed;
@@ -395,8 +433,10 @@ html.sliders-nav-wait passage-link:not(.sliders-link-loading) {
 .sliders-cover img {
 	display: block;
 	width: 100%;
-	height: 100%;
-	object-fit: cover;
+	height: calc(
+		100% - var(--sliders-boot-strip) - env(safe-area-inset-bottom)
+	);
+	object-fit: contain;
 }
 .sliders-cover[data-at] {
 	background: #000;
@@ -416,42 +456,38 @@ html.sliders-nav-wait passage-link:not(.sliders-link-loading) {
 	height: 4px;
 	opacity: 1;
 }
-/* Left: the top right corner of a cover is the language picker's. */
 .sliders-cover ~ .sliders-preload .sliders-preload__label {
 	text-align: left;
 }
 .sliders-cover[data-at] ~ .sliders-preload .sliders-preload__label {
 	opacity: 1;
 }
-/* Low, off the picture's subject. */
-.sliders-cover ~ .sliders-boot {
-	align-items: flex-end;
-	padding-bottom: 14vh;
+
+/* A phone upright: two buttons side by side. On its side: one line, or no room for the cover. */
+@media (max-width: 480px) {
+	.sliders-boot__play {
+		padding: 0.9em 1.1em;
+		font-size: 1.05rem;
+	}
 }
-.sliders-cover[data-at] ~ .sliders-boot .sliders-boot__play {
-	color: #fff;
-	background: rgb(0 0 0 / 65%);
-	border-color: #fff;
-	box-shadow: 0 2px 16px rgb(0 0 0 / 50%);
-}
-.sliders-cover[data-at] ~ .sliders-boot .sliders-boot__hint {
-	padding: 2px 10px;
-	color: #fff;
-	background: rgb(0 0 0 / 65%);
-	border-radius: 6px;
-	opacity: 1;
-}
-/* Busy, but still readable over a picture. */
-.sliders-cover[data-at] ~ .sliders-boot .sliders-boot__play:disabled {
-	opacity: 0.85;
+@media (max-height: 480px) {
+	:root {
+		--sliders-boot-strip: 72px;
+	}
+	.sliders-boot__panel {
+		flex-flow: row wrap;
+	}
+	.sliders-boot__play {
+		padding: 0.7em 1.1em;
+		font-size: 1rem;
+	}
+	.sliders-boot__hint {
+		font-size: 12px;
+	}
 }
 
-/* The flags (`language.ts`), top right of the start screen, cover or not. */
+/* The flags (`language.ts`), on the start screen and among the buttons Tab brings up. */
 .sliders-languages {
-	position: fixed;
-	top: max(16px, env(safe-area-inset-top));
-	right: max(16px, env(safe-area-inset-right));
-	z-index: 101;
 	display: flex;
 	gap: 4px;
 }
@@ -487,13 +523,6 @@ html.sliders-nav-wait passage-link:not(.sliders-link-loading) {
 	height: 24px;
 	border-radius: 3px;
 	box-shadow: 0 0 0 1px rgb(0 0 0 / 35%);
-}
-.sliders-cover[data-at] ~ .sliders-languages {
-	color: #fff;
-}
-/* The numbers make room, as they do under a cover. */
-.sliders-preload:has(~ .sliders-languages) .sliders-preload__label {
-	text-align: left;
 }
 
 /*
@@ -550,9 +579,6 @@ html.sliders-nav-wait passage-link:not(.sliders-link-loading) {
 	background: none;
 	cursor: default;
 	opacity: 0.3;
-}
-.sliders-controls .sliders-languages {
-	position: static;
 }
 /* A phone has no Tab: this is there instead, and the row opens to its left. */
 .sliders-controls-toggle {

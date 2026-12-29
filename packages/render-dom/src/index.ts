@@ -138,5 +138,5 @@ export {
 	hexRgb,
 	mulberry32
 } from './particles';
-export {ParticleHost} from './particle-host';
+export {ParticleHost, holdParticles} from './particle-host';
 export type {ParticleAnchor, ParticleHostOptions} from './particle-host';

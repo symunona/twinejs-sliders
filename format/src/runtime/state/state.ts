@@ -11,6 +11,7 @@
 
 import {get as deepGet, set as deepSet, unset as deepUnset} from 'lodash-es';
 import {createLoggers} from '../logger';
+import {storyHeld} from '../sliders/story-gate';
 import {ifid, name} from '../story/story';
 import {isSettable} from '../util';
 import {Lookup, Settable} from './types';
@@ -346,6 +347,13 @@ export function canSaveToStorage() {
  * `restoreFromStorage()`.
  */
 export function saveToStorage() {
+	// Sliders edit (see format/README.md): not before the story runs, or what the engine sets
+	// up by itself would replace the save the start screen offers.
+
+	if (storyHeld()) {
+		return;
+	}
+
 	log('Saving to local storage: ' + JSON.stringify(saveToObject()));
 	window.localStorage.setItem(saveKey, JSON.stringify(saveToObject()));
 	log('Save complete');

@@ -10,7 +10,7 @@ Tests: `__tests__/preload*.test.ts`, `asset-loader.test.ts`. Manual browser matr
 
 | tier | holds |
 |---|---|
-| 0 | art of the passage the reader opens on (start, or restored save) |
+| 0 | art of the passage the reader opens on (start, or the saved one) |
 | n | art first needed by passages n clicks away (BFS over `linksOf`: `links:`, entity `link:`, `[[…]]`) |
 | last, `unreached` | passages no link reaches, then manifest art no scene names |
 
@@ -35,54 +35,62 @@ One picture, whole window, while the story loads. Per story, optional.
   down. Published file with base64 art: every byte. So the publisher writes `<img>` first in
   `<body>` + a `<link rel=preload>` before the script (`src/util/story-cover.ts`). Ahead of
   tier 0, paints while the rest of the file still arrives.
-- Player only takes it down (`cover.ts`). Not painted at reveal → gone. Exception: 500 ms from
-  player start to decode, so an all-local story (editor Play) still shows it.
-- Painted → stays 900 ms from paint, then 350 ms fade. No flash on cached art. Reduced
-  motion: no fade.
+- Player only takes it down (`cover.ts`), after Play: 350 ms fade. Reduced motion: no fade. A load
+  that is a restart: stays 900 ms from paint, no flash.
 - Opening scene's own `transition:` is skipped under a cover: it would fade the cover.
 - Fails to load → removed, plain loading screen.
 - Not in Test / Test from here. Not written when the format has no `sliders-cover` (nothing
   would take it down).
-- `object-fit: cover`: a phone held upright crops the sides. Keep the subject in the middle.
-- Play button low, off the subject. Progress label top LEFT: top right corner = free, for the
-  language flags (`20-i18n.md`).
+- `object-fit: contain`, whole picture, above the buttons. Progress label top left.
 - Counts as used art (sync, bundle, rename, lint). Not a second copy in `SlidersAssets`
   unless a scene draws it too.
 - Also the picture on the story's card in the library (`useStoryCover`).
 - gslides exporter has its own page writer: calls `insertCover` from here. Keep it importable
   without the app.
 
-## Reveal
+## States
 
-1. Page hidden under top bar. Bar = tier 0 + urgent bytes.
-2. Tier 0 settled → first stage drawn + imgs decoded (5 s cap).
-3. Opening scene has `music:`/`sfx:` (incl. `from:`), or a saved place → start screen, see below.
-4. Bar gone, all tiers open. Stage starts beats only now (`whenRevealed`) — a timed beat
-   never runs out unseen.
+    loading -> home -> playing
+                ^---------'   Home (button, Shift+R)
+
+- **loading, home: story does not run.** Not rendered: no stage, sound, timer, animation, no
+  passage vars. Save not put back, story's own JavaScript not run, nothing saved
+  (`story-gate.ts`). Only art and fonts load.
+- Every open and reload ends on home. Sound, cover, languages, save: no matter.
+- Press → save back (or reset) → story JavaScript → first render, once → drawn + imgs decoded
+  (5 s cap) → screen gone, all tiers open, beats start (`whenRevealed`).
+- Was before 2026-12-29: scene drawn BEHIND the screen, muted. Any key or click beside the
+  button counted as the gesture → music played behind it.
+- By itself, no press: **Test / Test from here** (drawn behind the bar, as ever) and **a load
+  that is a restart** (`{restart link}`, note in sessionStorage). Both still ask when the first
+  scene has sound and the browser blocks it.
+- No embed / autoplay parameter. Kiosk browser that allows sound: waits for Play too.
 
 ## Start screen (`boot.ts`)
 
-Up when the reader has something to say first. Hint under the buttons: Tab shows the controls
-(`17-keyboard.md`); touch only: it names the ⋯ button.
-
-| why | buttons |
+| | buttons |
 |---|---|
-| sound on first scene, browser blocks it | Play |
-| several languages, none picked yet (`20-i18n.md`) | Play, always waits |
-| saved place past the opening (`saved.ts`) | Continue, Restart, always waits. Also in a story with no art |
-| Home (button, Shift+R) | Continue, Restart. Still at the very start: Play |
+| nothing saved, or save not past the opening | Play |
+| saved place past the opening (`saved.ts`) | Continue, Restart |
+| Home | Continue, Restart. Still at the very start: Play |
 
-- No reason → no start screen, so no hint either.
+- Under them flags (`20-i18n.md`) and hint: Tab shows the controls (`17-keyboard.md`); touch
+  only: it names the ⋯ button.
+- **Black, whitish words**, from the first paint: class `sliders-home` is in the page. Not the
+  story's colours. Story stylesheet that names `.sliders-boot` / `.sliders-preload` wins.
+- **With a cover**: strip at the bottom (`--sliders-boot-strip`: 176px, 72px on a low window),
+  picture whole above it. Without: same row, lower part of the window.
 - **Continue after a reload** = start of the saved passage, as before: beats are not saved, and
   the passage's vars run again.
 - **Restart** = state reset and first passage rendered in this page, its art first. Language
-  stays. Story has JavaScript of its own → real reload, only that runs it from the top.
+  stays. From Home, story with JavaScript of its own → real reload, only that runs it from the
+  top.
 - Saved passage gone (exported again) → save ignored. One gone further back → dropped from the
   trail.
 - **Home** (`goHome`) clears nothing, renders nothing, downloads nothing. Stage is held
-  (`suspend`): move finished, timer, music, videos stop. Continue → `resume`, same beat, a
-  timed beat gets its whole time again. YouTube / Drive video starts over.
-- Test play: none of this.
+  (`suspend`): move finished, timer, music, videos stop. Rest of the page too: styles that move,
+  particles, embeds. Page turn landing late: held as well (`atHome`). Continue → `resume`, same
+  beat, a timed beat gets its whole time again. YouTube / Drive video starts over.
 
 ### Sound
 
@@ -98,8 +106,10 @@ Detect, in order, every step try/catch:
 | `navigator.getAutoplayPolicy('mediaelement')` | Firefox 112+ only. `allowed` → allowed, `allowed-muted`/`disallowed` → blocked |
 | silent WAV through unmuted `<audio>` | resolves → allowed. `NotAllowedError`, other throw, no promise + paused, 1.5 s no answer → blocked |
 
-- Allowed → no button, auto reveal, stages unmute without a gesture.
-- Blocked → centred `▶ Play` (disabled `Loading…` until ready). Click = gesture, deck unmutes.
+Asked only where the story starts by itself (test play, restart):
+
+- Allowed → no button, stages unmute without a gesture.
+- Blocked → Play. Click = gesture, deck unmutes.
 - Sound deck still catches a late `play()` refusal (`13-sound.md`).
 
 ## Navigation stop

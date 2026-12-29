@@ -85,6 +85,17 @@ export function restoreSaved(): void {
 	}
 }
 
+/** The passage the reader will open on, before anything is put back. */
+export function openingPassage(): string | undefined {
+	if (savedState() === 'progress') {
+		const vars = JSON.parse(window.localStorage.getItem(saveKey()) ?? '{}');
+
+		return known(vars.trail).pop();
+	}
+
+	return startPassage()?.name;
+}
+
 /** The reader is past the opening right now. */
 export function hasProgress(): boolean {
 	const trail = get('trail');
@@ -106,4 +117,9 @@ export function resetToStart(): void {
 	reset();
 	// `reset()` renders nothing when the trail was never set: still in the first passage.
 	set('trail', [startPassage()!.name]);
+}
+
+/** Where Restart leads. */
+export function firstPassage(): string | undefined {
+	return startPassage()?.name;
 }

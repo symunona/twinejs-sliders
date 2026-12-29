@@ -1,13 +1,12 @@
 /**
- * The start screen's buttons. Shown over the loading bar when the reader has something to
- * say first: the opening scene has sound and the browser wants a click, a language to pick,
- * a saved place to go back to. Also where Home leads (`goHome` in `preload.ts`).
+ * The start screen: the buttons, the flags and the hint, in a strip under the cover. Every
+ * story opens on it, and Home leads back to it (`goHome` in `preload.ts`).
  *
  * One button while the art loads, busy. `arm()` turns it into Play, or with a saved place
  * into Continue and Restart. Any of them is the gesture the sound deck needs.
  */
 
-import {LANGUAGE_EVENT} from './language';
+import {LANGUAGE_EVENT, languageRow} from './language';
 import {touchOnly} from './touch';
 import {uiText} from './ui-text';
 
@@ -19,6 +18,8 @@ export interface Boot {
 	arm(saved: boolean): void;
 	/** Loading again: Restart needs the art of another passage. */
 	busy(): void;
+	/** Pressed: no second press. */
+	hold(): void;
 	remove(): void;
 }
 
@@ -51,26 +52,28 @@ export function mountBoot(): Boot {
 	const root = document.createElement('div');
 	const panel = document.createElement('div');
 	const buttons = document.createElement('div');
+	const more = document.createElement('div');
+	const flags = languageRow();
 	const hint = document.createElement('p');
 	let saved = false;
+	let loading = true;
 	let choose!: (choice: BootChoice) => void;
 	const choice = new Promise<BootChoice>(resolve => (choose = resolve));
 	const go = button(() => choose('go'));
 	const restart = button(() => choose('restart'));
 	const words = () => {
 		writeHint(hint);
-
-		if (saved) {
-			go.textContent = `▶ ${uiText('continue')}`;
-			restart.textContent = `↺ ${uiText('restart')}`;
-		}
+		go.textContent = loading
+			? uiText('loading')
+			: `▶ ${uiText(saved ? 'continue' : 'play')}`;
+		restart.textContent = `↺ ${uiText('restart')}`;
 	};
 	const boot: Boot = {
 		arm(offer) {
 			saved = offer;
+			loading = false;
 			go.disabled = false;
 			go.removeAttribute('aria-busy');
-			go.textContent = '▶ Play';
 
 			if (offer) {
 				buttons.append(restart);
@@ -80,13 +83,17 @@ export function mountBoot(): Boot {
 			go.focus();
 		},
 		busy() {
-			saved = false;
+			loading = true;
 			go.disabled = true;
 			go.setAttribute('aria-busy', 'true');
-			go.textContent = 'Loading…';
 			restart.remove();
+			words();
 		},
 		choice,
+		hold() {
+			go.disabled = true;
+			restart.disabled = true;
+		},
 		remove() {
 			window.removeEventListener(LANGUAGE_EVENT, words);
 			root.remove();
@@ -97,13 +104,19 @@ export function mountBoot(): Boot {
 	buttons.append(go);
 	root.className = 'sliders-boot';
 	buttons.className = 'sliders-boot__buttons';
+	more.className = 'sliders-boot__more';
 	hint.className = 'sliders-boot__hint';
 	panel.className = 'sliders-boot__panel';
-	panel.append(buttons, hint);
+
+	if (flags) {
+		more.append(flags);
+	}
+
+	more.append(hint);
+	panel.append(buttons, more);
 	root.append(panel);
 	window.addEventListener(LANGUAGE_EVENT, words);
 	boot.busy();
-	words();
 	document.body.append(root);
 	return boot;
 }

@@ -22,7 +22,6 @@ const DEFAULT_MAIN = 'en';
 let codes: string[] = [];
 let specs = new Map<string, LangSpec>();
 let current = DEFAULT_MAIN;
-let said = false;
 
 /** `ko-KR` -> `ko`. */
 function base(code: string): string {
@@ -77,13 +76,10 @@ export function initLanguage(): void {
 	if (get('config.testing')) {
 		current = wished ?? main;
 		codes = [];
-		said = true;
 	} else {
-		const explicit = wished ?? matchLanguage(codes, saved());
-
-		said = explicit !== undefined;
 		current =
-			explicit ??
+			wished ??
+			matchLanguage(codes, saved()) ??
 			(navigator.languages ?? [navigator.language])
 				.map(code => matchLanguage(codes, code))
 				.find(Boolean) ??
@@ -104,11 +100,6 @@ export function language(): string {
 	return current;
 }
 
-/** The reader has not said which: not in the address, not on an earlier visit. */
-export function languageUnsaid(): boolean {
-	return codes.length > 1 && !said;
-}
-
 function lines(): Record<string, LangLine> | undefined {
 	return specs.get(current)?.lines;
 }
@@ -126,8 +117,6 @@ export function translated(scene: Scene): Scene {
 }
 
 function pick(code: string): void {
-	said = true;
-
 	try {
 		window.localStorage.setItem(storageKey(), code);
 	} catch {
@@ -217,16 +206,4 @@ export function languageRow(): HTMLElement | undefined {
 	root.setAttribute('aria-label', 'Language');
 	mark();
 	return root;
-}
-
-/** The flags, top right of the start screen. */
-export function mountLanguages(): {remove(): void} | undefined {
-	const root = languageRow();
-
-	if (!root) {
-		return undefined;
-	}
-
-	document.body.append(root);
-	return {remove: () => root.remove()};
 }

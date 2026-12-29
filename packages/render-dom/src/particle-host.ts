@@ -239,8 +239,15 @@ class CanvasPainter implements Painter {
 const live = new Set<ParticleHost>();
 let frame: number | undefined;
 let last: number | undefined;
+let held = false;
 
 function loop(now: number) {
+	if (held) {
+		frame = undefined;
+		last = undefined;
+		return;
+	}
+
 	const dt = last === undefined ? 0 : (now - last) / 1000;
 
 	last = now;
@@ -259,6 +266,15 @@ function loop(now: number) {
 function start() {
 	if (frame === undefined && typeof requestAnimationFrame === 'function') {
 		frame = requestAnimationFrame(loop);
+	}
+}
+
+/** Every particle on the page stands still, and goes on from there. For the start screen. */
+export function holdParticles(on: boolean): void {
+	held = on;
+
+	if (!on && live.size) {
+		start();
 	}
 }
 

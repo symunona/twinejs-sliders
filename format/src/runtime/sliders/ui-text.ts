@@ -12,6 +12,8 @@ const EN = {
 	hint: 'Press Tab for the controls',
 	hintTouch: 'Tap ⋯ for the controls',
 	home: 'Start screen',
+	loading: 'Loading…',
+	play: 'Play',
 	restart: 'Restart'
 };
 
@@ -25,6 +27,8 @@ const WORDS: Record<string, typeof EN> = {
 		hint: 'Tab 키를 누르면 버튼이 나와요',
 		hintTouch: '⋯ 를 누르면 버튼이 나와요',
 		home: '시작 화면',
+		loading: '불러오는 중…',
+		play: '시작',
 		restart: '처음부터'
 	}
 };

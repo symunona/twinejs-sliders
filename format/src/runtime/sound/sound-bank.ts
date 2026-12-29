@@ -14,6 +14,13 @@ export function pauseAll(): () => void {
 	return () => playing.forEach(el => void el.play().catch(() => undefined));
 }
 
+/** Paused before it began (`pauseAll()`) is no error: it goes on later. */
+function ignorePause(error: Error): void {
+	if (error.name !== 'AbortError') {
+		throw error;
+	}
+}
+
 /**
  * Loads a sound from a source URL.
  * @param name - name the sound will be referenced by later
@@ -72,7 +79,7 @@ export async function play(
 
 	if (loop) {
 		soundBank[name].loop = true;
-		return soundBank[name].play();
+		return soundBank[name].play().catch(ignorePause);
 	} else {
 		soundBank[name].loop = false;
 
@@ -82,7 +89,7 @@ export async function play(
 					soundBank[name].removeEventListener('ended', reset);
 					resolve();
 				});
-				soundBank[name].play().catch(e => reject(e));
+				soundBank[name].play().catch(ignorePause).catch(e => reject(e));
 			} catch (error) {
 				reject(error);
 			}

@@ -2,9 +2,8 @@
  * Download the story's art in priority order, and keep the reader from outrunning it.
  *
  * 1. The page stays hidden under a thin progress bar while the art of the passage the
- *    reader opens on (tier 0 of `preload-plan.ts`) downloads, and its scene draws and
- *    decodes behind the bar.
- * 2. Then the page shows and every other tier downloads in the background, nearest
+ *    reader opens on (tier 0 of `preload-plan.ts`) downloads.
+ * 2. Pressed Play, its scene draws and decodes, the page shows and every other tier downloads in the background, nearest
  *    passages first (`asset-loader.ts`).
  * 3. A stage asking for a url the queue has not reached moves it to the front.
  * 4. A click towards a passage whose art is not down yet waits for it: every link is
@@ -15,15 +14,17 @@
  * Bytes are counted off the response stream; a response with no `Content-Length` (data:,
  * blob:) counts its manifest `bytes` when it completes.
  *
- * A story in several languages has its flags on that screen (`language.ts`), and waits for
- * Play when the reader has not said which one yet. One with a saved place waits for
- * Continue or Restart (`boot.ts`). Home comes back to the same screen (`goHome`).
+ * What the reader sees meanwhile is the start screen (`boot.ts`), and there every load ends:
+ * the story itself is held (`story-gate.ts`) until they press Play, Continue or Restart. Only
+ * then is its passage rendered. Home comes back to the same screen (`goHome`). Two exceptions:
+ * a test play, which runs behind the bar and opens by itself, and a load that IS a restart.
  *
  * The story's cover, when it has one, is on screen before any of this runs (`cover.ts`).
  *
  * Debugger: `preload-debug.ts`.
  */
 
+import {holdParticles} from '@sliders/render-dom';
 import {restart} from '../actions';
 import {createLoggers} from '../logger';
 import {pauseAll} from '../sound/sound-bank';
@@ -33,7 +34,7 @@ import {manifestArt, routeUrls} from './assets';
 import {AssetLoader} from './asset-loader';
 import {probeAutoplay} from './autoplay';
 import {mountBoot} from './boot';
-import type {Boot} from './boot';
+import type {Boot, BootChoice} from './boot';
 import {closeControls} from './controls';
 import {coverShown, removeCover, restoreCover} from './cover';
 import type {LoaderEntry} from './asset-loader';
@@ -44,13 +45,24 @@ import {mountPreloadDebug, preloadDebugOn, preloadDelay} from './preload-debug';
 import {loadStoryFonts} from './fonts';
 import {
 	LANGUAGE_EVENT,
-	languageText,
-	languageUnsaid,
-	languages,
-	mountLanguages
+	languageText
 } from './language';
-import {hasProgress, hasStoryScript, resetToStart, savedState} from './saved';
+import {
+	firstPassage,
+	hasProgress,
+	hasStoryScript,
+	openingPassage,
+	resetToStart,
+	savedState
+} from './saved';
 import {sceneOf} from './scene-graph';
+import {
+	holdStory,
+	setHome,
+	startStory,
+	storyHeld,
+	takeRestart
+} from './story-gate';
 
 const {warn} = createLoggers('scene');
 
@@ -59,6 +71,10 @@ const REVEAL_CAP_MS = 5000;
 /** Longest a click waits for its destination's art before going anyway. */
 export const NAV_CAP_MS = 20000;
 const LOADING_CLASS = 'sliders-preloading';
+/** The start screen's black. In the page from the first paint (`index.html`). */
+const HOME_CLASS = 'sliders-home';
+/** Pressed, and still not there: say so. */
+const SLOW_MS = 300;
 const NAV_WAIT_CLASS = 'sliders-nav-wait';
 const LINK_LOADING_CLASS = 'sliders-link-loading';
 /** A click this recent is the one a stage link handler is answering. */
@@ -104,16 +120,22 @@ function mountBar() {
 					: '';
 			root.setAttribute('aria-valuenow', String(percent));
 		},
+		show(on: boolean) {
+			root.hidden = !on;
+		},
 		remove() {
-			document.documentElement.classList.remove(LOADING_CLASS);
 			root.remove();
 		}
 	};
 }
 
+/** The story, and nothing over it. */
+function showStory(): void {
+	document.documentElement.classList.remove(LOADING_CLASS, HOME_CLASS);
+}
+
 /**
- * Settles when the page is shown — the bar gone and, when it was needed, the boot screen
- * clicked. A stage starts its beats only then, or a timed beat runs out unseen.
+ * Settles when the page is shown: the start screen gone, or in a test play the bar. A stage starts its beats only then, or a timed beat runs out unseen.
  */
 export function whenRevealed(): Promise<void> {
 	return revealed;
@@ -332,7 +354,7 @@ function onClickCapture(event: MouseEvent): void {
 	});
 }
 
-async function plan0(): Promise<PreloadPlan> {
+async function plan0(start: string | undefined): Promise<PreloadPlan> {
 	const {assets, characters, urls} = manifestArt();
 
 	return buildPreloadPlan({
@@ -342,7 +364,7 @@ async function plan0(): Promise<PreloadPlan> {
 			.filter(passage => passage.name)
 			.map(passage => ({name: passage.name!, text: passage.source})),
 		scenes: sceneOf,
-		start: currentPassage(),
+		start,
 		urls
 	});
 }
@@ -381,27 +403,91 @@ async function swapped(old: Element | null | undefined): Promise<void> {
 	}
 }
 
+/** The story's first render is in the page. */
+async function rendered(): Promise<void> {
+	const since = performance.now();
+
+	while (
+		!document.querySelector('article')?.firstElementChild &&
+		performance.now() - since < REVEAL_CAP_MS
+	) {
+		await nextFrame();
+	}
+}
+
+/** The art of the first passage, for a reader who starts over from somewhere else. */
+async function firstArt(): Promise<void> {
+	const start = firstPassage();
+	const art = (start ? pendingFor(start) : []).map(url =>
+		loader!.need(url, 'restart').catch(() => undefined)
+	);
+
+	await Promise.race([Promise.all(art), wait(NAV_CAP_MS)]);
+}
+
+/** Runs `work` with the buttons dead, and says Loading when it takes long. */
+async function behind(boot: Boot | undefined, work: () => Promise<void>) {
+	const slow = window.setTimeout(() => boot?.busy(), SLOW_MS);
+
+	boot?.hold();
+
+	try {
+		await work();
+	} finally {
+		window.clearTimeout(slow);
+	}
+}
+
 /** The first passage, fresh, drawn behind the start screen. */
-async function startOver(boot: Boot): Promise<void> {
+async function startOver(): Promise<void> {
 	if (hasStoryScript()) {
 		restart();
 		// The page is going away.
 		await new Promise(() => undefined);
 	}
 
+	await firstArt();
+
 	const old = document.querySelector('article')?.firstElementChild;
 
-	boot.busy();
+	setHome(false);
 	resetToStart();
-
-	const start = currentPassage();
-	const art = (start ? pendingFor(start) : []).map(url =>
-		loader!.need(url, 'restart').catch(() => undefined)
-	);
-
-	await Promise.race([Promise.all(art), wait(NAV_CAP_MS)]);
 	await swapped(old);
 	await firstSceneDrawn();
+}
+
+/**
+ * Everything on the page that moves or sounds by itself and is not the stage's: what a prose
+ * passage shows or embeds, looping styles. Returns what starts it again.
+ */
+function freezePage(): () => void {
+	const page = document.querySelector('#page');
+	const moving = (document.getAnimations?.() ?? []).filter(
+		// Not a page turn in progress: paused, it would never end.
+		animation =>
+			animation.playState === 'running' &&
+			!(animation.effect as KeyframeEffect | null)?.pseudoElement?.startsWith(
+				'::view-transition'
+			)
+	);
+	const media = Array.from(
+		page?.querySelectorAll<HTMLMediaElement>('audio, video') ?? []
+	).filter(el => !el.paused && !el.closest('sliders-stage'));
+	const frames = Array.from(page?.querySelectorAll('iframe') ?? [])
+		.filter(el => el.src && !el.closest('sliders-stage'))
+		.map(el => ({el, src: el.src}));
+
+	moving.forEach(animation => animation.pause());
+	media.forEach(el => el.pause());
+	// Another site's player: only taking the page away stops it.
+	frames.forEach(({el}) => (el.src = 'about:blank'));
+	holdParticles(true);
+	return () => {
+		holdParticles(false);
+		moving.forEach(animation => animation.play());
+		media.forEach(el => void el.play().catch(() => undefined));
+		frames.forEach(({el, src}) => (el.src = src));
+	};
 }
 
 /**
@@ -419,14 +505,15 @@ export async function goHome(): Promise<void> {
 
 	closeControls();
 	revealed = new Promise(resolve => (reveal = resolve));
-	document.documentElement.classList.add(LOADING_CLASS);
+	setHome(true);
+	document.documentElement.classList.add(LOADING_CLASS, HOME_CLASS);
 	stages.forEach(stage => stage.suspend?.());
 
 	const playSounds = pauseAll();
+	const thaw = freezePage();
 
 	restoreCover();
 
-	const flags = mountLanguages();
 	const boot = mountBoot();
 
 	boot.arm(saved);
@@ -434,31 +521,27 @@ export async function goHome(): Promise<void> {
 	const choice = await boot.choice;
 
 	if (choice === 'restart') {
-		await startOver(boot);
+		await behind(boot, startOver);
+		holdParticles(false);
 	}
 
+	setHome(false);
 	boot.remove();
-	flags?.remove();
-	document.documentElement.classList.remove(LOADING_CLASS);
+	showStory();
 	removeCover();
 	reveal();
 
 	if (choice === 'go') {
-		stages.forEach(stage => stage.resume?.());
+		// Asked again: a page turn may have landed after the reader left.
+		stagesOnPage().forEach(stage => stage.resume?.());
 		playSounds();
+		thaw();
 	}
 }
 
-async function run(
-	bar: ReturnType<typeof mountBar>,
-	saved: boolean
-): Promise<void> {
-	const started = performance.now();
-
-	// After `init()` has finished: a save restored from storage moves the trail, and the
-	// passage it lands on is tier 0.
-	await Promise.resolve();
-	plan = await plan0();
+/** The plan made and its queue started. */
+async function queueArt(start: string | undefined): Promise<void> {
+	plan = await plan0(start);
 
 	for (const tier of plan.tiers) {
 		for (const asset of tier.assets) {
@@ -487,39 +570,81 @@ async function run(
 			.join(', ')}`,
 		type: 'plan'
 	});
-
 	fonts = storyFonts();
 	window.addEventListener(LANGUAGE_EVENT, loadFonts);
+}
 
-	const first = plan.tiers[0]?.assets.map(a => a.url) ?? [];
-	const sound = plan.sound.has(plan.start);
-	const ask = languageUnsaid();
-	const boot = sound || ask || saved ? mountBoot() : undefined;
-	const verdict = sound ? probeAutoplay() : undefined;
+/**
+ * - `home`: a reader. The start screen, and the story when they say so.
+ * - `restart`: a reader who just asked for a restart. Asked again only when the opening scene
+ *   has sound and the browser wants a click for it.
+ * - `test`: the author. The story runs behind the bar and opens by itself, same exception.
+ */
+type Opening = 'home' | 'restart' | 'test';
 
-	await loader!.allSettled(first);
-	await fonts;
-	await firstSceneDrawn();
+async function run(
+	bar: ReturnType<typeof mountBar>,
+	opening: Opening
+): Promise<void> {
+	const started = performance.now();
+	const test = opening === 'test';
+	const saved = opening === 'home' && savedState() === 'progress';
+	let boot = test ? undefined : mountBoot();
+	let sound = false;
+	let verdict: ReturnType<typeof probeAutoplay> | undefined;
+
+	try {
+		// After `init()` has finished.
+		await Promise.resolve();
+		await queueArt(test ? currentPassage() : openingPassage());
+		sound = plan!.sound.has(plan!.start);
+
+		if (sound && opening !== 'home') {
+			boot ??= mountBoot();
+			verdict = probeAutoplay();
+		}
+
+		await loader!.allSettled(plan!.tiers[0]?.assets.map(a => a.url) ?? []);
+		await fonts;
+	} catch (error) {
+		warn(`Preload stopped: ${(error as Error).message}. Art loads as it is shown.`);
+	}
+
+	if (test) {
+		await firstSceneDrawn();
+	}
 
 	if (verdict) {
 		const {answer, via} = await verdict;
 
 		soundAllowed = answer === 'allowed';
 		loader!.emit({detail: `${answer} (${via})`, type: 'autoplay'});
-
 	}
 
-	if (ask || saved || (sound && !soundAllowed)) {
+	let choice: BootChoice = 'go';
+
+	if (boot && (opening === 'home' || (sound && !soundAllowed))) {
 		loader!.emit({type: 'boot-wait'});
-		boot!.arm(saved);
-
-		const choice = await boot!.choice;
-
+		bar.show(test);
+		boot.arm(saved);
+		choice = await boot.choice;
 		loader!.emit({detail: choice, type: 'boot-click'});
+		bar.show(true);
 
-		if (choice === 'restart') {
-			await startOver(boot!);
-		}
+		// The press is the gesture. In a test play the stage is up and heard it itself.
+		soundAllowed ||= !test;
+	}
+
+	if (!test) {
+		await behind(boot, async () => {
+			if (choice === 'restart') {
+				await firstArt();
+			}
+
+			startStory(choice === 'restart');
+			await rendered();
+			await firstSceneDrawn();
+		});
 	}
 
 	await coverShown(started);
@@ -527,6 +652,7 @@ async function run(
 	await fonts;
 	boot?.remove();
 	bar.remove();
+	showStory();
 	removeCover();
 	loader!.emit({type: 'reveal'});
 	loader!.open(Infinity);
@@ -535,20 +661,25 @@ async function run(
 /** Called once per page load, after the manifests are reset and before any stage mounts. */
 export function preloadArt(): void {
 	const {urls} = manifestArt();
+	const test = Boolean(get('config.testing'));
+	const restarted = takeRestart();
 
 	loader = undefined;
 	plan = undefined;
 	soundAllowed = false;
 	revealed = Promise.resolve();
 
-	const saved = savedState() === 'progress';
+	holdStory(!test);
 
-	if (Object.keys(urls).length === 0 && languages().length < 2 && !saved) {
-		if (document.querySelector('.sliders-cover')) {
-			revealed = coverShown(performance.now()).then(removeCover);
+	if (test) {
+		showStory();
+
+		if (Object.keys(urls).length === 0) {
+			removeCover();
+			return;
 		}
-
-		return;
+	} else {
+		document.documentElement.classList.add(HOME_CLASS);
 	}
 
 	const current = new AssetLoader({concurrency: CONCURRENCY, fetch: fetchLocal});
@@ -575,7 +706,7 @@ export function preloadArt(): void {
 	}
 
 	const bar = mountBar();
-	const flags = mountLanguages();
+
 	const progress = () => {
 		if (!preloading()) {
 			return;
@@ -591,16 +722,21 @@ export function preloadArt(): void {
 			shown.reduce((sum, entry) => sum + entry.expected, 0)
 		);
 	};
-
 	current.progress = progress;
 	progress();
-	revealed = run(bar, saved)
-		.catch(error => {
-			warn(`Preload stopped: ${(error as Error).message}. Art loads as it is shown.`);
+	revealed = run(bar, test ? 'test' : restarted ? 'restart' : 'home').catch(
+		error => {
+			warn(`The start screen stopped: ${(error as Error).message}.`);
 			document.querySelector('.sliders-boot')?.remove();
 			bar.remove();
+
+			if (storyHeld()) {
+				startStory(false);
+			}
+
+			showStory();
 			removeCover();
 			current.open(Infinity);
-		})
-		.then(() => flags?.remove());
+		}
+	);
 }

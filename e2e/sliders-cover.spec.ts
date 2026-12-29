@@ -43,10 +43,11 @@ test('picks a cover in Defaults, plays under it, clears it', async ({
 	};
 	const play = await publish();
 
-	// Up at once, painted, then gone by itself.
+	// Up at once, painted, above the button; gone with Play.
 	await expect(play.locator('.sliders-cover[data-at] img')).toBeVisible({
 		timeout: 20000
 	});
+	await play.getByRole('button', {name: /Play/}).click();
 	await expect(play.locator('.sliders-cover')).toHaveCount(0);
 	await play.close();
 

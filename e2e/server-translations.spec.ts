@@ -275,8 +275,7 @@ test('auto translate, and the page in Korean', async ({alice, browser, server}) 
 	const reader = await (await browser.newContext()).newPage();
 
 	await reader.goto(`${server.url}/pub/${ID}?lang=ko`);
-	await expect(reader.locator('sliders-stage')).toContainText('손으로 쓴 줄', {
-		timeout: 20000
-	});
+	await reader.getByRole('button', {name: /시작/}).click({timeout: 20000});
+	await expect(reader.locator('sliders-stage')).toContainText('손으로 쓴 줄');
 	await shot(reader, '12-player');
 });
