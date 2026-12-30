@@ -85,6 +85,7 @@ running → `data-waiting="beat"`, the `▸`.
 
 Hand cue, bottom right, half see-through, fades in: scene waits for a click, mid-scene or at the end,
 and the move on screen is over. Not while a timer runs, not on a dead end (beats done, no link). Slide decks too.
+Beats gently while shown, 1.8 s like `pulse:`. Reduced motion: stands still.
 `sliders.handCue: false` (story var) = no hand. Old `sliders.clickCue` not read any more.
 
 Cursor: arrow over the stage, hand only over links (entity `link:`, bubble, list, buttons). A click

@@ -4,6 +4,7 @@
  */
 
 import {DomRenderer} from '../dom-renderer';
+import {RENDER_DOM_CSS} from '../styles';
 import {createStubResolver} from '../stub-resolver';
 
 function makeMount(width = 1600, height = 1200): HTMLElement {
@@ -75,5 +76,14 @@ describe('DomRenderer wait cue', () => {
 		await renderer.mount(mount, createStubResolver());
 
 		expect(cue(mount)!.dataset.shown).toBe('true');
+	});
+
+	it('fades in, then beats, and only fades in for a reader who wants no motion', () => {
+		const rules = [...RENDER_DOM_CSS.matchAll(/\.sliders-wait-cue-icon \{([^}]*)\}/g)].map(m => m[1]);
+
+		expect(rules).toHaveLength(2);
+		expect(rules[0]).toMatch(/sliders-wait-cue-in[^;]*sliders-wait-cue-pulse[^;]*infinite;/);
+		expect(rules[1]).toContain('sliders-wait-cue-in');
+		expect(rules[1]).not.toContain('infinite');
 	});
 });

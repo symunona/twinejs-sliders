@@ -679,7 +679,10 @@ ${Object.entries(HIGHLIGHT_PRESETS)
 	height: 38px;
 	color: #fff;
 	filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.9));
-	animation: sliders-wait-cue-in 0.8s ease-out both;
+	/* Fades in, then beats like a pulse: link does. 10 %, not 6: it is only 38 px. */
+	animation:
+		sliders-wait-cue-in 0.8s ease-out both,
+		sliders-wait-cue-pulse 1.8s ease-in-out 0.8s infinite;
 }
 
 .sliders-wait-cue-tap { opacity: 0.6; }
@@ -687,6 +690,24 @@ ${Object.entries(HIGHLIGHT_PRESETS)
 @keyframes sliders-wait-cue-in {
 	from { opacity: 0; }
 	to { opacity: 0.55; }
+}
+
+/* The dark edge stays, a light backdrop would swallow the hand. */
+@keyframes sliders-wait-cue-pulse {
+	0%, 100% {
+		scale: 1;
+		filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.9)) drop-shadow(0 0 0 transparent);
+	}
+	50% {
+		scale: 1.1;
+		filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.9)) drop-shadow(0 0 7px #fff);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.sliders-wait-cue-icon {
+		animation: sliders-wait-cue-in 0.8s ease-out both;
+	}
 }
 
 .sliders-guides {
