@@ -58,6 +58,19 @@ function elFor(mount: HTMLElement, id: string): HTMLElement {
 }
 
 describe('link attributes', () => {
+	it('pulses only while there is a link', async () => {
+		const {mount, renderer} = await mounted();
+		const pulses = async (patch: Partial<StageEntity>) => {
+			await renderer.apply(stage([entity({id: 'door', ...patch})]));
+			return 'pulse' in elFor(mount, 'door').dataset;
+		};
+
+		expect(await pulses({link: {to: 'Cellar'}, pulse: true})).toBe(true);
+		expect(await pulses({link: {to: 'Cellar'}})).toBe(false);
+		expect(await pulses({link: {to: 'Cellar'}, pulse: true})).toBe(true);
+		expect(await pulses({pulse: true})).toBe(false);
+	});
+
 	it('marks a linked entity, and leaves scenery alone', async () => {
 		const {mount, renderer} = await mounted();
 

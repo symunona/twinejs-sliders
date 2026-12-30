@@ -357,6 +357,43 @@ export const RENDER_DOM_CSS = `
 	outline: none;
 }
 
+/* pulse: — a way out that shows itself before anyone points at it. The glow is on the box,
+   the size on the art: the box's own transform is its place. Art with a motion: keeps that
+   one and only glows. Still once the reader is on it, then the full glow above speaks. */
+@keyframes sliders-pulse-glow {
+	0%, 100% { filter: drop-shadow(0 0 0 transparent) drop-shadow(0 0 0 transparent); }
+	50% {
+		filter:
+			drop-shadow(0 0 3px var(--sliders-highlight, ${DEFAULT_HIGHLIGHT}))
+			drop-shadow(0 0 12px var(--sliders-highlight, ${DEFAULT_HIGHLIGHT}));
+	}
+}
+
+@keyframes sliders-pulse-size {
+	0%, 100% { scale: 1; }
+	50% { scale: 1.06; }
+}
+
+.sliders-entity[data-sliders-link][data-pulse]:not(:hover, :focus) {
+	animation: sliders-pulse-glow 1.8s ease-in-out infinite;
+}
+
+.sliders-entity[data-sliders-link][data-pulse]:not(:hover, :focus) > .sliders-entity-art:not([data-motion]) {
+	animation: sliders-pulse-size 1.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	/* Says the same without moving. */
+	.sliders-entity[data-sliders-link][data-pulse]:not(:hover, :focus) {
+		animation: none;
+		filter: drop-shadow(0 0 8px var(--sliders-highlight, ${DEFAULT_HIGHLIGHT}));
+	}
+
+	.sliders-entity[data-sliders-link][data-pulse]:not(:hover, :focus) > .sliders-entity-art:not([data-motion]) {
+		animation: none;
+	}
+}
+
 /* Tokens the renderer ships a colour for. Any other token still reaches the DOM as
    data-highlight and is the story stylesheet's to paint — the same extension point
    bubble: {as:} and bg: {fx:} have. */

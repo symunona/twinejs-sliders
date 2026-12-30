@@ -79,6 +79,7 @@ export const ENTITY_KEY_ORDER = [
 	// an author scanning an entry for its geometry should not have to read past them.
 	'link',
 	'highlight',
+	'pulse',
 	// Last of all: whether the entity is there at all, read once its look is known.
 	'if',
 	// Longer than all the others together.

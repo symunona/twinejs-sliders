@@ -160,6 +160,22 @@ beats:
 	});
 });
 
+describe('entity pulse:', () => {
+	it('is a flag, on the entry and on a beat', () => {
+		const {errors, scene} = parseScene(`
+props:
+  door: {link: Hall, pulse: true}
+beats:
+  - door: {pulse: false}
+`);
+
+		expect(errors).toEqual([]);
+		expect(scene.entities.door?.pulse).toBe(true);
+		expect(scene.beats[0]).toMatchObject({patch: {pulse: false}});
+		expect(parseScene(`props:\n  door: {pulse: fast}`).errors).not.toEqual([]);
+	});
+});
+
 describe('where link: is not accepted', () => {
 	it('is not a pose step key — a cycle animates a sprite, it does not repoint it', () => {
 		const scene = parseScene(`

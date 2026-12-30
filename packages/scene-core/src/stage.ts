@@ -190,6 +190,10 @@ export function mergePatch(
 		next.highlight = patch.highlight ?? undefined;
 	}
 
+	if (patch.pulse !== undefined) {
+		next.pulse = patch.pulse || undefined;
+	}
+
 	// MERGED per key, unlike everything above: a beat that warms a character for the
 	// sunset should not have to restate the brightness the scene already gave it. A key at
 	// rest in the patch resets that key; `grade: ~` clears the lot.
@@ -235,6 +239,7 @@ export function materialize(id: string, patch: EntityPatch): StageEntity {
 		// says the same thing.
 		link: patch.link ?? undefined,
 		highlight: patch.highlight ?? undefined,
+		pulse: patch.pulse || undefined,
 		// Keys at rest dropped, and nothing at all when that leaves nothing.
 		grade: normalizeGrade(patch.grade),
 		emit: normalizeEmit(patch.emit),

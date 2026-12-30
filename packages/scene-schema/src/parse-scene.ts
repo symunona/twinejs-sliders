@@ -162,6 +162,7 @@ export const ENTITY_KEYS = [
 	'ref',
 	'link',
 	'highlight',
+	'pulse',
 	'if'
 ] as const;
 
@@ -2470,6 +2471,16 @@ function parseEntityBody(
 
 				if (locked !== undefined) {
 					body.patch.locked = locked;
+				}
+
+				break;
+			}
+
+			case 'pulse': {
+				const pulse = asBoolean(ctx, pair.value, 'pulse');
+
+				if (pulse !== undefined) {
+					body.patch.pulse = pulse;
 				}
 
 				break;

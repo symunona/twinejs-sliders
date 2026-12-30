@@ -544,7 +544,7 @@ One entity, several pictures. Each stays its own asset: replace `kahoot-logo` = 
 | Picture takes | `ref` (default = its name) `at` `scale` `stretch` `crop` `rot` `flip` `opacity` `grade`. Other entity key = error. |
 | Picture's `at` | offset from the group's `at`, stage units, at the group's `scale: 1`. Bare number = x, y level. |
 | Paint order | as written, last on top. No `z` inside. |
-| Group takes | all else: `at` `of` `scale` `stretch` `rot` `flip` `opacity` `z` `grade` `motion` `link` `highlight` `if` `locked`. |
+| Group takes | all else: `at` `of` `scale` `stretch` `rot` `flip` `opacity` `z` `grade` `motion` `link` `highlight` `pulse` `if` `locked`. |
 | Does nothing on it | `ref` `pose` `crop` `fit` `emit` `video` `text`. Warned. |
 | Turns, grows about | its own `at`. Put it in the middle for a zoom in place. |
 | Fade | flat: overlapping pictures never show through each other. |
@@ -1317,6 +1317,11 @@ stylesheet — the same extension point `bubble: {as:}` and `bg: {fx:}` have.
 Presets: `HIGHLIGHT_PRESETS`, `packages/scene-types`. Editor: selection tab **Highlight** menu
 (default + presets + the scene's own token), whole selection; hovering an item glows the
 sprite on the stage, writes nothing.
+
+`pulse: true` = a linked entity beats gently (6 % bigger + glow, 1.8 s), so it reads as a button
+before a hover, and on a phone. Only while it has a `link:`. Still under the pointer and with the
+focus. A group beats as one. Entity with a `motion:`: glow only. Reduced motion: steady glow.
+State, like `link:`: `pulse: false` on a beat stops it.
 
 Hovering a clickable entity glows along the sprite's own **alpha edge**, not around its
 box: the renderer uses stacked `drop-shadow()` filters, which follow transparency. The

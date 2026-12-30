@@ -933,6 +933,7 @@ export function sceneHintContext(
 				// Entity flags. Top-level `locked:` also takes a list, but `true` is the word.
 				case 'flip':
 				case 'locked':
+				case 'pulse':
 					return found({id: 'flag', kind: 'values', names: ['true', 'false']});
 
 				case 'highlight':

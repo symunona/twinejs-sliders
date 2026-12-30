@@ -603,6 +603,7 @@ describe('half-typed and malformed input', () => {
 			pose: 'idle',
 			poseLoop: 'once',
 			highlight: 'gold',
+			pulse: true,
 			kind: 'prop',
 			link: {to: 'Cellar'},
 			of: 'table',

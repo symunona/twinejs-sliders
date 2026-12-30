@@ -1491,6 +1491,7 @@ export class DomRenderer implements Renderer {
 			delete el.dataset.slidersLink;
 			delete el.dataset.slidersTarget;
 			delete el.dataset.highlight;
+			delete el.dataset.pulse;
 			el.removeAttribute('role');
 			el.removeAttribute('tabindex');
 			return;
@@ -1520,6 +1521,12 @@ export class DomRenderer implements Renderer {
 		} else {
 			delete el.dataset.highlight;
 			el.style.removeProperty('--sliders-highlight');
+		}
+
+		if (entity.pulse) {
+			el.dataset.pulse = '';
+		} else {
+			delete el.dataset.pulse;
 		}
 
 		// Reachable by keyboard, and announced as what it is. The stage is a picture to a

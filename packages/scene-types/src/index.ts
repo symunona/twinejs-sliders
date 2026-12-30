@@ -303,6 +303,12 @@ export interface StageEntity {
 	 */
 	highlight?: string;
 	/**
+	 * A clickable entity beats gently, so it reads as a button before anyone points at it
+	 * (a phone has no pointer to hover with). Only while it has a `link`; still under the
+	 * pointer and with the focus. State: every later beat inherits it, `pulse: false` stops it.
+	 */
+	pulse?: boolean;
+	/**
 	 * A live colour grade on the art — the asset editor's colour sliders, drawn by the
 	 * renderer instead of baked, so a character can take a sunset's warmth for one scene
 	 * without a second copy of every pose.

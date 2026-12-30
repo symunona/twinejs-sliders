@@ -115,6 +115,8 @@ const ENTITY_HELP: KeyHelp<typeof ENTITY_KEYS> = {
 	if: 'Only put this entity on stage when the condition holds — drone: {at: 0.2, if: passage.visits == 1}. Its beats go with it. In the player only: the editor preview shows everything. See the Links tab for what a condition can say.',
 	highlight:
 		'How a clickable entity lights up under the pointer. A CSS colour (gold, #ffcc00) tints the default glow; gold, danger, cold and warm are built in. Any other word reaches the DOM as data-highlight for your stylesheet to paint.',
+	pulse:
+		'true makes a clickable entity beat gently, so the reader sees it is a button, also on a phone. Only while it has a link:. It stands still under the pointer, where the glow takes over. A group beats as one. pulse: false on a beat stops it.',
 	layer: `Legacy sugar for z:. ${LAYERS.join(', ')} — back is z: -1, front is z: 2, mid writes nothing. An explicit z: wins.`,
 	link:
 		'Makes this entity clickable: the reader clicks it and goes to that passage. A passage name, or the name of an entry under links: — which gives it that entry’s if: for free. link: {to: Cellar, if: has_key} spells it out. A link set on a beat holds for every beat after it; link: ~ takes it away.',
