@@ -14,7 +14,8 @@ import {parseScene, passageCover, passageLanguages} from '@sliders/scene-schema'
 import {
 	beatParts,
 	matchPassageName,
-	assetlessEntityIds
+	assetlessEntityIds,
+	groupRefs
 } from '@sliders/scene-types';
 import type {MusicSpec, SceneStep, Scene} from '@sliders/scene-types';
 import type {SceneAssetRefs} from './bundle.types';
@@ -115,6 +116,11 @@ function addScene(
 	add(sets.assetRefs, scene.bg);
 
 	for (const [id, entity] of Object.entries(scene.entities)) {
+		// Before the skip: a group has no art of its own, its pictures do.
+		for (const ref of groupRefs(entity)) {
+			add(sets.assetRefs, ref);
+		}
+
 		if (!entity || videos.has(id)) {
 			continue; // A null patch is a removal too.
 		}

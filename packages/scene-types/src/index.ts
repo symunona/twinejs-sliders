@@ -11,6 +11,7 @@
 
 import type {WalkArea} from './walk';
 import type {EntityCrop} from './crop';
+import type {GroupMember} from './group';
 import type {EntityGrade} from './grade';
 import type {EmitPatch, ParticleSpec} from './particles';
 
@@ -256,6 +257,11 @@ export interface StageEntity {
 	 * State, like `stretch`: a later beat's crop replaces this one whole, `crop: ~` clears it.
 	 */
 	crop?: EntityCrop;
+	/**
+	 * Several pictures drawn as this one entity. Absent = an ordinary sprite, drawn from
+	 * `ref`; present = `ref` names nothing. Set on the entry, never by a beat. See `group.ts`.
+	 */
+	group?: GroupMember[];
 	/**
 	 * A motion the sprite plays on its own — the backdrop's `fx:` presets, on any entity:
 	 * `motion: scroll_infinite_left` on a row of hills is one parallax layer, and several
@@ -2470,6 +2476,7 @@ export * from './bubble-fonts';
 export * from './walk';
 export * from './scene-transition';
 export * from './crop';
+export * from './group';
 export * from './grade';
 export * from './particles';
 export * from './video-source';

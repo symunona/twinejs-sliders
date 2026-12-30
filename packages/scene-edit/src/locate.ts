@@ -80,7 +80,9 @@ export const ENTITY_KEY_ORDER = [
 	'link',
 	'highlight',
 	// Last of all: whether the entity is there at all, read once its look is known.
-	'if'
+	'if',
+	// Longer than all the others together.
+	'group'
 ] as const;
 
 export type NodeRange = [number, number, number];

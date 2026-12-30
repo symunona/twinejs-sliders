@@ -14,7 +14,7 @@
  */
 
 import {addEntities, applyEdit} from '@sliders/scene-edit';
-import {LAYER_BASELINE} from '@sliders/scene-types';
+import {LAYER_BASELINE, cloneMember} from '@sliders/scene-types';
 import type {
 	EntityId,
 	EntityKind,
@@ -92,6 +92,7 @@ function entityPatch(
 		patch.stretch = {...authored.stretch};
 	}
 	if (authored.crop) patch.crop = {...authored.crop};
+	if (authored.group) patch.group = authored.group.map(cloneMember);
 	if (authored.rot) patch.rot = authored.rot;
 	if (authored.steps?.length) {
 		patch.pose = stepsPatch(authored);
@@ -205,6 +206,11 @@ export function pasteWrites(
 
 		used.push(id);
 		renamed.set(entry.id, id);
+
+		// A group's ref is only its own name: under a new one it would read as an asset.
+		if (patch.group) {
+			patch.ref = id;
+		}
 
 		if (parent) {
 			patch.of = parent;

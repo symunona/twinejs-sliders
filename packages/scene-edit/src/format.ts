@@ -13,9 +13,11 @@ import {
 	TEXT_KEYS,
 	CROP_KEYS,
 	GRADE_KEYS,
+	GROUP_MEMBER_KEYS,
 	LAYER_BASELINE,
 	type EntityLink,
 	type GradeMap,
+	type GroupMember,
 	type Vec2
 } from '@sliders/scene-types';
 
@@ -167,6 +169,21 @@ export function formatValue(
 		}
 
 		return formatScalar(value.to);
+	}
+
+	// A group is a list in the model and a map by name in the text.
+	if (key === 'group' && Array.isArray(value)) {
+		const members = (value as GroupMember[]).map(member => {
+			const parts = GROUP_MEMBER_KEYS.filter(
+				name =>
+					member[name] !== undefined &&
+					!(name === 'ref' && member.ref === member.id)
+			).map(name => `${name}: ${formatValue(name, member[name], {relative: true})}`);
+
+			return `${formatScalar(member.id)}: {${parts.join(', ')}}`;
+		});
+
+		return `{${members.join(', ')}}`;
 	}
 
 	// Items flowed, not scalar'd: a step list (`pose: [{name: walk_1, dur: 0.1}]`) has maps

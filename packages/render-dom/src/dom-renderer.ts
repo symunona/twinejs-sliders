@@ -17,6 +17,7 @@ import type {
 	Camera,
 	Character,
 	EntityCrop,
+	GroupMember,
 	EntityId,
 	EntityText,
 	Frac2,
@@ -47,6 +48,7 @@ import {
 	DEFAULT_ORIGIN,
 	PLACEHOLDER_SIZE,
 	PLACEHOLDER_PROP,
+	PROP_DESIGN_HEIGHT,
 	Rect,
 	SpriteMetrics,
 	StageBox,
@@ -204,6 +206,8 @@ interface EntityRecord {
 	placed?: Placement;
 	/** The box a running zoom is drawn in, in px. Unset at rest. See `startZoom`. */
 	zoomBox?: {width: number; height: number};
+	/** A `group:`'s pictures, by their name in it. Each drawn by the code that draws a sprite. */
+	members?: Map<string, EntityRecord>;
 	/** Takes `data-crop` off once a beat has glided back to the whole picture. */
 	cropTimer?: ReturnType<typeof setTimeout>;
 	/** The outgoing picture of a grade cross-fade, and the hold on its old filter. */
@@ -249,6 +253,8 @@ interface ResolvedEntity {
 	loop?: PoseLoop;
 	/** Identity of `steps`. Changes only when the list as written does. */
 	animKey?: string;
+	/** The pictures of a `group:`, in paint order. Set = it has no picture of its own. */
+	members?: ResolvedEntity[];
 }
 
 /**
@@ -258,7 +264,7 @@ interface ResolvedEntity {
 function cropOf(res: ResolvedEntity): EntityCrop | undefined {
 	const crop = res.entity.crop;
 
-	return !crop || cropIsWhole(crop) || !(crop.w > 0 && crop.h > 0) || res.meta?.particles
+	return !crop || res.members || cropIsWhole(crop) || !(crop.w > 0 && crop.h > 0) || res.meta?.particles
 		? undefined
 		: crop;
 }
@@ -295,6 +301,17 @@ function applySceneStep(entity: StageEntity, step: SceneStep): StageEntity {
 		opacity: step.opacity ?? entity.opacity,
 		rot: step.rot ?? entity.rot,
 		scale: step.scale ?? entity.scale
+	};
+}
+
+/** A group's picture as the entity the sprite code draws. */
+function memberEntity(member: GroupMember): StageEntity {
+	return {
+		...member,
+		flip: member.flip ?? false,
+		kind: 'prop',
+		opacity: member.opacity ?? 1,
+		scale: member.scale ?? 1
 	};
 }
 
@@ -1055,6 +1072,15 @@ export class DomRenderer implements Renderer {
 	 * when the character is missing; `auto` only falls through.
 	 */
 	private async resolveEntity(entity: StageEntity): Promise<ResolvedEntity> {
+		if (entity.group?.length) {
+			return {
+				entity,
+				members: await Promise.all(
+					entity.group.map(member => this.resolveEntity(memberEntity(member)))
+				)
+			};
+		}
+
 		// Words and linked videos have no asset: the ref is never looked up.
 		if (entity.text?.say !== undefined) {
 			return {
@@ -1741,6 +1767,15 @@ export class DomRenderer implements Renderer {
 		duration = 0,
 		ease = cssEase(undefined, 'pose')
 	): void {
+		if (res.members) {
+			this.syncMembers(rec, res);
+			return;
+		}
+
+		if (rec.members) {
+			this.dropMembers(rec);
+		}
+
 		const wantsPlaceholder = !!res.placeholderLabel;
 
 		if (wantsPlaceholder) {
@@ -1806,6 +1841,159 @@ export class DomRenderer implements Renderer {
 		rec.img = img;
 		rec.assetId = res.assetId;
 		rec.url = res.url;
+	}
+
+	/**
+	 * A `group:`'s pictures, inside the group's own art.
+	 *
+	 * INSIDE is the feature: the box's opacity fades them as one flat picture (overlaps never
+	 * show through), its `drop-shadow` glows round all of them, one link covers them, and a
+	 * spin, a grade or a motion on the group works because each acts on the art or the box.
+	 *
+	 * Placed in PERCENT of the box, so a group that moves, grows or is mid-zoom needs none of
+	 * this again. Nothing animates here: a beat cannot reach a member.
+	 */
+	private syncMembers(rec: EntityRecord, res: ResolvedEntity): void {
+		if (!rec.members) {
+			rec.video?.stop();
+			rec.video = undefined;
+			rec.art.replaceChildren();
+			rec.img = undefined;
+			rec.assetId = undefined;
+			rec.url = undefined;
+			rec.placeholderLabel = undefined;
+			rec.placeholderId = undefined;
+			rec.members = new Map();
+		}
+
+		const members = rec.members;
+		const layout = this.groupLayout(res.members!);
+		const wanted = new Set(res.members!.map(member => member.entity.id));
+		const percent = (part: number, whole: number) =>
+			`${whole > 0 ? (part / whole) * 100 : 0}%`;
+
+		for (const [id, member] of members) {
+			if (!wanted.has(id)) {
+				this.dropGrade(member);
+				member.el.remove();
+				members.delete(id);
+			}
+		}
+
+		res.members!.forEach((memberRes, index) => {
+			const {entity} = memberRes;
+			const {metrics, x, y} = layout.members[index];
+			let member = members.get(entity.id);
+
+			if (!member) {
+				const el = this.el('div', 'sliders-entity sliders-member');
+				const art = this.el('div', 'sliders-entity-art');
+
+				el.dataset.memberId = entity.id;
+				// Fills its box: that has the picture's own shape, until the whole group is squeezed.
+				el.dataset.stretch = '';
+				el.appendChild(art);
+				member = {
+					art,
+					el,
+					entity,
+					exiting: false,
+					id: entity.id,
+					metrics,
+					rect: {height: 0, left: 0, top: 0, width: 0}
+				};
+				members.set(entity.id, member);
+			}
+
+			const grown = res.entity.scale * (res.entity.stretch?.y ?? 1);
+
+			member.entity = entity;
+			member.res = memberRes;
+			member.metrics = {
+				...metrics,
+				height: metrics.height * grown,
+				width: metrics.width * grown
+			};
+			this.setContent(member, memberRes);
+			this.applyPoseFit(member, memberRes);
+			this.applyEffect(member, memberRes);
+			this.syncCrop(member, 0, 'linear');
+			this.syncGrade(member, entity, 0);
+
+			const {origin} = metrics;
+			const {style} = member.el;
+
+			style.left = percent(x - origin.x * metrics.width - layout.left, layout.width);
+			style.top = percent(y - origin.y * metrics.height - layout.top, layout.height);
+			style.width = percent(metrics.width, layout.width);
+			style.height = percent(metrics.height, layout.height);
+			style.transformOrigin = `${origin.x * 100}% ${origin.y * 100}%`;
+			style.transform = `rotate(${entity.rot ?? 0}deg) scaleX(${entity.flip ? -1 : 1})`;
+			style.opacity = String(clamp01(entity.opacity));
+
+			// DOM order is paint order. Moved only when it is wrong: a moved picture reloads.
+			if (rec.art.children[index] !== member.el) {
+				rec.art.insertBefore(member.el, rec.art.children[index] ?? null);
+			}
+		});
+	}
+
+	/** No group any more: its pictures go, and `setContent` draws the entity's own. */
+	private dropMembers(rec: EntityRecord): void {
+		for (const member of rec.members?.values() ?? []) {
+			this.dropGrade(member);
+		}
+
+		rec.members = undefined;
+		rec.art.replaceChildren();
+	}
+
+	/**
+	 * Where a group's pictures stand at the group's `scale: 1`, in BOX px from its `at`, and the
+	 * box round them as they are seen: turned, flipped, cropped.
+	 */
+	private groupLayout(resolved: ResolvedEntity[]): Rect & {
+		members: {metrics: SpriteMetrics; x: number; y: number}[];
+	} {
+		let left = Infinity;
+		let top = Infinity;
+		let right = -Infinity;
+		let bottom = -Infinity;
+		const members = resolved.map(res => {
+			const {at, flip, rot} = res.entity;
+			const metrics = this.metricsFor(res);
+			const {height, origin, width} = metrics;
+			const x = (at.x * this.box.width) / 2;
+			const y = (-at.y * this.box.height) / 2;
+			const rect = {
+				height,
+				left: x - origin.x * width,
+				top: y - origin.y * height,
+				width
+			};
+
+			for (const corner of [
+				{x: 0, y: 0},
+				{x: 1, y: 0},
+				{x: 1, y: 1},
+				{x: 0, y: 1}
+			]) {
+				const p = rotatePoint(
+					anchorPointInRect(rect, origin, corner, flip),
+					{x, y},
+					rot ?? 0
+				);
+
+				left = Math.min(left, p.x);
+				top = Math.min(top, p.y);
+				right = Math.max(right, p.x);
+				bottom = Math.max(bottom, p.y);
+			}
+
+			return {metrics, x, y};
+		});
+
+		return {height: bottom - top, left, members, top, width: right - left};
 	}
 
 	private makeImage(url: string): HTMLImageElement {
@@ -2148,6 +2336,10 @@ export class DomRenderer implements Renderer {
 
 	/** Let go of everything a grade holds. For an entity leaving for good. */
 	private dropGrade(rec: EntityRecord): void {
+		for (const member of rec.members?.values() ?? []) {
+			this.dropGrade(member);
+		}
+
 		this.finishGradeGhost(rec);
 		rec.grade?.release();
 		rec.grade = undefined;
@@ -2167,6 +2359,11 @@ export class DomRenderer implements Renderer {
 
 		const art = rec.character?.size ?? rec.res?.meta;
 		let scale = 1;
+
+		// Several files, no pixel size of its own: a design pixel at its scale.
+		if (rec.res?.members) {
+			scale = (this.box.height / PROP_DESIGN_HEIGHT) * rec.entity.scale;
+		}
 
 		if (art && art.w > 0 && art.h > 0) {
 			if (rec.entity.fit) {
@@ -2213,6 +2410,21 @@ export class DomRenderer implements Renderer {
 	}
 
 	private uniformMetricsFor(res: ResolvedEntity): SpriteMetrics {
+		// The box round its pictures. `at` is where the author put it among them, so the
+		// origin is a place in that box — or beside it — and not a middle or a floor.
+		if (res.members) {
+			const {height, left, top, width} = this.groupLayout(res.members);
+
+			return {
+				height: height * res.entity.scale,
+				origin: {
+					x: width > 0 ? -left / width : 0.5,
+					y: height > 0 ? -top / height : 0.5
+				},
+				width: width * res.entity.scale
+			};
+		}
+
 		// A resolved character decides this, not the declared kind: an `auto` entity that
 		// found a character is a character, whatever the parser was able to say about it.
 		// A linked video is neither.
@@ -3136,6 +3348,7 @@ export class DomRenderer implements Renderer {
 		for (const rec of this.entities.values()) {
 			rec.metrics = this.metricsFor({
 				entity: rec.entity,
+				members: rec.res?.members,
 				character: rec.character,
 				meta: rec.entity.text?.say !== undefined
 					? textMeta(rec.entity.text)
@@ -3145,6 +3358,11 @@ export class DomRenderer implements Renderer {
 					? undefined
 					: this.metaCache.get(rec.entity.ref)
 			});
+
+			if (rec.res?.members) {
+				this.syncMembers(rec, {...rec.res, entity: rec.entity});
+			}
+
 			this.layout(rec, 0);
 		}
 

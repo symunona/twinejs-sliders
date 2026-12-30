@@ -132,6 +132,9 @@ These are prose and structure. Typing them is faster than any widget, and a beat
 whole second product. Selecting an entity **highlights its beat lines** in the text — that's
 the connection, and it's enough.
 
+`group:` on an entity: moved, resized, linked as one object. Its pictures: only in `</>`. Double click
+does nothing on it (several files, none is "the" one).
+
 ## Snapping and guides
 
 | Guide | |

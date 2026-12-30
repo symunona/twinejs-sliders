@@ -719,7 +719,8 @@ export const StageSelectionControls: React.FC<
 					/>
 				</div>
 			)}
-			{onFit && (
+			{/* A group has no picture of its own to fit to the stage. */}
+			{onFit && !entities.some(entity => entity.group) && (
 				<TextSelect
 					onChange={event =>
 						event.target.value !== MIXED &&

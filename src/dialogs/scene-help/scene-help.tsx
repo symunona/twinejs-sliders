@@ -47,6 +47,7 @@ import {
 	TEXT_KEYS,
 	VIDEO_KEYS,
 	GRADE_KEYS,
+	GROUP_MEMBER_KEYS,
 	MUSIC_DEFAULT_FADE,
 	MUSIC_MAIN_TRACK,
 	POSE_LOOPS,
@@ -130,6 +131,9 @@ const ENTITY_HELP: KeyHelp<typeof ENTITY_KEYS> = {
 	stretch:
 		'Squeeze: [x, y] multipliers on top of scale:, about the same origin — stretch: [1.4, 1] is wider, [1, 0.8] squatter. The edge handles on the stage write it; the selection row\u2019s reset button takes it away.',
 	crop: 'Shows a part of the picture, the file stays whole: {x, y, w, h} in fractions of it, from the top left. crop: {x: 0.25, w: 0.5} is the middle half. at:, scale:, rot: and flip: then act on the visible part. crop: ~ shows all again.',
+	group: `Several pictures drawn as one entity: group: {logo: {ref: kahoot-logo, at: [0, 0]}, hand: {ref: tap-hand, at: [0.1, -0.05]}}. at: is measured from the group, the last one is on top. Everything else on the entry and on beats — at:, scale:, rot:, opacity:, link:, z: — is about the whole group. A picture takes ${GROUP_MEMBER_KEYS.join(
+		', '
+	)}. No group inside a group.`,
 	motion: `A motion the entity plays by itself — the backdrop\u2019s fx: presets on any sprite or plane: ${BG_MOTIONS.join(
 		', '
 	)}. motion: {id: scroll_infinite_left, speed: 12} sets the seconds per cycle. Several planes at different z: and speeds are a parallax stack. motion: ~ stops it.`,

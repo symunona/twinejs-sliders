@@ -193,6 +193,17 @@ function entityEntry(
 	}
 
 	posesIn(text, pair.value, ref?.value ?? id?.value ?? '', out);
+
+	// The pictures of a group: entries of the same shape, one level down.
+	if (isMap(pair.value)) {
+		for (const own of (pair.value as YAMLMap).items) {
+			if (keyOf(own) === 'group' && isMap(own.value)) {
+				for (const member of (own.value as YAMLMap).items) {
+					entityEntry(text, member, out);
+				}
+			}
+		}
+	}
 }
 
 /** `bg: cellar` and `bg: {id: cellar, fx: parallax_left}` both name one backdrop. */

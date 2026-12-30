@@ -52,6 +52,7 @@ import {
 	EASE_NAMES,
 	ENTITY_FITS,
 	CROP_KEYS,
+	GROUP_MEMBER_KEYS,
 	GRADE_MAP_KEYS,
 	POSE_LOOPS,
 	LAYERS,
@@ -546,6 +547,10 @@ function keySlotFor(chain: string[]): HintSlot | undefined {
 	switch (parent) {
 		case 'links':
 			return keys('link', LINK_KEYS);
+
+		// `group: {logo: {` — one picture of a group.
+		case 'group':
+			return keys('groupMember', GROUP_MEMBER_KEYS);
 
 		// A keyed track: `music: {mellow: {` — one track's keys.
 		case 'music':

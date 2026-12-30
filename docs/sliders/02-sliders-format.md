@@ -330,6 +330,7 @@ beats:
 | `rot` | tilt, degrees CLOCKWISE, about the same origin `scale` grows about. Negative leans the other way. Absent = 0. |
 | `stretch` | squeeze. `[x, y]` multipliers on top of `scale`, same origin. Absent = `[1, 1]`. Both > 0. See Squeeze. |
 | `crop` | show a part of the picture: `{x, y, w, h}` in fractions of it. File stays whole. `crop: ~` clears. See Crop. |
+| `group` | several pictures drawn as this one entity. See Group. |
 | `motion` | the backdrop's `fx:` presets on any entity. Token or `{id, speed}`. `motion: ~` stops. See Motion. |
 | `locked` | editor only. `true` = stage pointer never picks it up. Caret still selects. Player ignores. |
 | `pose` | which named pose of the character (D5). A list animates: see Poses. |
@@ -521,6 +522,39 @@ File never changes. One asset, many crops. Replace the asset = replaced in all o
 | Beats | inherited. A new `crop:` replaces the old one whole. `crop: ~` clears. Timed + eased as `scale`, glides. |
 | Editor | no control yet. Handles, copy, save keep the key. Match bg samples the whole picture. |
 | Not this | asset editor's Crop: bakes a new file, all uses change. |
+
+### Group — `group:`
+
+```yaml
+props:
+  quiz:
+    at: [0.6, -0.4]
+    link: https://hoot.tmpx.space/k/123
+    group:
+      logo: {ref: kahoot-logo, at: [0, 0]}
+      hand: {ref: tap-hand, at: [0.1, -0.05], rot: 12}
+beats:
+  - quiz: {opacity: 0, dur: 1}      # both, as one picture
+```
+
+One entity, several pictures. Each stays its own asset: replace `kahoot-logo` = replaced everywhere.
+
+| | |
+|---|---|
+| Picture takes | `ref` (default = its name) `at` `scale` `stretch` `crop` `rot` `flip` `opacity` `grade`. Other entity key = error. |
+| Picture's `at` | offset from the group's `at`, stage units, at the group's `scale: 1`. Bare number = x, y level. |
+| Paint order | as written, last on top. No `z` inside. |
+| Group takes | all else: `at` `of` `scale` `stretch` `rot` `flip` `opacity` `z` `grade` `motion` `link` `highlight` `if` `locked`. |
+| Does nothing on it | `ref` `pose` `crop` `fit` `emit` `video` `text`. Warned. |
+| Turns, grows about | its own `at`. Put it in the middle for a zoom in place. |
+| Fade | flat: overlapping pictures never show through each other. |
+| Link, glow, pointer | one, on the box round all pictures. |
+| Beats | move, fade, link the group. Can't reach a picture: `group:` on a beat = error. |
+| Levels | two: group > pictures. Group in a group = error. |
+| `from:` | inherited. Stated again = replaced whole. |
+| Not in one | characters, `text:`, videos, particle emitters. |
+| `stretch` with turned pictures | approximate: each picture is squeezed along its own axes. |
+| Editor | one object: select, drag, resize, turn, fade, link, copy, layers. What is in it: edit in `</>`. |
 
 ### Motion — `motion:`
 

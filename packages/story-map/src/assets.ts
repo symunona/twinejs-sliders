@@ -28,7 +28,8 @@ import {
 	poseAssets,
 	splitPoseImage,
 	upgradeCharacter,
-	assetlessEntityIds
+	assetlessEntityIds,
+	groupRefs
 } from '@sliders/scene-types';
 import type {AssetMetaRow, Manifest} from './types';
 
@@ -372,6 +373,11 @@ export function resolveSceneAssets(
 		pushMusic(current.music, '', inherited);
 
 		for (const [id, patch] of Object.entries(current.entities ?? {})) {
+			// Before the skip: a group has no art of its own, its pictures do.
+			for (const ref of groupRefs(patch)) {
+				push(rowFor(catalog, ref, `props/${id} group`, id, inherited, 'object'));
+			}
+
 			if (patch === null || videos.has(id)) {
 				continue;
 			}

@@ -24,6 +24,7 @@ import {
 	IconLock,
 	IconLockOpen,
 	IconPhoto,
+	IconStack2,
 	IconUser
 } from '@tabler/icons';
 import classNames from 'classnames';
@@ -118,6 +119,10 @@ function KindIcon({row}: {row: LayerRow}) {
 		return <IconPhoto />;
 	}
 
+	if (row.pictures !== undefined) {
+		return <IconStack2 />;
+	}
+
 	switch (row.kind) {
 		case 'cast':
 			return <IconUser />;
@@ -131,6 +136,10 @@ function KindIcon({row}: {row: LayerRow}) {
 function kindLabel(row: LayerRow): string {
 	if (row.plane) {
 		return 'dialogs.passageEdit.scenePreview.layers.kindPlane';
+	}
+
+	if (row.pictures !== undefined) {
+		return 'dialogs.passageEdit.scenePreview.layers.kindGroup';
 	}
 
 	switch (row.kind) {
@@ -492,6 +501,13 @@ export const LayersPanel: React.FC<LayersPanelProps> = props => {
 								</span>
 								<span className="layers-panel-label">
 									<span className="layers-panel-id">{row.id}</span>
+									{row.pictures !== undefined && (
+										<span className="layers-panel-ref">
+											{t('dialogs.passageEdit.scenePreview.layers.pictures', {
+												count: row.pictures
+											})}
+										</span>
+									)}
 									{row.ref && row.ref !== row.id && (
 										<span className="layers-panel-ref">{row.ref}</span>
 									)}

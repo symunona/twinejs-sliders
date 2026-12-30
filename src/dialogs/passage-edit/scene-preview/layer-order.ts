@@ -60,6 +60,8 @@ export interface LayerRow {
 	/** `fit:` set — a full-bleed plane rather than a sprite. */
 	plane: boolean;
 	locked: boolean;
+	/** `group:` set — how many pictures it draws. */
+	pictures?: number;
 	/** `of`, as the author wrote it. */
 	parent?: EntityId;
 }
@@ -103,6 +105,7 @@ function rankBackFirst(stage: Stage): Ranked[] {
 			locked: !!entity.locked,
 			plane: !!entity.fit,
 			ref: entity.ref,
+			...(entity.group ? {pictures: entity.group.length} : {}),
 			// Same arithmetic as render-dom's `resolveZ`, which `sortByZ` just ranked on.
 			z:
 				typeof z === 'number' && Number.isFinite(z) ? z : (1 - (at.y ?? 0)) / 2,

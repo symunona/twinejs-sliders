@@ -150,6 +150,13 @@ function scanBody(
 		if (key === 'ref' || (key === 'of' && !shadowed)) {
 			collect(pair.value, id, to, !!map.flow, targets);
 		}
+
+		// The pictures of a group. Names of their own: a shadowed entity id says nothing here.
+		if (key === 'group' && isMap(pair.value)) {
+			for (const member of (pair.value as YAMLMap).items as Pair<unknown, unknown>[]) {
+				scanEntry(member, id, to, !!(pair.value as YAMLMap).flow, false, targets);
+			}
+		}
 	}
 }
 

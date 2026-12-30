@@ -1,3 +1,4 @@
+import {groupRefs} from '@sliders/scene-types';
 import type {EntityId, Stage, StageEntity} from '@sliders/scene-types';
 import {drawnPoseImages} from '@sliders/story-map';
 import type {AssetCatalog} from '@sliders/story-map';
@@ -24,6 +25,14 @@ function heavyEntity(
 	// Linked, or words: no picture of ours.
 	if (entity.video || entity.text) {
 		return undefined;
+	}
+
+	if (entity.group) {
+		return heaviest(
+			groupRefs(entity).flatMap(
+				ref => catalog.byId.get(ref) ?? catalog.byName.get(ref) ?? []
+			)
+		);
 	}
 
 	const character =

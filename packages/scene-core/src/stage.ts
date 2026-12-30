@@ -7,6 +7,7 @@
 
 import {
 	LAYER_BASELINE,
+	cloneMember,
 	mergeEmit,
 	mergeGrade,
 	normalizeEmit,
@@ -59,6 +60,7 @@ export function cloneEntity(entity: StageEntity): StageEntity {
 		...(entity.text ? {text: {...entity.text}} : {}),
 		...(entity.stretch ? {stretch: cloneVec(entity.stretch)} : {}),
 		...(entity.crop ? {crop: {...entity.crop}} : {}),
+		...(entity.group ? {group: entity.group.map(cloneMember)} : {}),
 		...(entity.motion ? {motion: {...entity.motion}} : {})
 	};
 }
@@ -160,6 +162,11 @@ export function mergePatch(
 		next.stretch = cloneVec(patch.stretch);
 	}
 
+	// Whole: a scene that lists the pictures lists all of them.
+	if (patch.group !== undefined) {
+		next.group = patch.group.map(cloneMember);
+	}
+
 	// Whole, not per key: half of another crop is no crop anybody chose.
 	if (patch.crop !== undefined) {
 		next.crop = patch.crop === null ? undefined : {...patch.crop};
@@ -243,6 +250,7 @@ export function materialize(id: string, patch: EntityPatch): StageEntity {
 		// No default for these: absent is the identity (own aspect, whole, still, unlocked).
 		stretch: patch.stretch && cloneVec(patch.stretch),
 		...(patch.crop ? {crop: {...patch.crop}} : {}),
+		...(patch.group ? {group: patch.group.map(cloneMember)} : {}),
 		motion: patch.motion ? {...patch.motion} : undefined,
 		locked: patch.locked,
 		steps: patch.steps && cloneSteps(patch.steps),

@@ -34,6 +34,8 @@ import {
 	EASE_NAMES,
 	ENTITY_FITS,
 	CROP_KEYS,
+	GROUP_IGNORES,
+	GROUP_MEMBER_KEYS,
 	GRADE_KEYS,
 	GRADE_MAP_KEYS,
 	GRADE_RANGES,
@@ -80,6 +82,7 @@ import {
 	type Camera,
 	type EntityFit,
 	type EntityCrop,
+	type GroupMember,
 	type EntityGrade,
 	type EntityKind,
 	type GradeKey,
@@ -141,6 +144,7 @@ export const ENTITY_KEYS = [
 	'scale',
 	'stretch',
 	'crop',
+	'group',
 	'rot',
 	'pose',
 	'poseLoop',
@@ -1943,6 +1947,90 @@ function parseSceneSteps(
 }
 
 /**
+ * `group: {logo: {ref: kahoot-logo, at: [0, 0]}, hand: {at: [0.1, -0.05]}}` — pictures by
+ * name, drawn in this order. A name with no `ref:` is the asset's own, as on an entry.
+ */
+function parseGroup(ctx: Ctx, node: unknown): GroupMember[] | undefined {
+	const hint =
+		'group: {logo: {ref: kahoot-logo, at: [0, 0]}, hand: {ref: tap-hand, at: [0.1, -0.05]}}. at: is measured from the group.';
+
+	if (!isMap(node) || (node as YAMLMap).items.length === 0) {
+		addError(ctx, 'bad-value', 'group must be a map of pictures.', node, {hint});
+		return undefined;
+	}
+
+	const out: GroupMember[] = [];
+
+	for (const pair of (node as YAMLMap).items as Pair<unknown, unknown>[]) {
+		const id = keyName(pair);
+
+		if (id === undefined) {
+			addError(ctx, 'bad-value', 'Names in a group must be plain text.', pair.key);
+			continue;
+		}
+
+		if (!isMap(pair.value)) {
+			addError(
+				ctx,
+				'bad-value',
+				`'${id}' must be a map of properties, e.g. {at: [0, 0]}.`,
+				pair.value ?? pair.key,
+				{hint}
+			);
+			continue;
+		}
+
+		const map = pair.value as YAMLMap;
+		const own = new YAMLMap();
+
+		own.range = map.range;
+		// What a member cannot have never reaches the shared body: a `link:` read there would
+		// be registered as a way out of the scene.
+		own.items = (map.items as Pair<unknown, unknown>[]).filter(item => {
+			const key = keyName(item);
+
+			if (key === undefined || (GROUP_MEMBER_KEYS as readonly string[]).includes(key)) {
+				return true;
+			}
+
+			if (key === 'group') {
+				addError(ctx, 'bad-value', 'A group cannot hold another group.', item.key, {
+					hint: 'Put its pictures straight into this one.'
+				});
+			} else if ((ENTITY_KEYS as readonly string[]).includes(key)) {
+				addError(ctx, 'bad-value', `'${key}' does not work on a picture in a group.`, item.key, {
+					hint: `Put ${key}: on the group, or take the picture out of it.`
+				});
+			} else {
+				addError(ctx, 'unknown-key', `Unknown key '${key}'.`, item.key, {
+					...keyFix(key, GROUP_MEMBER_KEYS)
+				});
+			}
+
+			return false;
+		});
+
+		const body = parseEntityBody(ctx, own, false, undefined, true);
+		const {at, crop, flip, grade, opacity, rot, scale, stretch} = body.patch;
+
+		out.push({
+			at: at ?? {x: 0, y: 0},
+			id,
+			ref: body.ref ?? id,
+			...(scale !== undefined ? {scale} : {}),
+			...(stretch ? {stretch} : {}),
+			...(crop ? {crop} : {}),
+			...(rot !== undefined ? {rot} : {}),
+			...(flip !== undefined ? {flip} : {}),
+			...(opacity !== undefined ? {opacity} : {}),
+			...(grade ? {grade} : {})
+		});
+	}
+
+	return out.length > 0 ? out : undefined;
+}
+
+/**
  * The shared body of `cast:`/`props:` entries and of beat patches. `allowSay` is what
  * separates the two: `say:` is only meaningful inside a beat.
  */
@@ -1950,7 +2038,8 @@ function parseEntityBody(
 	ctx: Ctx,
 	map: YAMLMap,
 	allowSay: boolean,
-	selfId?: string
+	selfId?: string,
+	inGroup = false
 ): EntityBody {
 	const body: EntityBody = {patch: {}};
 	const valid = allowSay
@@ -1969,7 +2058,7 @@ function parseEntityBody(
 			// `04` (see asSourceString), and the baseline has to agree with what `of:` took.
 			isScalar(pair.value)
 	);
-	const baseline = relative ? 0 : LAYER_BASELINE;
+	const baseline = relative || inGroup ? 0 : LAYER_BASELINE;
 
 	for (const pair of map.items as Pair<unknown, unknown>[]) {
 		const key = keyName(pair);
@@ -2339,6 +2428,23 @@ function parseEntityBody(
 
 				if (crop) {
 					body.patch.crop = crop;
+				}
+
+				break;
+			}
+
+			case 'group': {
+				if (allowSay) {
+					addError(ctx, 'bad-value', 'A beat cannot change what is in a group.', pair.key, {
+						hint: 'group: goes on the entry under props:. A beat moves, fades or links the whole group.'
+					});
+					break;
+				}
+
+				const group = parseGroup(ctx, pair.value);
+
+				if (group) {
+					body.patch.group = group;
 				}
 
 				break;
@@ -2948,6 +3054,28 @@ function parseEntityMap(
 		}
 
 		const body = parseEntityBody(ctx, pair.value as YAMLMap, false, id);
+
+		if (body.patch.group) {
+			for (const own of (pair.value as YAMLMap).items as Pair<unknown, unknown>[]) {
+				const key = keyName(own);
+
+				if (key !== undefined && (GROUP_IGNORES as readonly string[]).includes(key)) {
+					addError(ctx, 'bad-value', `'${key}' does nothing on a group.`, own.key, {
+						hint: 'It belongs to one picture. A group is made of those under group:.',
+						severity: 'warning'
+					});
+
+					if (key === 'ref') {
+						delete body.ref;
+					} else {
+						delete body.patch[key as keyof typeof body.patch];
+					}
+				}
+			}
+
+			delete body.patch.steps;
+		}
+
 		const patch: EntityPatch = {kind, ref: body.ref ?? id, ...body.patch};
 
 		if (typeof body.patch.of === 'string') {

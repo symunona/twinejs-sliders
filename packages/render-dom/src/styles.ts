@@ -411,6 +411,13 @@ ${Object.entries(HIGHLIGHT_PRESETS)
 	-webkit-user-drag: none;
 }
 
+/* A picture of a group:. Placed by the renderer in percent of the group's box, so it moves and
+   grows with it and has nothing to animate. */
+.sliders-member {
+	transition: none;
+	will-change: auto;
+}
+
 /* A linked video (video-host.ts): fills its box like a picture, letterboxed. Takes the
    pointer only when it has controls to press; otherwise a click goes through to the stage. */
 .sliders-video {

@@ -615,7 +615,8 @@ describe('half-typed and malformed input', () => {
 			motion: {id: 'scroll_infinite_left', speed: 12},
 			text: {say: 'NO ENTRY', as: 'caption', w: 0.3, indent: [[0.8, 2.4], null]},
 			locked: true,
-			z: 2
+			z: 2,
+			group: [{at: {x: 0.1, y: 0}, crop: {h: 1, w: 0.5, x: 0, y: 0}, id: 'mug', ref: 'mug'}]
 		};
 		const written = write(
 			PATCH_FIXTURE,
@@ -633,6 +634,7 @@ describe('half-typed and malformed input', () => {
 		expect(entry.scale).toBe(0.8);
 		expect(entry.crop).toEqual({h: 0.5, w: 0.8, x: -0.1, y: 0.25});
 		expect(entry.text?.indent).toEqual([[0.8, 2.4], null]);
+		expect(entry.group).toEqual({mug: {at: 0.1, crop: {x: 0, y: 0, w: 0.5, h: 1}}});
 	});
 });
 

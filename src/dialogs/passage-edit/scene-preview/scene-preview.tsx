@@ -2074,7 +2074,10 @@ export const ScenePreview: React.FC<ScenePreviewProps> = ({
 	}
 
 	function handleOpenEntity(id: EntityId) {
-		const ref = stage.entities?.[id]?.ref?.trim();
+		// A group is made of several files: none of them is "the" one to open.
+		const ref = stage.entities?.[id]?.group
+			? undefined
+			: stage.entities?.[id]?.ref?.trim();
 
 		if (!ref) {
 			return;
