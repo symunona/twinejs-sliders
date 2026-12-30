@@ -16,6 +16,7 @@ import type {
 	AssetResolver,
 	Camera,
 	Character,
+	EntityCrop,
 	EntityId,
 	EntityText,
 	Frac2,
@@ -35,6 +36,7 @@ import {
 	FIT_Z,
 	VIDEO_SIZE,
 	bgMotionTiles,
+	cropIsWhole,
 	cssEase,
 	emitBox,
 	resolveEmit,
@@ -202,6 +204,8 @@ interface EntityRecord {
 	placed?: Placement;
 	/** The box a running zoom is drawn in, in px. Unset at rest. See `startZoom`. */
 	zoomBox?: {width: number; height: number};
+	/** Takes `data-crop` off once a beat has glided back to the whole picture. */
+	cropTimer?: ReturnType<typeof setTimeout>;
 	/** The outgoing picture of a grade cross-fade, and the hold on its old filter. */
 	gradeGhost?: {
 		el: HTMLDivElement;
@@ -245,6 +249,18 @@ interface ResolvedEntity {
 	loop?: PoseLoop;
 	/** Identity of `steps`. Changes only when the list as written does. */
 	animKey?: string;
+}
+
+/**
+ * The part of the picture this entity shows, or undefined for all of it. An emitter has no
+ * picture to crop: its asset is a preset.
+ */
+function cropOf(res: ResolvedEntity): EntityCrop | undefined {
+	const crop = res.entity.crop;
+
+	return !crop || cropIsWhole(crop) || !(crop.w > 0 && crop.h > 0) || res.meta?.particles
+		? undefined
+		: crop;
 }
 
 /** One step of a resolved list. `res.entity` is the entity as this step stages it. */
@@ -604,8 +620,17 @@ export class DomRenderer implements Renderer {
 		}
 
 		const frac = this.anchorFraction(rec, anchor);
+		const crop = rec.res && cropOf(rec.res);
 
-		return frac ? this.pointOf(rec, frac) : null;
+		// An anchor is pinned on the whole picture, the box is only the part that shows.
+		return frac
+			? this.pointOf(
+					rec,
+					crop
+						? {x: (frac.x - crop.x) / crop.w, y: (frac.y - crop.y) / crop.h}
+						: frac
+			  )
+			: null;
 	}
 
 	/**
@@ -2151,7 +2176,10 @@ export class DomRenderer implements Renderer {
 				scale = rec.entity.fit === 'cover' ? Math.max(x, y) : Math.min(x, y);
 			} else {
 				// Mid-zoom the filter is drawn in the zoom's box and shrinks with it.
-				scale = (rec.zoomBox ?? rec.metrics).height / art.h;
+				const crop = rec.res && cropOf(rec.res);
+
+				scale =
+					(rec.zoomBox ?? rec.metrics).height / (art.h * (crop?.h ?? 1));
 			}
 		}
 
@@ -2162,7 +2190,13 @@ export class DomRenderer implements Renderer {
 	}
 
 	private metricsFor(res: ResolvedEntity): SpriteMetrics {
-		const metrics = this.uniformMetricsFor(res);
+		const whole = this.uniformMetricsFor(res);
+		const crop = cropOf(res);
+		// The box is the part that shows, so everything after this — `at`, `rot`, the mirror,
+		// the glow, the pointer — is about what the reader sees and not about the file.
+		const metrics = crop
+			? {...whole, width: whole.width * crop.w, height: whole.height * crop.h}
+			: whole;
 		const stretch = res.entity.stretch;
 
 		// A squeeze widens or flattens the box about the same origin fraction, so the feet
@@ -2227,6 +2261,7 @@ export class DomRenderer implements Renderer {
 			return;
 		}
 
+		this.syncCrop(rec, duration, ease);
 		rec.rect = spriteRect(this.box, entity.at ?? {x: 0, y: 0}, metrics);
 
 		const style = rec.el.style;
@@ -2266,6 +2301,54 @@ export class DomRenderer implements Renderer {
 		style.opacity = String(
 			from ? from.opacity : clamp01(entity.opacity ?? 1)
 		);
+	}
+
+	/**
+	 * `crop:` — the picture bigger than its box and moved, the wrapper clipping it.
+	 *
+	 * On the wrapper and not a `clip-path` on the `<img>`: whatever draws the art (a pose
+	 * ghost, a glitch layer, a grade's copy, a scroll twin) is cropped by the same rule, and
+	 * the pointer and the link glow see only what shows. The numbers go on the BOX, because
+	 * those copies are its children and inherit them.
+	 */
+	private syncCrop(rec: EntityRecord, duration: number, ease: string): void {
+		const {el} = rec;
+		const crop = rec.entity.fit || !rec.res ? undefined : cropOf(rec.res);
+
+		if (!crop && el.dataset.crop === undefined) {
+			return;
+		}
+
+		clearTimeout(rec.cropTimer);
+
+		const drop = () => {
+			delete el.dataset.crop;
+
+			for (const name of ['x', 'y', 'w', 'h', 'dur', 'ease']) {
+				el.style.removeProperty(`--sliders-crop-${name}`);
+			}
+		};
+
+		if (!crop && duration <= 0) {
+			drop();
+			return;
+		}
+
+		const {x, y, w, h} = crop ?? {h: 1, w: 1, x: 0, y: 0};
+		const set = (name: string, value: string) =>
+			el.style.setProperty(`--sliders-crop-${name}`, value);
+
+		el.dataset.crop = `${x} ${y} ${w} ${h}`;
+		set('x', `${(-x / w) * 100}%`);
+		set('y', `${(-y / h) * 100}%`);
+		set('w', `${100 / w}%`);
+		set('h', `${100 / h}%`);
+		set('dur', `${duration}s`);
+		set('ease', ease);
+
+		if (!crop) {
+			rec.cropTimer = setTimeout(drop, duration * 1000);
+		}
 	}
 
 	/**
@@ -2405,6 +2488,7 @@ export class DomRenderer implements Renderer {
 		const {entity} = rec;
 		const style = rec.el.style;
 
+		this.syncCrop(rec, 0, ease);
 		rec.placed = undefined;
 		rec.zoomBox = undefined;
 		rec.rect = {

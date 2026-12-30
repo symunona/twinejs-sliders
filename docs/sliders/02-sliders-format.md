@@ -329,6 +329,7 @@ beats:
 | `scale` | uniform size multiplier. 1 = natural size. Scales about the origin, so a character keeps its feet on the floor. ≥ 0. `0` = not drawn: `scale: 0` → `scale: 1` is a zoom in. |
 | `rot` | tilt, degrees CLOCKWISE, about the same origin `scale` grows about. Negative leans the other way. Absent = 0. |
 | `stretch` | squeeze. `[x, y]` multipliers on top of `scale`, same origin. Absent = `[1, 1]`. Both > 0. See Squeeze. |
+| `crop` | show a part of the picture: `{x, y, w, h}` in fractions of it. File stays whole. `crop: ~` clears. See Crop. |
 | `motion` | the backdrop's `fx:` presets on any entity. Token or `{id, speed}`. `motion: ~` stops. See Motion. |
 | `locked` | editor only. `true` = stage pointer never picks it up. Caret still selects. Player ignores. |
 | `pose` | which named pose of the character (D5). A list animates: see Poses. |
@@ -494,6 +495,32 @@ props:
 | Pivot | the origin, like `scale`. Picture fills the stretched box (`object-fit: fill`). |
 | Editor | edge handles (n/e/s/w) write it, opposite edge pinned (`at` moves too). Alt = about centre. Corners still write `scale`, squeeze kept. Selection row: Reset aspect ratio. |
 | Beats | inherited. Back to own shape on a beat = `stretch: [1, 1]`. Timed + eased as `scale`. |
+
+### Crop — `crop:`
+
+```yaml
+props:
+  face: {ref: robo-01, at: [0.4, 0.1], scale: 0.5, crop: {x: 0.39, y: 0.09, w: 0.2, h: 0.21}}
+  half: {ref: robo-01, crop: {x: 0.5}}      # right half. w, h left out = all the rest
+beats:
+  - face: {crop: ~}                         # whole picture again
+```
+
+File never changes. One asset, many crops. Replace the asset = replaced in all of them.
+
+| | |
+|---|---|
+| Form | map `x y w h`, the visible box, FRACTIONS of the picture from its top left. Left out: `x` `y` = 0, `w` `h` = the rest. Same shape of picture in another resolution or SVG = same crop. |
+| Box | the visible part IS the entity's box. `at` = its origin, `scale` / `stretch` size it, `rot` / `flip` go about its origin. Pointer, glow, editor handles too. |
+| Size | visible px = file px × `w` (`h`) × `scale` × `stretch`. |
+| Origin | asset's origin fraction, taken on the visible box (0.5, 0.5 = its middle). |
+| Outside | `x: -0.1` or `x + w > 1` fine: empty, see-through edge. All of it outside = warning (pixels typed?). |
+| Wrong value | error, picture stays whole. |
+| With | `grade`, `motion`, asset effect, poses, video, animated GIF / WebP, SVG: all cropped alike (clip on `.sliders-entity-art`). Anchors stay on their spot of the picture. |
+| Not on | `fit:` plane (warned), particle emitter. SVG with `stretch`: the browser keeps the SVG's own shape, with or without crop. |
+| Beats | inherited. A new `crop:` replaces the old one whole. `crop: ~` clears. Timed + eased as `scale`, glides. |
+| Editor | no control yet. Handles, copy, save keep the key. Match bg samples the whole picture. |
+| Not this | asset editor's Crop: bakes a new file, all uses change. |
 
 ### Motion — `motion:`
 
@@ -686,7 +713,7 @@ of them stack with the cast.
 | Values | `cover` fills the stage and crops. `contain` fits the whole picture in, letterboxed. Nothing else. |
 | Where | `cast:`, `props:`, `entities:`, and a beat body — everywhere `scale:` and `z:` are. |
 | Honors | `z`, `opacity`, `flip`, enter/exit fades. |
-| Ignores | `at`, `of`, `scale`, `stretch`, `rot`. **Warned, never silent.** |
+| Ignores | `at`, `of`, `scale`, `stretch`, `crop`, `rot`. **Warned, never silent.** |
 | Default `z` | `-1` — same seed as `layer: back`, so a plane with no `z:` sits behind the whole derived 0..1 range. |
 | Explicit `z:` | wins, either key order. So does `layer:`. |
 | Ties at `-1` | broken by author order, like every other tie. |

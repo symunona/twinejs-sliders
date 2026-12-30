@@ -10,6 +10,7 @@
  */
 
 import type {WalkArea} from './walk';
+import type {EntityCrop} from './crop';
 import type {EntityGrade} from './grade';
 import type {EmitPatch, ParticleSpec} from './particles';
 
@@ -246,6 +247,15 @@ export interface StageEntity {
 	 * uniformly without forgetting the squeeze. Same pivot as `scale` (the origin).
 	 */
 	stretch?: Vec2;
+	/**
+	 * The part of the picture that shows, in fractions of it. The file stays whole. Absent =
+	 * all of it.
+	 *
+	 * With a crop the entity's box IS the visible part: `at` places it, `scale` and `stretch`
+	 * size it, `rot` and `flip` turn it about its own origin, and it is what the pointer hits.
+	 * State, like `stretch`: a later beat's crop replaces this one whole, `crop: ~` clears it.
+	 */
+	crop?: EntityCrop;
 	/**
 	 * A motion the sprite plays on its own — the backdrop's `fx:` presets, on any entity:
 	 * `motion: scroll_infinite_left` on a row of hills is one parallax layer, and several
@@ -778,6 +788,7 @@ export type EntityPatchBody = Partial<
 		| 'highlight'
 		| 'grade'
 		| 'motion'
+		| 'crop'
 		| 'emit'
 		| 'video'
 		| 'text'
@@ -800,6 +811,8 @@ export type EntityPatchBody = Partial<
 	highlight?: string | null;
 	/** Clearable: `motion: ~` is how a beat stops a layer scrolling. */
 	motion?: StageBgFx | null;
+	/** Replaced whole, never merged; `null` (`crop: ~`) shows all of the picture again. */
+	crop?: EntityCrop | null;
 	/**
 	 * MERGED per key over the grade the entity already has, not replaced: a beat saying
 	 * `grade: {warmth: 60}` keeps the scene's brightness. A key at rest (`warmth: 0`) resets
@@ -2456,6 +2469,7 @@ export * from './passage-name';
 export * from './bubble-fonts';
 export * from './walk';
 export * from './scene-transition';
+export * from './crop';
 export * from './grade';
 export * from './particles';
 export * from './video-source';

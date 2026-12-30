@@ -11,6 +11,7 @@ import {
 	EMIT_KEYS,
 	VIDEO_KEYS,
 	TEXT_KEYS,
+	CROP_KEYS,
 	GRADE_KEYS,
 	LAYER_BASELINE,
 	type EntityLink,
@@ -198,6 +199,15 @@ export function formatValue(
 		const text = value as Record<string, unknown>;
 		const parts = TEXT_KEYS.filter(name => text[name] !== undefined).map(
 			name => `${name}: ${name === 'indent' ? formatIndent(text[name]) : formatScalar(text[name])}`
+		);
+
+		return `{${parts.join(', ')}}`;
+	}
+
+	if (key === 'crop' && isPlainObject(value)) {
+		const crop = value as Record<string, unknown>;
+		const parts = CROP_KEYS.filter(name => crop[name] !== undefined).map(
+			name => `${name}: ${formatScalar(crop[name])}`
 		);
 
 		return `{${parts.join(', ')}}`;

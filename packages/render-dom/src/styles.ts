@@ -473,6 +473,29 @@ ${Object.entries(HIGHLIGHT_PRESETS)
 	object-fit: fill;
 }
 
+/* crop: — the art's box is the visible part, the picture inside it is bigger and moved. The
+   numbers are the renderer's (syncCrop), in percent of that box, so a resize or a zoom needs
+   none of them again. A placeholder label has nothing to crop and fills the box. */
+.sliders-entity[data-crop] > .sliders-entity-art {
+	overflow: hidden;
+}
+
+.sliders-entity[data-crop] > .sliders-entity-art > :not(.sliders-placeholder) {
+	inset: auto;
+	left: var(--sliders-crop-x);
+	top: var(--sliders-crop-y);
+	width: var(--sliders-crop-w);
+	height: var(--sliders-crop-h);
+	max-width: none;
+	max-height: none;
+}
+
+.sliders-entity[data-crop] > .sliders-entity-art > :not(.sliders-placeholder):not(.sliders-ghost) {
+	transition-property: left, top, width, height;
+	transition-duration: var(--sliders-crop-dur, 0s);
+	transition-timing-function: var(--sliders-crop-ease, ease);
+}
+
 /*
  * An entity's own motion: — the backdrop presets, played by the ART so the sprite's box
  * keeps its transform for position. Percentages are of the sprite, so a scroll travels one

@@ -91,6 +91,7 @@ function entityPatch(
 	) {
 		patch.stretch = {...authored.stretch};
 	}
+	if (authored.crop) patch.crop = {...authored.crop};
 	if (authored.rot) patch.rot = authored.rot;
 	if (authored.steps?.length) {
 		patch.pose = stepsPatch(authored);

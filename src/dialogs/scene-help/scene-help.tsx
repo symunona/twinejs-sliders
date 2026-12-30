@@ -129,6 +129,7 @@ const ENTITY_HELP: KeyHelp<typeof ENTITY_KEYS> = {
 	scale: 'Uniform size multiplier, about the origin, so feet stay on the floor. \u2265 0; 0 = not drawn, so scale: 0 \u2192 1 is a zoom in.',
 	stretch:
 		'Squeeze: [x, y] multipliers on top of scale:, about the same origin — stretch: [1.4, 1] is wider, [1, 0.8] squatter. The edge handles on the stage write it; the selection row\u2019s reset button takes it away.',
+	crop: 'Shows a part of the picture, the file stays whole: {x, y, w, h} in fractions of it, from the top left. crop: {x: 0.25, w: 0.5} is the middle half. at:, scale:, rot: and flip: then act on the visible part. crop: ~ shows all again.',
 	motion: `A motion the entity plays by itself — the backdrop\u2019s fx: presets on any sprite or plane: ${BG_MOTIONS.join(
 		', '
 	)}. motion: {id: scroll_infinite_left, speed: 12} sets the seconds per cycle. Several planes at different z: and speeds are a parallax stack. motion: ~ stops it.`,

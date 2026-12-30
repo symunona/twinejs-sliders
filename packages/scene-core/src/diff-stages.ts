@@ -8,7 +8,7 @@
  * receives the full target stage too, so a missing transition means "snap", never "wrong".
  */
 
-import {sameGrade} from '@sliders/scene-types';
+import {sameCrop, sameGrade} from '@sliders/scene-types';
 import type {
 	BeatEase,
 	Camera,
@@ -195,12 +195,13 @@ export function diffStages(prev: Stage, next: Stage): Transition[] {
 			});
 		}
 
-		// A squeeze is a size change too, timed and eased as one: the renderer writes both
-		// into the same width and height.
+		// A squeeze and a crop are size changes too, timed and eased as one: the renderer writes all
+		// three into the same width and height.
 		if (
 			before.scale !== after.scale ||
 			(before.stretch?.x ?? 1) !== (after.stretch?.x ?? 1) ||
-			(before.stretch?.y ?? 1) !== (after.stretch?.y ?? 1)
+			(before.stretch?.y ?? 1) !== (after.stretch?.y ?? 1) ||
+			!sameCrop(before.crop, after.crop)
 		) {
 			out.push({
 				duration: DEFAULT_DURATIONS.scale,

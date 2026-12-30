@@ -58,6 +58,7 @@ export function cloneEntity(entity: StageEntity): StageEntity {
 		...(entity.video ? {video: {...entity.video}} : {}),
 		...(entity.text ? {text: {...entity.text}} : {}),
 		...(entity.stretch ? {stretch: cloneVec(entity.stretch)} : {}),
+		...(entity.crop ? {crop: {...entity.crop}} : {}),
 		...(entity.motion ? {motion: {...entity.motion}} : {})
 	};
 }
@@ -159,6 +160,11 @@ export function mergePatch(
 		next.stretch = cloneVec(patch.stretch);
 	}
 
+	// Whole, not per key: half of another crop is no crop anybody chose.
+	if (patch.crop !== undefined) {
+		next.crop = patch.crop === null ? undefined : {...patch.crop};
+	}
+
 	if (patch.motion !== undefined) {
 		next.motion = patch.motion === null ? undefined : {...patch.motion};
 	}
@@ -234,8 +240,9 @@ export function materialize(id: string, patch: EntityPatch): StageEntity {
 		// rotated carries no key rather than a number every renderer has to read.
 		rot: patch.rot,
 		scale: patch.scale ?? ENTITY_DEFAULTS.scale,
-		// No default for these three: absent is the identity (own aspect, still, unlocked).
+		// No default for these: absent is the identity (own aspect, whole, still, unlocked).
 		stretch: patch.stretch && cloneVec(patch.stretch),
+		...(patch.crop ? {crop: {...patch.crop}} : {}),
 		motion: patch.motion ? {...patch.motion} : undefined,
 		locked: patch.locked,
 		steps: patch.steps && cloneSteps(patch.steps),

@@ -33,6 +33,7 @@ import {
 	EASE_KINDS,
 	EASE_NAMES,
 	ENTITY_FITS,
+	CROP_KEYS,
 	GRADE_KEYS,
 	GRADE_RANGES,
 	clampGradeValue,
@@ -76,6 +77,7 @@ import {
 	type BubbleStyle,
 	type Camera,
 	type EntityFit,
+	type EntityCrop,
 	type EntityGrade,
 	type EntityKind,
 	type GradeKey,
@@ -135,6 +137,7 @@ export const ENTITY_KEYS = [
 	'of',
 	'scale',
 	'stretch',
+	'crop',
 	'rot',
 	'pose',
 	'poseLoop',
@@ -171,11 +174,11 @@ export const LINK_ENTITY_KEYS = ['to', 'if'] as const;
  * Entity keys a `fit:` plane has no use for.
  *
  * A plane fills the stage box, so there is no sprite box to place (`at`), to hang off
- * another one (`of`), to size (`scale`) or to turn (`rot`). The renderer ignores all four;
+ * another one (`of`), to size (`scale`), to crop or to turn (`rot`). The renderer ignores them;
  * the parser says so out loud, because a key that silently does nothing is the trap this
  * format keeps setting for its authors.
  */
-export const FIT_IGNORES = ['at', 'of', 'scale', 'stretch', 'rot'] as const;
+export const FIT_IGNORES = ['at', 'of', 'scale', 'stretch', 'crop', 'rot'] as const;
 
 /**
  * Keys inside one step of a `pose:` list.
@@ -896,6 +899,77 @@ function parseStretch(ctx: Ctx, node: unknown): Vec2 | undefined {
 	}
 
 	return {x, y};
+}
+
+/**
+ * `crop: {x: 0.1, y: 0, w: 0.5, h: 1}` — the part of the picture that shows, in fractions of
+ * it. `x`/`y` left out = 0, `w`/`h` left out = all the rest.
+ *
+ * All or nothing: with one key wrong the picture stays whole, because a crop missing a side
+ * would show a part nobody chose.
+ */
+function parseCrop(ctx: Ctx, node: unknown): EntityCrop | undefined {
+	const hint =
+		'crop: {x: 0.25, y: 0, w: 0.5, h: 1} shows the middle half. Fractions of the picture, from its top left. crop: ~ clears it.';
+
+	if (!isMap(node) || (node as YAMLMap).items.length === 0) {
+		addError(ctx, 'bad-value', 'crop must be a map of x, y, w, h.', node, {hint});
+		return undefined;
+	}
+
+	const given: Partial<EntityCrop> = {};
+	let bad = false;
+
+	for (const pair of (node as YAMLMap).items as Pair<unknown, unknown>[]) {
+		const key = keyName(pair);
+
+		if (key === undefined) {
+			addError(ctx, 'bad-value', 'Keys must be plain text.', pair.key);
+			continue;
+		}
+
+		if (!(CROP_KEYS as readonly string[]).includes(key)) {
+			const fix = keyFix(key, CROP_KEYS);
+
+			addError(ctx, 'unknown-key', `Unknown crop key '${key}'.`, pair.key, {
+				...fix,
+				hint: fix.hint ?? hint
+			});
+			continue;
+		}
+
+		const value = asNumber(ctx, pair.value, `crop ${key}`);
+
+		if (value === undefined) {
+			bad = true;
+		} else {
+			given[key as keyof EntityCrop] = value;
+		}
+	}
+
+	if (bad) {
+		return undefined;
+	}
+
+	const x = given.x ?? 0;
+	const y = given.y ?? 0;
+	const crop = {h: given.h ?? 1 - y, w: given.w ?? 1 - x, x, y};
+
+	if (crop.w <= 0 || crop.h <= 0) {
+		addError(ctx, 'bad-value', 'crop leaves nothing of the picture.', node, {hint});
+		return undefined;
+	}
+
+	// Outside the picture is allowed (an empty edge), missing it altogether is a mistake,
+	// nearly always pixels written for fractions.
+	if (x >= 1 || y >= 1 || x + crop.w <= 0 || y + crop.h <= 0) {
+		addError(ctx, 'bad-value', 'crop lies outside the picture: nothing shows.', node, {
+			hint,
+			severity: 'warning'
+		});
+	}
+
+	return crop;
 }
 
 /**
@@ -2247,6 +2321,21 @@ function parseEntityBody(
 
 				if (stretch) {
 					body.patch.stretch = stretch;
+				}
+
+				break;
+			}
+
+			case 'crop': {
+				if (isNullNode(pair.value)) {
+					body.patch.crop = null;
+					break;
+				}
+
+				const crop = parseCrop(ctx, pair.value);
+
+				if (crop) {
+					body.patch.crop = crop;
 				}
 
 				break;

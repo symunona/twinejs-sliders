@@ -12,7 +12,7 @@
  * cross-fade in the renderer and switch at their midpoint here. Pure.
  */
 
-import {cssEase} from '@sliders/scene-types';
+import {cssEase, lerpCrop, sameCrop} from '@sliders/scene-types';
 import type {
 	Camera,
 	EntityId,
@@ -261,6 +261,10 @@ export function stageAt(
 				b.stretch ?? {x: 1, y: 1},
 				scale
 			);
+		}
+
+		if (!sameCrop(a.crop, b.crop)) {
+			entity.crop = lerpCrop(a.crop, b.crop, scale);
 		}
 
 		if ((a.rot ?? 0) !== (b.rot ?? 0)) {
