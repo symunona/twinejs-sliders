@@ -553,6 +553,31 @@ describe('player preload', () => {
 			expect(fetched).toHaveLength(before);
 		});
 
+		it('starts again what it stopped, not what ended behind it', async () => {
+			await openStory();
+
+			const loop = () => {
+				const one = {pause: jest.fn(), play: jest.fn(), playState: 'running'};
+
+				one.pause.mockImplementation(() => {
+					one.playState = 'paused';
+				});
+				return one;
+			};
+			const going = loop();
+			const ended = loop();
+			const doc = document as unknown as {getAnimations?: () => unknown[]};
+
+			doc.getAnimations = () => [going, ended];
+			void goHome();
+			delete doc.getAnimations;
+			ended.playState = 'idle';
+			click('Play');
+			await flush();
+			expect(going.play).toHaveBeenCalledTimes(1);
+			expect(ended.play).not.toHaveBeenCalled();
+		});
+
 		it('Home from the very start offers Play', async () => {
 			await openStory();
 			void goHome();

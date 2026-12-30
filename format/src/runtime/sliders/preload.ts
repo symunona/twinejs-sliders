@@ -487,7 +487,10 @@ function freezePage(): () => void {
 	holdParticles(true);
 	return () => {
 		holdParticles(false);
-		moving.forEach(animation => animation.play());
+		// One that ended meanwhile (`idle`: the pointer is on a pulsing link now) would start again.
+		moving
+			.filter(animation => animation.playState === 'paused')
+			.forEach(animation => animation.play());
 		media.forEach(el => void el.play().catch(() => undefined));
 		frames.forEach(({el, src}) => (el.src = src));
 	};
@@ -627,8 +630,10 @@ async function run(
 		loader!.emit({detail: choice, type: 'boot-click'});
 		bar.show(true);
 
-		// The press is the gesture.
-		soundAllowed = true;
+		// The press is the gesture. Not when it was Escape: browsers do not count that key.
+		soundAllowed =
+			(navigator as {userActivation?: {hasBeenActive: boolean}}).userActivation
+				?.hasBeenActive ?? true;
 	}
 
 	await behind(boot, async () => {

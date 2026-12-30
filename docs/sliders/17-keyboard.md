@@ -12,7 +12,7 @@ scene or prose.
 | ↑ / ↓ | — (links still held) | move between ways out |
 | Enter | — | follow the focused way out; or the only one if nothing focused |
 | Tab | buttons on screen, on / off | same |
-| Esc | buttons off | same |
+| Esc | start screen; there it is the big button, Continue or Play | same |
 | Shift+R | start screen (`18-player-loading.md`) | same |
 | R | test play only: replay the beat (`21-beat-list.md`) | same |
 
@@ -36,6 +36,9 @@ Modified arrows (ctrl/alt/cmd) untouched — browser history. Typing in an input
 - **Held links are not reachable.** `[data-pending]` filtered out of link collection.
 - **Selection is DOM focus.** No highlight state. Agrees with Tab, works for screen
   readers, survives re-render.
+- **Esc = there and back.** Held down = once. Typing in a field: not taken. Real full screen (video, F11 in
+  some browsers): the browser takes the first Esc. First key on a fresh page: browsers do not count Esc as
+  a gesture, sound starts with the next key or click.
 - **Shift+R = Home.** Start screen, nothing cleared, Restart is there. Test play the
   same. Ctrl+Shift+R left to the browser. Restart link in the footer
   or in a passage (`{restart link}`) = author's, still restarts at once.
@@ -43,7 +46,7 @@ Modified arrows (ctrl/alt/cmd) untouched — browser history. Typing in an input
 ## Buttons on screen
 
 Tab → top right: back, forward, home, speaker (mute, only when the story has sound, `13-sound.md`),
-one flag per language. Tab or Esc → gone.
+one flag per language. Tab → gone. Esc → start screen.
 
 - Same steps as ← and → (`steering.ts`). Grey = nowhere to go, or a choice to make first.
 - On `<body>`, over the stage: moves nothing, a press is no click on the stage.

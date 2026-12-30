@@ -51,7 +51,7 @@ One picture, whole window, while the story loads. Per story, optional.
 ## States
 
     loading -> home -> playing
-                ^---------'   Home (button, Shift+R)
+                ^---------'   Home (button, Esc, Shift+R)
 
 - **loading, home: story does not run.** Not rendered: no stage, sound, timer, animation, no
   passage vars. Save not put back, story's own JavaScript not run, nothing saved
@@ -78,6 +78,8 @@ One picture, whole window, while the story loads. Per story, optional.
 | nothing saved, or save not past the opening | Play |
 | saved place past the opening (`saved.ts`) | Continue, Restart |
 | Home | Continue, Restart. Still at the very start: Play |
+
+Esc = the first button.
 
 - Story with sound: speaker + "Turn sounds on for the full experience". On. Press = muted, crossed out
   (`13-sound.md`).

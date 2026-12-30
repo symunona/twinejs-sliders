@@ -27,7 +27,8 @@
  * scene, and should not have to.
  */
 
-import {closeControls, controlsKey, toggleControls} from './controls';
+import {pressBoot} from './boot';
+import {controlsKey, toggleControls} from './controls';
 import {goHome, preloading} from './preload';
 import {followOnly, links, stepBackward, stepForward} from './steering';
 
@@ -81,6 +82,31 @@ function move(delta: number): void {
 }
 
 function onKeyDown(event: KeyboardEvent): void {
+	// There and back with one key. Held down, it would flicker.
+	if (
+		event.key === 'Escape' &&
+		!event.defaultPrevented &&
+		!event.altKey &&
+		!event.ctrlKey &&
+		!event.metaKey &&
+		!event.shiftKey &&
+		!isTyping(event.target)
+	) {
+		event.preventDefault();
+
+		if (event.repeat) {
+			return;
+		}
+
+		if (preloading()) {
+			pressBoot();
+		} else {
+			void goHome();
+		}
+
+		return;
+	}
+
 	if (
 		// The story behind the loading screen is not being read yet.
 		preloading() ||
@@ -108,11 +134,6 @@ function onKeyDown(event: KeyboardEvent): void {
 	if (event.key === 'Tab' && !event.shiftKey) {
 		event.preventDefault();
 		toggleControls();
-		return;
-	}
-
-	if (event.key === 'Escape') {
-		closeControls();
 		return;
 	}
 

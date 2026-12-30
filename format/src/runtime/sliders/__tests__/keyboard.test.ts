@@ -395,6 +395,51 @@ describe('shift+R', () => {
 	});
 });
 
+describe('escape', () => {
+	afterEach(() => {
+		mockPreloading = false;
+		document.querySelector('.sliders-boot')?.remove();
+	});
+
+	it('goes to the start screen, once while held down', () => {
+		passage('<sliders-stage></sliders-stage>');
+		expect(press('Escape').defaultPrevented).toBe(true);
+		press('Escape', {repeat: true});
+		expect(mockHome).toHaveBeenCalledTimes(1);
+	});
+
+	it('is the big button there, never Restart', () => {
+		const go = jest.fn();
+		const restart = jest.fn();
+		const boot = document.createElement('div');
+
+		passage('');
+		boot.className = 'sliders-boot';
+		boot.innerHTML =
+			'<button class="sliders-boot__play sliders-boot__restart"></button><button class="sliders-boot__play"></button>';
+		document.body.append(boot);
+		boot.children[0].addEventListener('click', restart);
+		boot.children[1].addEventListener('click', go);
+		mockPreloading = true;
+		press('Escape');
+		expect(go).toHaveBeenCalledTimes(1);
+		expect(restart).not.toHaveBeenCalled();
+		// Still loading: nothing to press.
+		(boot.children[1] as HTMLButtonElement).disabled = true;
+		press('Escape');
+		expect(go).toHaveBeenCalledTimes(1);
+		expect(mockHome).not.toHaveBeenCalled();
+	});
+
+	it('is left alone in a text field and with a modifier', () => {
+		passage('<input>');
+		press('Escape', {ctrlKey: true});
+		document.querySelector('input')!.focus();
+		press('Escape');
+		expect(mockHome).not.toHaveBeenCalled();
+	});
+});
+
 describe('tab', () => {
 	const row = () => document.querySelector<HTMLElement>('.sliders-controls');
 	const button = (name: string) =>
@@ -406,9 +451,6 @@ describe('tab', () => {
 		expect(press('Tab').defaultPrevented).toBe(true);
 		expect(row()).not.toBeNull();
 		expect(press('Tab').defaultPrevented).toBe(true);
-		expect(row()).toBeNull();
-		press('Tab');
-		press('Escape');
 		expect(row()).toBeNull();
 	});
 

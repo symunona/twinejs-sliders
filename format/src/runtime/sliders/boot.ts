@@ -71,6 +71,15 @@ function soundButton(): {el: HTMLButtonElement; words: () => void} {
 	return {el, words};
 }
 
+/** The big button, whatever it says now (Continue, Play). Nothing while it loads. */
+export function pressBoot(): void {
+	document
+		.querySelector<HTMLButtonElement>(
+			'.sliders-boot__play:not(.sliders-boot__restart)'
+		)
+		?.click();
+}
+
 export function mountBoot(): Boot {
 	const root = document.createElement('div');
 	const panel = document.createElement('div');

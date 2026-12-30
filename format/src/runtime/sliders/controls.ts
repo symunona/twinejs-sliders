@@ -1,7 +1,7 @@
 /**
  * The buttons on screen: back, forward, home, a speaker when the
  * story has sound, and a flag per language. Tab
- * shows them, Tab or Escape hides them.
+ * shows them, Tab hides them, Escape goes to the start screen.
  *
  * On `<body>`, outside the stage, so a press on one is not also a click on the stage. They
  * do what the arrow keys do (`steering.ts`), greyed out when that is nothing.
