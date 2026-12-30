@@ -117,3 +117,34 @@ describe('grade: on a beat', () => {
 		expect(errors.map(error => error.code)).toContain('unknown-key');
 	});
 });
+
+describe('grade: map', () => {
+	it('takes colours by lightness, sorted, and ~ to take it off', () => {
+		const {scene, errors} = parseScene(
+			CAST("{grade: {map: {1: '#FFF', 0: '#000000', 0.7: '#1965DF'}, brightness: 10}}") +
+				'\nbeats:\n  - hero: {grade: {map: ~}}'
+		);
+
+		expect(errors).toEqual([]);
+		expect(scene.entities.hero?.grade).toEqual({
+			brightness: 10,
+			map: [
+				[0, '#000000'],
+				[0.7, '#1965df'],
+				[1, '#ffffff']
+			]
+		});
+		expect(scene.beats[0]).toMatchObject({patch: {grade: {map: null}}});
+	});
+
+	it('says what is wrong with a stop, keeps the good ones', () => {
+		const {scene, errors} = parseScene(
+			CAST("{grade: {map: {0: '#000', 0.5: red, 2: '#fff', x: '#fff'}}}")
+		);
+
+		expect(scene.entities.hero?.grade).toEqual({map: [[0, '#000000']]});
+		expect(errors).toHaveLength(3);
+		expect(parseScene(CAST('{grade: {map: blue}}')).errors).toHaveLength(1);
+		expect(parseScene(CAST('{grade: {map: {}}}')).errors[0].severity).toBe('warning');
+	});
+});

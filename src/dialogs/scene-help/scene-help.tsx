@@ -110,7 +110,7 @@ const ENTITY_HELP: KeyHelp<typeof ENTITY_KEYS> = {
 	flip: 'true mirrors the sprite horizontally.',
 	grade: `A live colour grade on the art, without touching the file — grade: {warmth: 30, brightness: -15}. The asset editor\u2019s colour sliders by the same names and ranges: ${GRADE_KEYS.join(
 		', '
-	)}. A beat\u2019s grade merges over the one before it, key by key; a key at rest (warmth: 0) resets that key, grade: ~ clears them all. Changes between beats fade over the beat\u2019s dur:.`,
+	)}. And map: recolours by lightness, before the sliders — map: {0: \'#000000\', 0.7: \'#1965DF\', 1: \'#FFFFFF\'}; map: ~ takes it off. A beat\u2019s grade merges over the one before it, key by key; a key at rest (warmth: 0) resets that key, grade: ~ clears them all. Changes between beats fade over the beat\u2019s dur:.`,
 	if: 'Only put this entity on stage when the condition holds — drone: {at: 0.2, if: passage.visits == 1}. Its beats go with it. In the player only: the editor preview shows everything. See the Links tab for what a condition can say.',
 	highlight:
 		'How a clickable entity lights up under the pointer. A CSS colour (gold, #ffcc00) tints the default glow; gold, danger, cold and warm are built in. Any other word reaches the DOM as data-highlight for your stylesheet to paint.',

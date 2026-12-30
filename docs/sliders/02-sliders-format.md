@@ -556,6 +556,7 @@ beats:
 | Rule | |
 |---|---|
 | Keys | asset editor colour sliders, same names, same maths: `brightness contrast gamma shadows highlights pop warmth tint saturation hue blur`. Source: `GRADE_KEYS` / `GRADE_RANGES`, `packages/scene-types/src/grade.ts`. |
+| `map` | recolour by lightness, before all sliders: `map: {0: '#000000', 0.7: '#1965DF', 1: '#FFFFFF'}`. Stops 0..1, straight lines between, ends held. `#rgb` / `#rrggbb`, quoted. Same picture as Slides "recolour". Beat: replaced whole, `map: ~` takes it off. No editor control yet; sliders keep it. Change = cross-fade. |
 | Ranges | -100..100; `gamma` 0.1..3 (rest 1); `pop` 0..100; `hue` -180..180°; `blur` 0..50 px of the art at its own size. |
 | Out of range | clamped to the end, warning. |
 | Unknown sub-key | warning + near-miss fix, dropped. |

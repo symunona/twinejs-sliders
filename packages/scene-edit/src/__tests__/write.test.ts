@@ -217,6 +217,28 @@ describe('grade writes', () => {
 		});
 	});
 
+	it('keeps a colour map when a slider is written, and writes one off as ~', () => {
+		const text = "cast:\n  hero: {at: 0, grade: {map: {0: '#000000', 0.7: '#1965DF'}}}\n";
+		const grade = parse(text).cast.hero.grade as {map: Record<string, string>};
+
+		expect(Object.keys(grade.map)).toHaveLength(2);
+		expect(
+			applyEdit(
+				text,
+				setEntityKey(text, {id: 'hero', kind: 'cast'}, 'grade', {
+					map: [
+						[0, '#000000'],
+						[0.7, '#1965df']
+					],
+					warmth: 5
+				})!
+			)
+		).toBe("cast:\n  hero: {at: 0, grade: {map: {0: '#000000', 0.7: '#1965df'}, warmth: 5}}\n");
+		expect(
+			applyEdit(text, setEntityKey(text, {id: 'hero', kind: 'cast'}, 'grade', {map: null})!)
+		).toBe('cast:\n  hero: {at: 0, grade: {map: ~}}\n');
+	});
+
 	it('replaces an existing grade map in one splice', () => {
 		const text = 'cast:\n  hero: {at: 0, grade: {warmth: 30}}\n';
 		const after = write(

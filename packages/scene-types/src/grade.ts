@@ -45,7 +45,20 @@ export type GradeKey = (typeof GRADE_KEYS)[number];
  * The shape of the colour half of `ImageEdits`, so a number means the same thing on a
  * baked asset and on a live `grade:`.
  */
-export type EntityGrade = Partial<Record<GradeKey, number>>;
+export type EntityGrade = Partial<Record<GradeKey, number>> & {
+	/** Recolour by lightness. `null` only in a patch: takes the map off, keeps the sliders. */
+	map?: GradeMap | null;
+};
+
+/**
+ * `map: {0: '#000000', 0.7: '#1965DF', 1: '#FFFFFF'}` — a colour for each lightness, straight
+ * lines between, the end colours held outside. Google Slides' "recolour", number for number.
+ * Drawn FIRST: the sliders work on the recoloured picture. `[stop, '#rrggbb']`, by stop.
+ */
+export type GradeMap = [number, string][];
+
+/** Every key a `grade:` map takes, in writing order. */
+export const GRADE_MAP_KEYS = ['map', ...GRADE_KEYS] as const;
 
 export interface GradeRange {
 	min: number;
@@ -103,6 +116,11 @@ export function normalizeGrade(
 	const out: EntityGrade = {};
 	let any = false;
 
+	if (grade.map?.length) {
+		out.map = grade.map;
+		any = true;
+	}
+
 	for (const key of GRADE_KEYS) {
 		const value = grade[key];
 
@@ -118,7 +136,7 @@ export function normalizeGrade(
 /**
  * A beat's grade over the one the entity already has: per key, the beat wins where it
  * speaks. A key at rest in the patch RESETS that key (`warmth: 0`), which is how one
- * slider comes back without clearing the others.
+ * slider comes back without clearing the others. A `map` is replaced whole, `map: ~` drops it.
  */
 export function mergeGrade(
 	base: EntityGrade | undefined,
@@ -132,7 +150,14 @@ export function sameGrade(
 	a: EntityGrade | undefined,
 	b: EntityGrade | undefined
 ): boolean {
-	return GRADE_KEYS.every(key => gradeLevel(a, key) === gradeLevel(b, key));
+	return (
+		sameGradeMap(a?.map, b?.map) &&
+		GRADE_KEYS.every(key => gradeLevel(a, key) === gradeLevel(b, key))
+	);
+}
+
+function sameGradeMap(a?: GradeMap | null, b?: GradeMap | null): boolean {
+	return String(a?.length ? a : '') === String(b?.length ? b : '');
 }
 
 /**
@@ -145,6 +170,11 @@ export function gradeDelta(
 ): EntityGrade | undefined {
 	const out: EntityGrade = {};
 	let any = false;
+
+	if (!sameGradeMap(base?.map, next?.map)) {
+		out.map = next?.map?.length ? next.map : null;
+		any = true;
+	}
 
 	for (const key of GRADE_KEYS) {
 		const value = gradeLevel(next, key);
@@ -280,8 +310,46 @@ export function buildChannelLuts(grade: EntityGrade): {
 	};
 }
 
+/** `#rgb` or `#rrggbb` as `#rrggbb`, lower case. Undefined for anything else. */
+export function gradeColor(text: string): string | undefined {
+	const hex = /^#([\da-f]{3}|[\da-f]{6})$/i.exec(text.trim())?.[1].toLowerCase();
+
+	return hex && `#${hex.length === 3 ? hex.replace(/./g, '$&$&') : hex}`;
+}
+
+/** What each lightness 0..255 becomes, per channel. */
+export function buildMapLuts(map: GradeMap): {
+	r: Uint8ClampedArray;
+	g: Uint8ClampedArray;
+	b: Uint8ClampedArray;
+} {
+	const stops = [...map]
+		.sort((a, b) => a[0] - b[0])
+		.map(([at, color]) => ({
+			at: at * 255,
+			rgb: [1, 3, 5].map(n => parseInt(color.slice(n, n + 2), 16))
+		}));
+	const luts = [0, 1, 2].map(channel => {
+		const lut = new Uint8ClampedArray(256);
+
+		for (let value = 0; value < 256; value++) {
+			const next = stops.findIndex(stop => stop.at >= value);
+			const above = stops[next === -1 ? stops.length - 1 : next];
+			const below = next > 0 ? stops[next - 1] : above;
+			const part =
+				above.at === below.at ? 0 : (value - below.at) / (above.at - below.at);
+
+			lut[value] = below.rgb[channel] + (above.rgb[channel] - below.rgb[channel]) * part;
+		}
+
+		return lut;
+	});
+
+	return {b: luts[2], g: luts[1], r: luts[0]};
+}
+
 /** How much each channel weighs in the luminance these two matrices preserve. */
-const LUMA = {b: 0.072, g: 0.715, r: 0.213};
+export const LUMA = {b: 0.072, g: 0.715, r: 0.213};
 
 /** `saturate()` from the CSS filter spec. */
 function saturateMatrix(amount: number): number[] {

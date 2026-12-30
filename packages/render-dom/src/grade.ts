@@ -26,9 +26,11 @@
 import {
 	buildChannelLuts,
 	buildColorMatrix,
+	buildMapLuts,
 	contrastFactor,
 	gradeLevel,
 	hueDegrees,
+	LUMA,
 	normalizeGrade,
 	saturationAmount,
 	type EntityGrade
@@ -52,6 +54,8 @@ export interface GradeSvg {
 	id: string;
 	/** `tableValues` for `feFuncR/G/B`, 0..1, one entry per 8-bit input. */
 	tables: {r: string; g: string; b: string};
+	/** The picture goes to its lightness first: the tables hold a `map`. */
+	grey?: true;
 	/** `values` for a 4x5 `feColorMatrix`. Absent when it would be the identity. */
 	matrix?: string;
 }
@@ -127,6 +131,18 @@ export function gradeFilter(grade: EntityGrade | undefined): GradeFilter {
 	}
 
 	const luts = buildChannelLuts(normal);
+
+	// Recolour, then the tone curve: two lookups in a row are one table.
+	if (normal.map) {
+		const map = buildMapLuts(normal.map);
+
+		for (const channel of ['r', 'g', 'b'] as const) {
+			const tone = luts[channel];
+
+			luts[channel] = map[channel].map(value => tone[value]);
+		}
+	}
+
 	const tables = {b: table(luts.b), g: table(luts.g), r: table(luts.r)};
 	const identity =
 		(normal.hue ?? 0) === 0 &&
@@ -141,12 +157,12 @@ export function gradeFilter(grade: EntityGrade | undefined): GradeFilter {
 	}
 
 	const id = `sliders-grade-${hash(
-		`${tables.r}|${tables.g}|${tables.b}|${matrix ?? ''}`
+		`${tables.r}|${tables.g}|${tables.b}|${matrix ?? ''}${normal.map ? '|map' : ''}`
 	)}`;
 
 	return {
 		css: `url(#${id})${normal.blur ? ` ${blurCss(normal)}` : ''}`,
-		svg: {id, ...(matrix ? {matrix} : {}), tables}
+		svg: {id, ...(normal.map ? {grey: true} : {}), ...(matrix ? {matrix} : {}), tables}
 	};
 }
 
@@ -181,6 +197,20 @@ function buildFilter(doc: Document, svg: GradeSvg): Element {
 	filter.setAttribute('width', '1');
 	filter.setAttribute('height', '1');
 
+	const addMatrix = (values: string) => {
+		const matrix = doc.createElementNS(SVG_NS, 'feColorMatrix');
+
+		matrix.setAttribute('type', 'matrix');
+		matrix.setAttribute('values', values);
+		filter.appendChild(matrix);
+	};
+
+	if (svg.grey) {
+		const row = `${LUMA.r} ${LUMA.g} ${LUMA.b} 0 0`;
+
+		addMatrix(`${row} ${row} ${row} 0 0 0 1 0`);
+	}
+
 	const transfer = doc.createElementNS(SVG_NS, 'feComponentTransfer');
 
 	for (const [name, values] of [
@@ -198,11 +228,7 @@ function buildFilter(doc: Document, svg: GradeSvg): Element {
 	filter.appendChild(transfer);
 
 	if (svg.matrix) {
-		const matrix = doc.createElementNS(SVG_NS, 'feColorMatrix');
-
-		matrix.setAttribute('type', 'matrix');
-		matrix.setAttribute('values', svg.matrix);
-		filter.appendChild(matrix);
+		addMatrix(svg.matrix);
 	}
 
 	return filter;

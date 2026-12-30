@@ -35,7 +35,9 @@ import {
 	ENTITY_FITS,
 	CROP_KEYS,
 	GRADE_KEYS,
+	GRADE_MAP_KEYS,
 	GRADE_RANGES,
+	gradeColor,
 	clampGradeValue,
 	EMIT_BLENDS,
 	EMIT_KEYS,
@@ -81,6 +83,7 @@ import {
 	type EntityGrade,
 	type EntityKind,
 	type GradeKey,
+	type GradeMap,
 	type EntityPatch,
 	type EntityLink,
 	type EntityLinkSpan,
@@ -2536,6 +2539,47 @@ function parseEntityBody(
 	return body;
 }
 
+/** `map: {0: '#000000', 1: '#1965DF'}`, or `~` to take it off. A bad stop is dropped, not the map. */
+function parseGradeMap(ctx: Ctx, node: unknown): GradeMap | null | undefined {
+	const hint = "Lightness 0..1 to a colour, e.g. map: {0: '#000000', 0.7: '#1965DF', 1: '#FFFFFF'}. Quote the colours.";
+
+	if (isNullNode(node)) {
+		return null;
+	}
+
+	if (!isMap(node)) {
+		addError(ctx, 'bad-value', 'grade map must be a map of colours by lightness.', node, {hint});
+		return undefined;
+	}
+
+	const map: GradeMap = [];
+
+	for (const pair of (node as YAMLMap).items as Pair<unknown, unknown>[]) {
+		const name = keyName(pair);
+		const at = name?.trim() ? Number(name) : NaN;
+		const text = scalarValue(pair.value);
+		const color = typeof text === 'string' ? gradeColor(text) : undefined;
+
+		if (!(at >= 0 && at <= 1)) {
+			addError(ctx, 'bad-value', `grade map stop '${name ?? ''}' is not a lightness from 0 to 1.`, pair.key, {hint});
+		} else if (!color) {
+			addError(ctx, 'bad-value', `grade map colour at ${at} must be #rgb or #rrggbb.`, pair.value ?? pair.key, {hint});
+		} else {
+			map.push([at, color]);
+		}
+	}
+
+	if (!map.length) {
+		addError(ctx, 'bad-value', 'grade map has no colours: changes nothing.', node, {
+			hint,
+			severity: 'warning'
+		});
+		return undefined;
+	}
+
+	return map.sort((a, b) => a[0] - b[0]);
+}
+
 /**
  * `grade: {warmth: 30, brightness: -15}` — the asset editor's colour sliders, by the same
  * names and over the same ranges (`GRADE_RANGES`).
@@ -2552,7 +2596,7 @@ function parseGrade(ctx: Ctx, node: unknown): EntityGrade | undefined {
 			'bad-value',
 			'grade: must be a map of colour sliders, e.g. `grade: {warmth: 30, brightness: -15}`.',
 			node,
-			{hint: `Keys: ${GRADE_KEYS.join(', ')}. grade: ~ clears it.`}
+			{hint: `Keys: ${GRADE_MAP_KEYS.join(', ')}. grade: ~ clears it.`}
 		);
 		return undefined;
 	}
@@ -2568,12 +2612,22 @@ function parseGrade(ctx: Ctx, node: unknown): EntityGrade | undefined {
 			continue;
 		}
 
+		if (key === 'map') {
+			const value = parseGradeMap(ctx, pair.value);
+
+			if (value !== undefined) {
+				grade.map = value;
+			}
+
+			continue;
+		}
+
 		if (!(GRADE_KEYS as readonly string[]).includes(key)) {
-			const fix = keyFix(key, GRADE_KEYS);
+			const fix = keyFix(key, GRADE_MAP_KEYS);
 
 			addError(ctx, 'unknown-key', `Unknown grade key '${key}'.`, pair.key, {
 				...fix,
-				hint: fix.hint ?? `A grade takes ${GRADE_KEYS.join(', ')}.`
+				hint: fix.hint ?? `A grade takes ${GRADE_MAP_KEYS.join(', ')}.`
 			});
 			continue;
 		}

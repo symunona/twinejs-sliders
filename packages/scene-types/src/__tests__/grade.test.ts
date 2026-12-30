@@ -1,4 +1,7 @@
 import {
+	buildMapLuts,
+	gradeColor,
+	type GradeMap,
 	GRADE_KEYS,
 	GRADE_RANGES,
 	clampGradeValue,
@@ -54,5 +57,47 @@ describe('grade helpers', () => {
 		expect(mergeGrade({warmth: 30}, gradeDelta({warmth: 30}, {hue: 4}))).toEqual({
 			hue: 4
 		});
+	});
+});
+
+describe('grade map', () => {
+	const map: GradeMap = [
+		[0, '#000000'],
+		[0.7, '#1965df'],
+		[1, '#ffffff']
+	];
+
+	it('gives each lightness its colour, straight lines between, ends held', () => {
+		const {r, g, b} = buildMapLuts(map);
+
+		expect([r[0], g[0], b[0]]).toEqual([0, 0, 0]);
+		expect([r[255], g[255], b[255]]).toEqual([255, 255, 255]);
+		// 0.5 of 0.7 of the way to the blue.
+		expect([r[89], g[89], b[89]]).toEqual([12, 50, 111]);
+
+		const held = buildMapLuts([
+			[0.2, '#ff0000'],
+			[0.8, '#0000ff']
+		]);
+
+		expect([held.r[0], held.b[0], held.r[255], held.b[255]]).toEqual([255, 0, 0, 255]);
+	});
+
+	it('is replaced whole, dropped by null, and left alone by a slider', () => {
+		const base = {map, warmth: 30};
+
+		expect(mergeGrade(base, {warmth: 0})).toEqual({map});
+		expect(mergeGrade(base, {map: [[0, '#ffffff']]})).toEqual({map: [[0, '#ffffff']], warmth: 30});
+		expect(mergeGrade(base, {map: null})).toEqual({warmth: 30});
+		expect(sameGrade(base, {map: map.map(stop => [...stop]) as GradeMap, warmth: 30})).toBe(true);
+		expect(sameGrade(base, {warmth: 30})).toBe(false);
+		expect(gradeDelta(base, {warmth: 30})).toEqual({map: null});
+		expect(gradeDelta({warmth: 30}, base)).toEqual({map});
+	});
+
+	it('takes hex colours only', () => {
+		expect(gradeColor('#1AF')).toBe('#11aaff');
+		expect(gradeColor('#1965DF')).toBe('#1965df');
+		expect(gradeColor('red')).toBeUndefined();
 	});
 });

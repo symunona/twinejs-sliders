@@ -88,7 +88,8 @@ export function gradeWrite(input: GradeWriteInput): EntityKeyWrite {
 
 		if (scene?.from) {
 			const current = at(0);
-			const reset: EntityGrade = {};
+			const reset: EntityGrade =
+				current?.map && !next?.map ? {map: null} : {};
 
 			for (const key of GRADE_KEYS) {
 				if (

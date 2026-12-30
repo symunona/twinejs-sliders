@@ -54,6 +54,15 @@ describe('gradeTarget', () => {
 });
 
 describe('gradeWrite', () => {
+	it('keeps a colour map when a slider moves', () => {
+		const text = passage.replace('warmth: 30,', "map: {0: '#000000', 1: '#1965df'}, warmth: 30,");
+		const map = parseSceneText(text).states[0].entities.hero.grade!.map;
+		const {reparsed} = roundTrip(text, 0, {map, warmth: 5});
+
+		expect(reparsed.states[0].entities.hero.grade).toEqual({map, warmth: 5});
+		expect(roundTrip(text, 1, {hue: 5}).write.value).toMatchObject({map: null});
+	});
+
 	it('writes the whole grade into the entry at scrubber 0, rest keys left out', () => {
 		const {after, reparsed, write} = roundTrip(passage, 0, {
 			brightness: -15,

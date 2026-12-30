@@ -52,7 +52,7 @@ import {
 	EASE_NAMES,
 	ENTITY_FITS,
 	CROP_KEYS,
-	GRADE_KEYS,
+	GRADE_MAP_KEYS,
 	POSE_LOOPS,
 	LAYERS,
 	SCENE_TRANSITION_KEYS,
@@ -488,7 +488,7 @@ function keySlotFor(chain: string[]): HintSlot | undefined {
 
 		// `grade: {warmth: 30}` -- the asset editor's colour sliders, by name.
 		case 'grade':
-			return keys('grade', GRADE_KEYS);
+			return keys('grade', GRADE_MAP_KEYS);
 
 		// `crop: {x: 0.25, w: 0.5}` -- the visible part, in fractions of the picture.
 		case 'crop':

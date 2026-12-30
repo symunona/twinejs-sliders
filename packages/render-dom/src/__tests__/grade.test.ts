@@ -346,3 +346,30 @@ describe('DomRenderer and grade:', () => {
 		expect(gradeFilterCount(document)).toBe(0);
 	});
 });
+
+describe('a grade map', () => {
+	it('goes grey, then through one table that is map and tone curve in a row', () => {
+		const map: [number, string][] = [
+			[0, '#ff0000'],
+			[1, '#0000ff']
+		];
+		const {css, svg} = gradeFilter({map});
+
+		expect(css).toBe(`url(#${svg!.id})`);
+		expect(svg!.grey).toBe(true);
+		expect(svg!.tables.r.startsWith('1 ')).toBe(true);
+		expect(svg!.tables.r.endsWith(' 0')).toBe(true);
+		expect(gradeFilter({brightness: -100, map}).svg!.tables.r).toMatch(/^0( 0)*$/);
+		expect(gradeFilter({map, warmth: 30}).svg!.id).not.toBe(svg!.id);
+
+		const hold = holdGrade(document, {map, saturation: 20});
+		const filter = document.getElementById(hold.css.slice(5, -1))!;
+
+		expect([...filter.children].map(el => el.tagName)).toEqual([
+			'feColorMatrix',
+			'feComponentTransfer',
+			'feColorMatrix'
+		]);
+		hold.release();
+	});
+});

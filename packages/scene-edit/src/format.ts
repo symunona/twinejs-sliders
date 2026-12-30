@@ -15,6 +15,7 @@ import {
 	GRADE_KEYS,
 	LAYER_BASELINE,
 	type EntityLink,
+	type GradeMap,
 	type Vec2
 } from '@sliders/scene-types';
 
@@ -181,6 +182,14 @@ export function formatValue(
 		const parts = GRADE_KEYS.filter(name => grade[name] !== undefined).map(
 			name => `${name}: ${formatScalar(grade[name])}`
 		);
+
+		if (grade.map !== undefined) {
+			const stops = (grade.map as GradeMap | null)?.map(
+				([at, color]) => `${formatNumber(at)}: '${color}'`
+			);
+
+			parts.unshift(`map: ${stops ? `{${stops.join(', ')}}` : '~'}`);
+		}
 
 		return `{${parts.join(', ')}}`;
 	}
