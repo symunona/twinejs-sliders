@@ -38,6 +38,8 @@
     {"feature": "Speaker on the start screen", "find": "sliders-boot__sound"},
     {"feature": "Speaker among the buttons Tab brings up", "find": "sliders-controls__sound"},
     {"feature": "Arrow keys named on the start screen", "find": "sliders-boot__arrows"},
+    {"feature": "Esc named on the start screen", "find": "sliders-boot__esc"},
+    {"feature": "Hand cue explained on the start screen", "find": "sliders-boot__hand"},
     {"feature": "Hand cue while a scene waits for a click", "find": "sliders-wait-cue-tap"},
     {"feature": "Which player this is, bottom left", "find": "sliders-version"},
     {"feature": "Preload debugger toggled from localStorage", "find": "sliders.preload.debug"},

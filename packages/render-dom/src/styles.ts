@@ -17,6 +17,48 @@ const STYLE_ID = 'sliders-render-dom-styles';
 
 const FONT_LINK_ID = 'sliders-bubble-fonts';
 
+/** The hand itself. Apart, for the player's start screen: it explains the same hand. */
+export const WAIT_CUE_CSS = `
+.sliders-wait-cue-icon {
+	position: absolute;
+	right: var(--sliders-wait-cue-right, 12px);
+	bottom: var(--sliders-wait-cue-bottom, 12px);
+	width: 38px;
+	height: 38px;
+	color: #fff;
+	filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.9));
+	/* Fades in, then beats like a pulse: link does. 10 %, not 6: it is only 38 px. */
+	animation:
+		sliders-wait-cue-in 0.8s ease-out both,
+		sliders-wait-cue-pulse 1.8s ease-in-out 0.8s infinite;
+}
+
+.sliders-wait-cue-tap { opacity: 0.6; }
+
+@keyframes sliders-wait-cue-in {
+	from { opacity: 0; }
+	to { opacity: 0.55; }
+}
+
+/* The dark edge stays, a light backdrop would swallow the hand. */
+@keyframes sliders-wait-cue-pulse {
+	0%, 100% {
+		scale: 1;
+		filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.9)) drop-shadow(0 0 0 transparent);
+	}
+	50% {
+		scale: 1.1;
+		filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.9)) drop-shadow(0 0 7px #fff);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.sliders-wait-cue-icon {
+		animation: sliders-wait-cue-in 0.8s ease-out both;
+	}
+}
+`;
+
 export const RENDER_DOM_CSS = `
 .sliders-root {
 	position: absolute;
@@ -671,44 +713,7 @@ ${Object.entries(HIGHLIGHT_PRESETS)
 
 .sliders-wait-cue[data-shown] { display: block; }
 
-.sliders-wait-cue-icon {
-	position: absolute;
-	right: var(--sliders-wait-cue-right, 12px);
-	bottom: var(--sliders-wait-cue-bottom, 12px);
-	width: 38px;
-	height: 38px;
-	color: #fff;
-	filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.9));
-	/* Fades in, then beats like a pulse: link does. 10 %, not 6: it is only 38 px. */
-	animation:
-		sliders-wait-cue-in 0.8s ease-out both,
-		sliders-wait-cue-pulse 1.8s ease-in-out 0.8s infinite;
-}
-
-.sliders-wait-cue-tap { opacity: 0.6; }
-
-@keyframes sliders-wait-cue-in {
-	from { opacity: 0; }
-	to { opacity: 0.55; }
-}
-
-/* The dark edge stays, a light backdrop would swallow the hand. */
-@keyframes sliders-wait-cue-pulse {
-	0%, 100% {
-		scale: 1;
-		filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.9)) drop-shadow(0 0 0 transparent);
-	}
-	50% {
-		scale: 1.1;
-		filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.9)) drop-shadow(0 0 7px #fff);
-	}
-}
-
-@media (prefers-reduced-motion: reduce) {
-	.sliders-wait-cue-icon {
-		animation: sliders-wait-cue-in 0.8s ease-out both;
-	}
-}
+${WAIT_CUE_CSS}
 
 .sliders-guides {
 	transform-origin: 50% 50%;

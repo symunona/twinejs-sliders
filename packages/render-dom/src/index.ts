@@ -13,7 +13,7 @@
  * ```
  */
 
-export {DomRenderer, ENTER_RISE} from './dom-renderer';
+export {DomRenderer, ENTER_RISE, WAIT_CUE_SVG} from './dom-renderer';
 export type {DomRendererOptions} from './dom-renderer';
 
 export {
@@ -96,6 +96,7 @@ export {
 	DIALOGUE_CSS,
 	LINK_LIST_CSS,
 	RENDER_DOM_CSS,
+	WAIT_CUE_CSS,
 	injectBubbleFonts,
 	injectHangulFonts,
 	injectStyles

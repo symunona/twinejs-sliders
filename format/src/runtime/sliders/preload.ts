@@ -34,6 +34,7 @@ import {AssetLoader} from './asset-loader';
 import {probeAutoplay} from './autoplay';
 import {mountBoot} from './boot';
 import type {Boot, BootChoice} from './boot';
+import {HAND_CUE, handCueOn} from './config';
 import {closeControls} from './controls';
 import {coverShown, removeCover, restoreCover} from './cover';
 import type {LoaderEntry} from './asset-loader';
@@ -497,6 +498,21 @@ function freezePage(): () => void {
 }
 
 /**
+ * Do the scenes show the hand? The story's vars are set with its first passage, so before
+ * that the passage itself is asked.
+ */
+function showsHand(): boolean {
+	const first = passageNamed(firstPassage() ?? '')?.source ?? '';
+
+	return (
+		handCueOn() &&
+		!first
+			.split('\n')
+			.some(line => new RegExp(`^${HAND_CUE}:\\s*false\\s*$`).test(line))
+	);
+}
+
+/**
  * Back to the start screen, over the story as it stands. Nothing is cleared, nothing is
  * rendered again: Continue takes the screen away and the scene goes on from its beat.
  */
@@ -520,7 +536,7 @@ export async function goHome(): Promise<void> {
 
 	restoreCover();
 
-	const boot = mountBoot();
+	const boot = mountBoot(showsHand());
 
 	boot.arm(saved, storyHasSound());
 
@@ -593,7 +609,7 @@ async function run(
 ): Promise<void> {
 	const started = performance.now();
 	const saved = opening === 'home' && savedState() === 'progress';
-	const boot = mountBoot();
+	const boot = mountBoot(showsHand());
 	let sound = false;
 	let verdict: ReturnType<typeof probeAutoplay> | undefined;
 

@@ -3418,7 +3418,7 @@ export class DomRenderer implements Renderer {
 // ---------------------------------------------------------------------------
 
 /** A hand, index finger up, tapping. `currentColor`, so CSS picks the colour. */
-const WAIT_CUE_SVG =
+export const WAIT_CUE_SVG =
 	'<svg class="sliders-wait-cue-icon" viewBox="0 0 32 32" fill="none" ' +
 	'stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" ' +
 	'stroke-width="1.8">' +

@@ -6,6 +6,7 @@
  * into Continue and Restart. Any of them is the gesture the sound deck needs.
  */
 
+import {WAIT_CUE_CSS, WAIT_CUE_SVG} from '@sliders/render-dom';
 import {LANGUAGE_EVENT, languageRow} from './language';
 import {SOUND_EVENT, readerMuted, speakerIcon, toggleSound} from './sound-switch';
 import {touchOnly} from './touch';
@@ -33,12 +34,12 @@ function button(press: () => void): HTMLButtonElement {
 	return el;
 }
 
-const KEYS = /(Tab|⋯|←|→)/;
+const KEYS = /(Tab|Esc|⋯|←|→)/;
 
 /** The words of a hint, its keys drawn as keys. */
 function writeHint(
 	hint: HTMLElement,
-	text: 'hint' | 'hintKeys' | 'hintTouch'
+	text: 'hand' | 'handTouch' | 'hint' | 'hintEsc' | 'hintKeys' | 'hintTouch'
 ): void {
 	hint.replaceChildren(
 		...uiText(text)
@@ -71,6 +72,27 @@ function soundButton(): {el: HTMLButtonElement; words: () => void} {
 	return {el, words};
 }
 
+/** Bottom right, where a scene shows it: the hand, and an arrow from what it means. */
+function handCue(): {el: HTMLElement; words: () => void} {
+	const el = document.createElement('div');
+	const style = document.createElement('style');
+	const text = document.createElement('p');
+
+	el.className = 'sliders-boot__hand';
+	text.className = 'sliders-boot__hint';
+	// The renderer's styles come with the first scene. Here there may be none yet.
+	style.textContent = WAIT_CUE_CSS;
+	el.innerHTML =
+		'<svg class="sliders-boot__pointer" viewBox="0 0 44 24" aria-hidden="true">' +
+		'<path d="M2 7c12-6 27-4 38 8M41 5l-1 10-10-1"/></svg>' +
+		WAIT_CUE_SVG;
+	el.prepend(style, text);
+	return {
+		el,
+		words: () => writeHint(text, touchOnly() ? 'handTouch' : 'hand')
+	};
+}
+
 /** The big button, whatever it says now (Continue, Play). Nothing while it loads. */
 export function pressBoot(): void {
 	document
@@ -80,7 +102,8 @@ export function pressBoot(): void {
 		?.click();
 }
 
-export function mountBoot(): Boot {
+/** `hand`: scenes of this story show the hand, so say what it is. */
+export function mountBoot(hand: boolean): Boot {
 	const root = document.createElement('div');
 	const panel = document.createElement('div');
 	const buttons = document.createElement('div');
@@ -88,6 +111,8 @@ export function mountBoot(): Boot {
 	const flags = languageRow();
 	const arrows = document.createElement('p');
 	const hint = document.createElement('p');
+	const esc = document.createElement('p');
+	const cue = handCue();
 	const speaker = soundButton();
 	let saved = false;
 	let loading = true;
@@ -98,8 +123,11 @@ export function mountBoot(): Boot {
 	const words = () => {
 		writeHint(arrows, 'hintKeys');
 		writeHint(hint, touchOnly() ? 'hintTouch' : 'hint');
-		// Fingers only: no arrow keys.
+		writeHint(esc, 'hintEsc');
+		cue.words();
+		// Fingers only: no keys.
 		arrows.hidden = touchOnly();
+		esc.hidden = touchOnly();
 		speaker.words();
 		go.textContent = loading
 			? uiText('loading')
@@ -150,15 +178,21 @@ export function mountBoot(): Boot {
 	more.className = 'sliders-boot__more';
 	arrows.className = 'sliders-boot__hint sliders-boot__arrows';
 	hint.className = 'sliders-boot__hint';
+	esc.className = 'sliders-boot__hint sliders-boot__esc';
 	panel.className = 'sliders-boot__panel';
 
 	if (flags) {
 		more.append(flags);
 	}
 
-	more.append(arrows, hint);
+	more.append(arrows, hint, esc);
 	panel.append(buttons, more);
 	root.append(panel);
+
+	if (hand) {
+		root.append(cue.el);
+	}
+
 	window.addEventListener(LANGUAGE_EVENT, words);
 	window.addEventListener(SOUND_EVENT, speaker.words);
 	boot.busy();

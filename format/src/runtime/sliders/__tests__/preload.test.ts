@@ -36,11 +36,20 @@ let mockAt = 'Start';
 jest.mock('../history', () => ({currentPassage: () => mockAt}));
 jest.mock('../../actions', () => ({restart: jest.fn()}));
 jest.mock('../../state', () => ({
-	get: (name: string) => name === 'config.testing' && mockSaved.testing
+	get: (name: string) =>
+		name === 'config.testing'
+			? mockSaved.testing
+			: name === 'sliders.handCue'
+			? mockSaved.hand
+			: false
 }));
-jest.mock('@sliders/render-dom', () => ({holdParticles: () => undefined}));
+jest.mock('@sliders/render-dom', () => ({
+	WAIT_CUE_CSS: '',
+	WAIT_CUE_SVG: '<svg class="sliders-wait-cue-icon"></svg>',
+	holdParticles: () => undefined
+}));
 
-const mockSaved = {progress: false, reset: 0, state: 'none', testing: false};
+const mockSaved = {hand: true, progress: false, reset: 0, state: 'none', testing: false};
 
 jest.mock('../saved', () => ({
 	firstPassage: () => 'Start',
@@ -147,6 +156,7 @@ beforeAll(() => {
 beforeEach(() => {
 	Object.assign(lang, {codes: [], text: ''});
 	Object.assign(mockSaved, {
+		hand: true,
 		progress: false,
 		reset: 0,
 		state: 'none',
@@ -435,6 +445,15 @@ describe('player preload', () => {
 			expect(hint()?.textContent).toBe(
 				'Press Tab for the controls'
 			);
+
+			const esc = () => document.querySelector<HTMLElement>('.sliders-boot__esc')!;
+			const hand = () => document.querySelector('.sliders-boot__hand p');
+
+			expect(esc().textContent).toBe('Press Esc to toggle this screen');
+			expect(esc().hidden).toBe(false);
+			expect(hand()?.textContent).toBe(
+				'When you see this, you can use the → right arrow key or click anywhere to continue!'
+			);
 			// The same line on a phone: `touch.ts`.
 			window.matchMedia = (() => ({
 				matches: true
@@ -444,12 +463,29 @@ describe('player preload', () => {
 				'Tap ⋯ for the controls'
 			);
 			expect(arrows().hidden).toBe(true);
+			expect(esc().hidden).toBe(true);
+			expect(hand()?.textContent).toBe(
+				'When you see this, tap anywhere to continue!'
+			);
 			delete (window as Partial<Window>).matchMedia;
 			expect(started).toEqual([]);
 			click('Continue');
 			await whenRevealed();
 			expect(preloading()).toBe(false);
 			expect(started).toEqual([false]);
+		});
+
+		it('explains the hand, not in a story that has none', async () => {
+			await toHome();
+			expect(
+				document.querySelector('.sliders-boot__hand .sliders-wait-cue-icon')
+			).not.toBeNull();
+			click('Play');
+			await whenRevealed();
+			mockSaved.hand = false;
+			void goHome();
+			expect(document.querySelector('.sliders-boot')).not.toBeNull();
+			expect(document.querySelector('.sliders-boot__hand')).toBeNull();
 		});
 
 		it('Restart waits for the art of the first passage, then starts from the top', async () => {

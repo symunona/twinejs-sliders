@@ -84,7 +84,9 @@ Esc = the first button.
 - Story with sound: speaker + "Turn sounds on for the full experience". On. Press = muted, crossed out
   (`13-sound.md`).
 - Under them flags (`20-i18n.md`) and hints: ← → move between slides, Tab shows the
-  controls (`17-keyboard.md`); touch only: just the ⋯ button.
+  controls, Esc toggles this screen (`17-keyboard.md`); touch only: just the ⋯ button.
+- **Bottom right: the hand** a waiting scene shows, same drawing, same beat, arrow to it: → or click
+  anywhere goes on. Touch only: tap. `sliders.handCue: false` = not there.
 - **Black, whitish words**, from the first paint: class `sliders-home` is in the page. Not the
   story's colours. Story stylesheet that names `.sliders-boot` / `.sliders-preload` wins.
 - **With a cover**: strip at the bottom (`--sliders-boot-strip`: 176px, 72px on a low window),

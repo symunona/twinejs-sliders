@@ -451,6 +451,36 @@ html.sliders-nav-wait passage-link:not(.sliders-link-loading) {
 .sliders-boot__sound[aria-pressed='false'] {
 	opacity: 0.6;
 }
+/* The hand and what it means (`handCue` in `boot.ts`), in the corner where a scene has it. */
+.sliders-boot__hand {
+	position: absolute;
+	right: max(12px, env(safe-area-inset-right));
+	bottom: calc(12px + env(safe-area-inset-bottom));
+	display: flex;
+	gap: 8px;
+	align-items: flex-end;
+}
+.sliders-boot__hand .sliders-boot__hint {
+	max-width: 200px;
+	line-height: 1.6;
+	text-align: right;
+}
+.sliders-boot__hand .sliders-wait-cue-icon {
+	position: static;
+	flex: none;
+}
+.sliders-boot__pointer {
+	flex: none;
+	width: 40px;
+	height: 22px;
+	margin-bottom: 26px;
+	fill: none;
+	stroke: currentColor;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+	stroke-width: 2;
+	opacity: 0.8;
+}
 .sliders-cover ~ .sliders-boot {
 	top: auto;
 	align-items: center;
@@ -500,10 +530,37 @@ html.sliders-nav-wait passage-link:not(.sliders-link-loading) {
 	opacity: 1;
 }
 
+/* The hand beside the hints: fewer words a line, then a row of its own under them. */
+@media (max-width: 1400px) {
+	.sliders-boot__hand .sliders-boot__hint {
+		max-width: 130px;
+	}
+}
+@media (max-width: 1260px) and (min-height: 481px) {
+	:root {
+		--sliders-boot-strip: 236px;
+	}
+	.sliders-cover ~ .sliders-boot {
+		padding-bottom: calc(60px + env(safe-area-inset-bottom));
+	}
+	.sliders-boot__hand .sliders-boot__hint {
+		max-width: 300px;
+	}
+}
+/* The hints take two lines. */
+@media (max-width: 830px) and (min-height: 481px) {
+	:root {
+		--sliders-boot-strip: 270px;
+	}
+}
+
 /* A phone upright: two buttons side by side. On its side: one line, or no room for the cover. */
 @media (max-width: 480px) {
 	:root {
-		--sliders-boot-strip: 208px;
+		--sliders-boot-strip: 268px;
+	}
+	.sliders-boot__hand .sliders-boot__hint {
+		max-width: 200px;
 	}
 	.sliders-boot__play {
 		padding: 0.9em 1.1em;
@@ -524,6 +581,23 @@ html.sliders-nav-wait passage-link:not(.sliders-link-loading) {
 	.sliders-boot__hint,
 	.sliders-boot__sound {
 		font-size: 12px;
+	}
+	/* No room in the one line: over the corner of the picture. */
+	.sliders-boot__hand {
+		bottom: 80px;
+		flex-wrap: wrap;
+		gap: 4px 8px;
+		justify-content: flex-end;
+		width: 124px;
+		text-shadow: 0 0 3px #000, 0 0 3px #000;
+	}
+	.sliders-boot__pointer {
+		margin-bottom: 14px;
+	}
+}
+@media (max-height: 480px) and (max-width: 1260px) {
+	.sliders-boot__esc {
+		display: none;
 	}
 }
 /* One line has no room for the words: the speaker alone. */
