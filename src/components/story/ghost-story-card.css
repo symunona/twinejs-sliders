@@ -18,7 +18,25 @@
 }
 
 .ghost-story-card .ghost-story-card-summary {
+	align-items: flex-start;
+	display: flex;
 	flex-grow: 1;
+}
+
+.ghost-story-card .ghost-story-card-summary .story-card-picture {
+	margin-right: calc(var(--grid-size) * 1.5);
+}
+
+.ghost-story-card .ghost-story-card-summary-text {
+	flex: 1 1 0;
+	min-width: 0;
+}
+
+/* Only there to be seen coming into view. */
+
+.ghost-story-card .ghost-story-card-no-cover {
+	height: 1px;
+	width: 0;
 }
 
 .ghost-story-card .ghost-story-card-checkout {

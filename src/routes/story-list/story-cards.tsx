@@ -11,6 +11,7 @@ import {StoryCardPresence} from '../../components/story/story-card-sync-badge';
 import {useHeavyReason} from '../../dialogs/sliders-assets/heavy-mark';
 import type {CheckoutProgress} from '../../store/persistence/server/checkout-story';
 import {NOT_MODIFIED} from '../../store/persistence/server/client';
+import {publicCoverUrl} from '../../store/persistence/server/public-cover';
 import {useStoryCreated} from '../../store/persistence/server/story-created';
 import {useServerSyncContext} from '../../store/persistence/server/use-server-sync';
 import type {
@@ -201,6 +202,9 @@ export const StoryCards: React.FC<StoryCardsProps> = props => {
 				key={entry.id}
 				onCheckOut={() => handleCheckOut(entry)}
 				onDelete={onDeleteGhost ? () => onDeleteGhost(entry) : undefined}
+				onLoadCover={
+					client && (() => publicCoverUrl(client.url, entry.id, entry.rev))
+				}
 				onLoadProblems={
 					client &&
 					(async () => {

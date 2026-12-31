@@ -247,6 +247,59 @@ describe('<GhostStoryCard>', () => {
 		expect(screen.getByTestId('story-card-title')).not.toHaveAttribute('title');
 	});
 
+	it('has no picture without onLoadCover, or while there is no cover', async () => {
+		renderComponent();
+		expect(screen.queryByTestId('ghost-story-card-cover')).toBeNull();
+
+		const onLoadCover = jest.fn().mockResolvedValue(undefined);
+
+		renderComponent({onLoadCover});
+		await act(() => Promise.resolve());
+		expect(onLoadCover).toHaveBeenCalledTimes(1);
+		expect(screen.queryByTestId('ghost-story-card-cover')).toBeNull();
+	});
+
+	it('shows the cover from the server, and checks nothing out for it', async () => {
+		const onCheckOut = jest.fn();
+
+		renderComponent({
+			onCheckOut,
+			onLoadCover: jest.fn().mockResolvedValue('https://mock/cover')
+		});
+		expect(await screen.findByTestId('ghost-story-card-cover')).toHaveAttribute(
+			'src',
+			'https://mock/cover'
+		);
+		expect(onCheckOut).not.toHaveBeenCalled();
+	});
+
+	it('drops a cover that does not load', async () => {
+		renderComponent({
+			onLoadCover: jest.fn().mockResolvedValue('https://mock/deleted')
+		});
+		fireEvent.error(await screen.findByTestId('ghost-story-card-cover'));
+		expect(screen.queryByTestId('ghost-story-card-cover')).toBeNull();
+	});
+
+	it('asks again only for another revision', async () => {
+		const onLoadCover = jest.fn().mockResolvedValue('https://mock/cover');
+		const card = (rev: number) => (
+			<GhostStoryCard
+				entry={fakeEntry({rev})}
+				onCheckOut={jest.fn()}
+				onLoadCover={onLoadCover}
+			/>
+		);
+		const {rerender} = render(card(1));
+
+		await screen.findByTestId('ghost-story-card-cover');
+		rerender(card(1));
+		expect(onLoadCover).toHaveBeenCalledTimes(1);
+		rerender(card(2));
+		await act(() => Promise.resolve());
+		expect(onLoadCover).toHaveBeenCalledTimes(2);
+	});
+
 	it('is not selectable', () => {
 		renderComponent();
 		expect(screen.queryByRole('button', {name: 'Lighthouse'})).toBeNull();

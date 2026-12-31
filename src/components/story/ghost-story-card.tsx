@@ -11,6 +11,7 @@ import {Card, CardContent} from '../container/card';
 import {ConfirmButton} from '../control/confirm-button';
 import {IconButton} from '../control/icon-button';
 import './ghost-story-card.css';
+import {GhostStoryCardCover} from './ghost-story-card-cover';
 import {StoryCardAuthors} from './story-card-authors';
 import {StoryCardMenu} from './story-card-menu';
 import {StoryCardTitle} from './story-card-title';
@@ -27,6 +28,8 @@ export interface GhostStoryCardProps {
 	 * this: nothing local is left behind to republish from. Omitted, no button.
 	 */
 	onDelete?: () => Promise<unknown> | unknown;
+	/** The url of the story's cover on the server. Omitted, no picture. */
+	onLoadCover?: () => Promise<string | undefined>;
 	/** The story's `problems`, off the server. The list only says there are some. */
 	onLoadProblems?: () => Promise<unknown>;
 	/** Asks for `created`. */
@@ -129,6 +132,7 @@ export const GhostStoryCard: React.FC<GhostStoryCardProps> = props => {
 		entry,
 		onCheckOut,
 		onDelete,
+		onLoadCover,
 		onLoadProblems,
 		onPeekCreated,
 		onPurge,
@@ -214,32 +218,37 @@ export const GhostStoryCard: React.FC<GhostStoryCardProps> = props => {
 			<Card>
 				<CardContent>
 					<div className="ghost-story-card-summary">
-						<StoryCardTitle
-							created={created}
-							name={entry.name}
-							onPeek={onPeekCreated}
-						/>
-						<div className="story-card-facts">
-							<span>{t('routes.storyList.server.onServer')}</span>
-							<span>
-								{t('components.storyCard.passageCount', {
-									count: entry.passageCount
-								})}
-							</span>
-							<span>
-								{t('routes.storyList.server.ghostSize', {
-									size: formatBytes(entry.bytes + entry.assetBytes)
-								})}
-							</span>
-							<span>
-								{t('routes.storyList.server.ghostUpdated', {
-									time: formatRelativeTime(entry.updatedAt)
-								})}
-							</span>
-							<StoryCardAuthors
-								createdBy={entry.createdBy}
-								lastEditedBy={entry.lastClient}
+						{onLoadCover && (
+							<GhostStoryCardCover onLoad={onLoadCover} rev={entry.rev} />
+						)}
+						<div className="ghost-story-card-summary-text">
+							<StoryCardTitle
+								created={created}
+								name={entry.name}
+								onPeek={onPeekCreated}
 							/>
+							<div className="story-card-facts">
+								<span>{t('routes.storyList.server.onServer')}</span>
+								<span>
+									{t('components.storyCard.passageCount', {
+										count: entry.passageCount
+									})}
+								</span>
+								<span>
+									{t('routes.storyList.server.ghostSize', {
+										size: formatBytes(entry.bytes + entry.assetBytes)
+									})}
+								</span>
+								<span>
+									{t('routes.storyList.server.ghostUpdated', {
+										time: formatRelativeTime(entry.updatedAt)
+									})}
+								</span>
+								<StoryCardAuthors
+									createdBy={entry.createdBy}
+									lastEditedBy={entry.lastClient}
+								/>
+							</div>
 						</div>
 					</div>
 					{onLoadProblems && entry.tags?.includes(PROBLEMS_TAG) && (
