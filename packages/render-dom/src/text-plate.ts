@@ -12,6 +12,15 @@ import {bubbleShape, namePlate} from './bubble-shapes';
 import {applyStyleAttributes, fitText} from './dialogue';
 import {renderIndented, renderRichText} from './rich-text';
 
+/**
+ * Room the fitter leaves free, as a fraction of the space inside the padding.
+ *
+ * The type is fitted once at reference size, then scaled by `cqw`. The browser rounds the
+ * box and the letters apart at each real size, so words that fill the line exactly lose
+ * their last letter to the next one at about half of all window sizes.
+ */
+const FIT_SPARE = 0.05;
+
 /** No `as:` = `caption`: plain words, no plate. */
 function lookOf(text: EntityText): BubbleStyle {
 	return withStyleDefaults({as: 'caption', ...text}) as BubbleStyle;
@@ -102,9 +111,23 @@ export function textPlate(
 		const probe = root.cloneNode(true) as HTMLElement;
 		const probeBody = probe.querySelector<HTMLElement>('.sliders-bubble-body')!;
 
+		const innerW = w - pad.left - pad.right;
+		const innerH = h - pad.top - pad.bottom;
+		const spareX = (innerW * FIT_SPARE) / 2;
+		const spareY = (innerH * FIT_SPARE) / 2;
+
+		// Narrower only here: the real box is wider than what the words were fitted to.
+		probe.querySelector<HTMLElement>('.sliders-text-plate')!.style.padding = [
+			pad.top + spareY,
+			pad.right + spareX,
+			pad.bottom + spareY,
+			pad.left + spareX
+		]
+			.map(cq)
+			.join(' ');
 		probe.style.cssText = `position:absolute;left:0;top:0;visibility:hidden;width:${w}px;height:${h}px`;
 		host.appendChild(probe);
-		fitText(probeBody, VIDEO_SIZE.h, w - pad.left - pad.right, h - pad.top - pad.bottom, style);
+		fitText(probeBody, VIDEO_SIZE.h, innerW - spareX * 2, innerH - spareY * 2, style);
 
 		const size = parseFloat(probeBody.style.fontSize);
 

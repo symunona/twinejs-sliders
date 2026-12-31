@@ -1023,6 +1023,8 @@ export const DIALOGUE_CSS = `
 	inset: 0;
 	container-type: size;
 	font: 16px/1.25 system-ui, -apple-system, 'Segoe UI', sans-serif;
+	/* Letter widths scale with the type, not rounded to whole pixels: fitted once, drawn at any size. */
+	text-rendering: geometricPrecision;
 }
 
 .sliders-bubble[data-style='comms'],
