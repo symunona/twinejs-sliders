@@ -4,12 +4,15 @@
  * The passage's beats top to bottom, the one on stage lit. A click on a beat puts the stage
  * where that beat starts and plays that beat alone, with its real animation, as often as the
  * author likes. It then waits: the next click on the stage goes on as in any play.
+ *
+ * Below it the story's passages (`passage-map.ts`).
  */
 
 import {sceneTimeline} from '@sliders/scene-core';
 import {gridWanted, setGridOn} from '../runtime/sliders/grid-setting';
-import type {TestHook, TestStage} from '../runtime/sliders/test-hook';
+import type {TestHook, TestStage, TestStory} from '../runtime/sliders/test-hook';
 import {describeBeat, musicElapsed} from './describe-beat';
+import {PassageMap} from './passage-map';
 
 const CLOSED_KEY = 'sliders.player.beats';
 const RATES = [1, 0.5, 0.25];
@@ -59,12 +62,18 @@ export class BeatPanel implements TestHook {
 	private active?: TestStage;
 	private jumps = 0;
 	private slowed = false;
+	private player?: TestStory;
+	private map?: PassageMap;
 	private root?: HTMLElement;
 	private body!: HTMLElement;
 	private count!: HTMLElement;
 	private replayButton!: HTMLButtonElement;
 
 	// The hook ----------------------------------------------------------------
+
+	story(story: TestStory): void {
+		this.player = story;
+	}
 
 	stage(stage: TestStage): void {
 		this.mount();
@@ -278,6 +287,14 @@ export class BeatPanel implements TestHook {
 		document.addEventListener('transitionrun', this.handleMoving);
 		document.body.append(root);
 		this.setOpen(this.wantsOpen());
+
+		const data = document.querySelector('tw-storydata');
+
+		if (this.player && data) {
+			this.map = new PassageMap(this.player, data);
+			root.append(this.map.root);
+			this.map.light();
+		}
 	}
 
 	private wantsOpen(): boolean {

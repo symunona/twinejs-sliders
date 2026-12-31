@@ -251,6 +251,12 @@ export function pendingFor(passage: string): string[] {
 	return loader ? urls.filter(url => !loader!.isSettled(url)) : [];
 }
 
+/** Settles once a passage's art is down (or given up on), in its own time: raises no priority. */
+export async function artSettled(passage: string): Promise<void> {
+	await revealed;
+	await loader?.allSettled(pendingFor(passage));
+}
+
 /**
  * Hold the reader at the link they clicked until `to`'s art is down. Every link is
  * blocked meanwhile (`onClickCapture`), and `el` wears a spinner.

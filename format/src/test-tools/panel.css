@@ -116,6 +116,7 @@ body.sliders-beats-open .sliders-controls {
 
 .sliders-beats__body {
 	flex: 1;
+	min-height: 0;
 	overflow: auto;
 }
 
@@ -188,4 +189,79 @@ body.sliders-beats-open .sliders-controls {
 	color: #a8adb8;
 	margin: 0;
 	padding: 12px;
+}
+
+/* The passages: below the beats, at most half of the height. Each half scrolls by itself. */
+.sliders-map {
+	border-top: 4px solid #3a3e47;
+	display: flex;
+	flex-direction: column;
+	max-height: 50%;
+	min-height: 0;
+}
+
+.sliders-map h2 {
+	color: #a8adb8;
+	flex: none;
+	font: inherit;
+	margin: 0;
+	padding: 6px 8px;
+}
+
+.sliders-map__list {
+	list-style: none;
+	margin: 0;
+	min-height: 0;
+	overflow: auto;
+	padding: 0;
+}
+
+.sliders-map__list li {
+	margin: 0;
+	padding: 0 0 0 calc(min(var(--depth), 5) * 20px);
+}
+
+.sliders-map__list li[data-side] {
+	background: linear-gradient(#4a4f5a, #4a4f5a) no-repeat
+		calc(min(var(--depth), 5) * 20px - 8px) 0 / 2px 100%;
+}
+
+.sliders-beats .sliders-map__passage {
+	align-items: center;
+	border: none;
+	border-left: 3px solid transparent;
+	border-radius: 0;
+	display: flex;
+	gap: 8px;
+	padding: 3px 8px 3px 5px;
+	text-align: left;
+	width: 100%;
+}
+
+.sliders-beats .sliders-map__passage[aria-current] {
+	background: #2a4a68;
+	border-left-color: #7cc4ff;
+}
+
+.sliders-map__passage[data-loose] .sliders-map__name {
+	color: #a8adb8;
+	font-style: italic;
+}
+
+.sliders-map__picture {
+	background: #000;
+	border-radius: 3px;
+	contain: strict;
+	flex: none;
+	height: 48px;
+	overflow: hidden;
+	pointer-events: none;
+	position: relative;
+	width: 85px;
+}
+
+.sliders-map__name {
+	min-width: 0;
+	overflow: hidden;
+	overflow-wrap: anywhere;
 }

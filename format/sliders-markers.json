@@ -55,6 +55,7 @@
   ],
   "testTools": [
     {"feature": "Beat list beside a test play", "find": "sliders-beats__beat"},
+    {"feature": "Passage map under the beat list", "find": "sliders-map__passage"},
     {"feature": "Beat list plugged into the player", "find": "slidersTestTools"}
   ]
 }

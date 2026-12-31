@@ -15,6 +15,21 @@ animations. Took the place of Chapbook's backstage (State / History / Style / No
 | `▦ Grid` | measuring grid. Was in the backstage. |
 | `→` on the edge | hide. Remembered (`sliders.player.beats`). Closed by default under 800px. |
 
+## Passages, below the beats
+
+Small picture + name, 48px high. Own scroll, at most half of the panel. Lit = being played. Click = go
+there (waits for its art).
+
+| | |
+|---|---|
+| Top | where the STORY starts, also on "Test from here" |
+| Straight down | main way: the exit a stage click takes (`linkList: {show: never}`), else the only exit, else the one with the most passages behind it |
+| Indented | side way (HELP), under the first passage that leads to it. Main way goes on below |
+| Grey, last | no link leads there |
+| Picture | scene after its last beat, no bubbles, no effects. Drawn when in view and its art is down: never hurries the preloader |
+
+`if:` on links is not looked at: all ways are shown.
+
 ## What a jump restores
 
 `<sliders-stage>.rewind(i)`: `states[i]` applied with no transitions, then
@@ -49,6 +64,9 @@ for `formatOptions: 'debug'` only (`src/util/test-tools.ts`). Player holds the h
 |---|---|
 | `format/src/test-tools/panel.ts` | the list, jumping, speed |
 | `format/src/test-tools/describe-beat.ts` | beat → words; `musicElapsed` |
+| `format/src/test-tools/passage-map.ts` | the passages: rows, pictures |
+| `format/src/test-tools/passage-tree.ts` | their order and indent |
+| `sliders/test-story.ts` | what the map asks of the player |
 | `format/vite.test-tools.config.js` | its build |
 | `sliders/test-hook.ts` | what stage and panel know of each other |
 | `sliders/stage-element.ts` | `testInfo()`, `rewind()`, `playOne()` |

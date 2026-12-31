@@ -31,7 +31,21 @@ export interface TestStage extends HTMLElement {
 	playOne(): void;
 }
 
+/** The player, as the passage map sees it. */
+export interface TestStory {
+	/** The passage being played. */
+	current(): string | undefined;
+	/** Go there, once its art is down. */
+	go(passage: string): void;
+	/** Settles when a passage's art is down. Does not hurry it. */
+	artOf(passage: string): Promise<void>;
+	/** Draw a stage into a box, still and silent. Returns what takes it down again. */
+	draw(host: HTMLElement, stage: Stage): () => void;
+}
+
 export interface TestHook {
+	/** The player is up, before its first passage. */
+	story(story: TestStory): void;
 	/** Playback speed of beats, 1 = as written. */
 	rate: number;
 	/** A scene came up. Before its first beat. */
