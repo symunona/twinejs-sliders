@@ -247,15 +247,15 @@ describe('<GhostStoryCard>', () => {
 		expect(screen.getByTestId('story-card-title')).not.toHaveAttribute('title');
 	});
 
-	it('has no picture without onLoadCover, or while there is no cover', async () => {
+	it('has no picture without onLoadPublicPage, or while there is no cover', async () => {
 		renderComponent();
 		expect(screen.queryByTestId('ghost-story-card-cover')).toBeNull();
 
-		const onLoadCover = jest.fn().mockResolvedValue(undefined);
+		const onLoadPublicPage = jest.fn().mockResolvedValue(null);
 
-		renderComponent({onLoadCover});
+		renderComponent({onLoadPublicPage});
 		await act(() => Promise.resolve());
-		expect(onLoadCover).toHaveBeenCalledTimes(1);
+		expect(onLoadPublicPage).toHaveBeenCalledTimes(1);
 		expect(screen.queryByTestId('ghost-story-card-cover')).toBeNull();
 	});
 
@@ -264,7 +264,7 @@ describe('<GhostStoryCard>', () => {
 
 		renderComponent({
 			onCheckOut,
-			onLoadCover: jest.fn().mockResolvedValue('https://mock/cover')
+			onLoadPublicPage: jest.fn().mockResolvedValue({cover: 'https://mock/cover'})
 		});
 		expect(await screen.findByTestId('ghost-story-card-cover')).toHaveAttribute(
 			'src',
@@ -275,29 +275,55 @@ describe('<GhostStoryCard>', () => {
 
 	it('drops a cover that does not load', async () => {
 		renderComponent({
-			onLoadCover: jest.fn().mockResolvedValue('https://mock/deleted')
+			onLoadPublicPage: jest.fn().mockResolvedValue({cover: 'https://mock/deleted'})
 		});
 		fireEvent.error(await screen.findByTestId('ghost-story-card-cover'));
 		expect(screen.queryByTestId('ghost-story-card-cover')).toBeNull();
 	});
 
 	it('asks again only for another revision', async () => {
-		const onLoadCover = jest.fn().mockResolvedValue('https://mock/cover');
+		const onLoadPublicPage = jest.fn().mockResolvedValue({cover: 'https://mock/cover'});
 		const card = (rev: number) => (
 			<GhostStoryCard
 				entry={fakeEntry({rev})}
 				onCheckOut={jest.fn()}
-				onLoadCover={onLoadCover}
+				onLoadPublicPage={onLoadPublicPage}
 			/>
 		);
 		const {rerender} = render(card(1));
 
 		await screen.findByTestId('ghost-story-card-cover');
 		rerender(card(1));
-		expect(onLoadCover).toHaveBeenCalledTimes(1);
+		expect(onLoadPublicPage).toHaveBeenCalledTimes(1);
 		rerender(card(2));
 		await act(() => Promise.resolve());
-		expect(onLoadCover).toHaveBeenCalledTimes(2);
+		expect(onLoadPublicPage).toHaveBeenCalledTimes(2);
+	});
+
+	it('says it is published, and since when if the page knows', async () => {
+		const publishedAt = new Date(Date.now() - 3 * 86400000).toISOString();
+		const {container} = renderComponent({
+			onLoadPublicPage: jest.fn().mockResolvedValue({publishedAt})
+		});
+
+		expect(await screen.findByTestId('story-card-published')).toHaveTextContent(
+			'components.storyCard.publishedAt'
+		);
+		expect(container.querySelector('.ghost-story-card')).toHaveClass(
+			'published'
+		);
+	});
+
+	it('looks as before when it has no public page', async () => {
+		const {container} = renderComponent({
+			onLoadPublicPage: jest.fn().mockResolvedValue(null)
+		});
+
+		await act(() => Promise.resolve());
+		expect(screen.queryByTestId('story-card-published')).toBeNull();
+		expect(container.querySelector('.ghost-story-card')).not.toHaveClass(
+			'published'
+		);
 	});
 
 	it('is not selectable', () => {

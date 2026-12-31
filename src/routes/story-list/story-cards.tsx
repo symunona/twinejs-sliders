@@ -8,10 +8,11 @@ import {GhostStoryCard} from '../../components/story/ghost-story-card';
 import {currentProblems} from '../../components/story/use-story-problems';
 import {StoryCard} from '../../components/story/story-card';
 import {StoryCardPresence} from '../../components/story/story-card-sync-badge';
+import {ServerConflictDialog, useDialogsContext} from '../../dialogs';
 import {useHeavyReason} from '../../dialogs/sliders-assets/heavy-mark';
 import type {CheckoutProgress} from '../../store/persistence/server/checkout-story';
 import {NOT_MODIFIED} from '../../store/persistence/server/client';
-import {publicCoverUrl} from '../../store/persistence/server/public-cover';
+import {publicPage} from '../../store/persistence/server/public-cover';
 import {useStoryCreated} from '../../store/persistence/server/story-created';
 import {useServerSyncContext} from '../../store/persistence/server/use-server-sync';
 import type {
@@ -84,6 +85,7 @@ export const StoryCards: React.FC<StoryCardsProps> = props => {
 	} = props;
 	const {dispatch: prefsDispatch, prefs} = usePrefsContext();
 	const {dispatch: storiesDispatch} = useUndoableStoriesContext();
+	const {dispatch: dialogsDispatch} = useDialogsContext();
 	const history = useHistory();
 	const {t} = useTranslation();
 	const heavyReason = useHeavyReason();
@@ -169,6 +171,12 @@ export const StoryCards: React.FC<StoryCardsProps> = props => {
 			length => length > 0
 		).length > 1;
 
+	function loadPublicPage(entry?: StoryIndexEntry) {
+		return client && entry
+			? () => publicPage(client.url, entry.id, entry.rev)
+			: undefined;
+	}
+
 	function storyCard(story: Story) {
 		return (
 			<StoryCard
@@ -180,13 +188,22 @@ export const StoryCards: React.FC<StoryCardsProps> = props => {
 				loading={checkingOut?.[story.id]}
 				onChangeTagColor={handleChangeTagColor}
 				onEdit={() => history.push(`/stories/${story.id}`)}
+				onLoadPublicPage={loadPublicPage(indexById.get(story.id))}
 				onPeekCreated={
 					indexById.has(story.id) ? () => peekCreated(story.id) : undefined
 				}
 				onPurge={onPurge ? () => onPurge(story) : undefined}
 				onRemoveTag={name => handleRemoveTag(story, name)}
+				onResolveConflict={() =>
+					dialogsDispatch({
+						type: 'addDialog',
+						component: ServerConflictDialog,
+						props: {storyId: story.id}
+					})
+				}
 				onSelect={() => onSelectStory(story)}
 				presence={presence?.[story.id]}
+				serverRev={indexById.get(story.id)?.rev}
 				story={story}
 				storyTagColors={prefs.storyTagColors}
 				syncRecord={syncRecords?.[story.id]}
@@ -202,9 +219,6 @@ export const StoryCards: React.FC<StoryCardsProps> = props => {
 				key={entry.id}
 				onCheckOut={() => handleCheckOut(entry)}
 				onDelete={onDeleteGhost ? () => onDeleteGhost(entry) : undefined}
-				onLoadCover={
-					client && (() => publicCoverUrl(client.url, entry.id, entry.rev))
-				}
 				onLoadProblems={
 					client &&
 					(async () => {
@@ -216,6 +230,7 @@ export const StoryCards: React.FC<StoryCardsProps> = props => {
 							: currentProblems(got.story, heavyReason);
 					})
 				}
+				onLoadPublicPage={loadPublicPage(entry)}
 				onPeekCreated={() => peekCreated(entry.id)}
 				onPurge={onPurge ? () => onPurge(entry) : undefined}
 				progress={checkingOut?.[entry.id]}

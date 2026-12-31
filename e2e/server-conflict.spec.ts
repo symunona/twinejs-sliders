@@ -158,8 +158,11 @@ test.describe('Conflict and resolve', () => {
 		await backToLibrary(bob.page);
 		await expectSyncState(bob.page, STORY, 'conflict', 90000);
 
-		await selectStory(bob.page, STORY);
-		await bob.page.getByTestId('story-resolve').click();
+		// The card has its own way into the same dialog.
+		await storyCard(bob.page, STORY)
+			.getByTestId('story-card-resolve')
+			.getByRole('button')
+			.click();
 		await expect(bob.page.getByTestId('conflict-take-theirs')).toBeVisible({
 			timeout: 20000
 		});

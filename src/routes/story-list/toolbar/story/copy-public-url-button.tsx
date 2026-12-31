@@ -12,6 +12,10 @@ import {
 	publicStoryUrl,
 	ServerClient
 } from '../../../../store/persistence/server';
+import {
+	publicPageChanged,
+	stampPublished
+} from '../../../../store/persistence/server/public-cover';
 import {usePrefsContext} from '../../../../store/prefs';
 import {Story} from '../../../../store/stories';
 import {usePublishing} from '../../../../store/use-publishing';
@@ -82,7 +86,8 @@ export const CopyPublicUrlButton: React.FC<
 				slidersUrls: {remote: hash => publicBlobUrl(backendUrl, hash)}
 			});
 
-			await client.putPlayer(story.id, html);
+			await client.putPlayer(story.id, stampPublished(html));
+			publicPageChanged(backendUrl, story.id);
 			setStatus((await copied) ? 'copied' : 'failed');
 		} catch (error) {
 			console.warn('Could not publish the public player', error);

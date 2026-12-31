@@ -1,7 +1,9 @@
 import {publicBlobUrl, publicStoryUrl} from './client';
 
 /**
- * The cover of a story this browser does not hold.
+ * What a story's public page says: that there is one, since when, and its cover.
+ *
+ * The cover is for a story this browser does not hold.
  *
  * The story list does not name it and the story's text is the whole story. But the story's
  * public page asks for its cover in the first lines (`insertCover`, `util/story-cover.ts`),
@@ -10,12 +12,45 @@ import {publicBlobUrl, publicStoryUrl} from './client';
  *
  * A story never published has no page, so no cover here. One changed since it was published
  * shows the published cover.
+ *
+ * The store does not say WHEN a page was published, so the page does (`stampPublished`).
+ * Pages from before the stamp, or from another tool, have no time. The story's `updatedAt`
+ * is another thing: do not fall back to it.
  */
+
+export interface PublicPage {
+	cover?: string;
+	/** ISO. Missing when the page does not say. */
+	publishedAt?: string;
+}
 
 /** The preload sits right under `<meta charset>`. The favicon after it is what is long. */
 const HEAD_BYTES = 8192;
 
-const covers = new Map<string, Promise<string | undefined>>();
+type CachedPage = Promise<PublicPage | null | undefined>;
+
+/** By page url, then story revision. */
+const pages = new Map<string, Map<number, CachedPage>>();
+const listeners = new Set<() => void>();
+
+const PUBLISHED_META = 'sliders-published';
+
+/** Writes the publish time into a page, right under its charset so the first read has it. */
+export function stampPublished(page: string, at = new Date()): string {
+	return page.replace(
+		/<meta charset="?utf-8"?\s*\/?>/i,
+		tag => `${tag}<meta name="${PUBLISHED_META}" content="${at.toISOString()}">`
+	);
+}
+
+/** The time `stampPublished` wrote. */
+export function publishedAtIn(head: string): string | undefined {
+	const at = new RegExp(
+		`<meta name="${PUBLISHED_META}" content="([^"]*)">`
+	).exec(head)?.[1];
+
+	return at && !Number.isNaN(Date.parse(at)) ? at : undefined;
+}
 
 /** The blob hash the page's head preloads as its cover. */
 export function coverShaIn(head: string): string | undefined {
@@ -49,10 +84,10 @@ async function headOf(response: Response): Promise<string> {
 	return head;
 }
 
-async function readCover(
+async function readPage(
 	serverUrl: string,
 	storyId: string
-): Promise<string | undefined> {
+): Promise<PublicPage | null> {
 	// No token and no headers of ours: `/pub` is open, and a custom header would cost a
 	// preflight per story.
 	const response = await fetch(publicStoryUrl(serverUrl, storyId), {
@@ -60,38 +95,60 @@ async function readCover(
 	});
 
 	if (response.status === 404) {
-		return undefined;
+		return null;
 	}
 
 	if (!response.ok) {
 		throw new Error(`Public page: HTTP ${response.status}`);
 	}
 
-	const sha = coverShaIn(await headOf(response));
+	const head = await headOf(response);
+	const sha = coverShaIn(head);
 
-	return sha && publicBlobUrl(serverUrl, sha);
+	return {
+		cover: sha && publicBlobUrl(serverUrl, sha),
+		publishedAt: publishedAtIn(head)
+	};
 }
 
 /**
- * The cover's url, or undefined: none, not published, or not reachable. Never rejects.
- * Asked once per story revision; a failed read is asked again next time.
+ * The story's public page: null when it has none, undefined when that could not be read.
+ * Never rejects. Asked once per story revision; a failed read is asked again next time.
  */
-export function publicCoverUrl(
+export function publicPage(
 	serverUrl: string,
 	storyId: string,
 	rev: number
-): Promise<string | undefined> {
-	const key = `${serverUrl} ${storyId} ${rev}`;
-	let cover = covers.get(key);
+): Promise<PublicPage | null | undefined> {
+	const url = publicStoryUrl(serverUrl, storyId);
+	const revs = pages.get(url) ?? new Map<number, CachedPage>();
+	let page = revs.get(rev);
 
-	if (!cover) {
-		cover = readCover(serverUrl, storyId).catch(error => {
-			covers.delete(key);
-			console.warn('Could not read a cover from the server', error);
+	pages.set(url, revs);
+
+	if (!page) {
+		page = readPage(serverUrl, storyId).catch(error => {
+			revs.delete(rev);
+			console.warn('Could not read a public page from the server', error);
 			return undefined;
 		});
-		covers.set(key, cover);
+		revs.set(rev, page);
 	}
 
-	return cover;
+	return page;
+}
+
+/** Published just now: no new revision says so, so whoever published does. */
+export function publicPageChanged(serverUrl: string, storyId: string) {
+	pages.delete(publicStoryUrl(serverUrl, storyId));
+	listeners.forEach(listener => listener());
+}
+
+/** Told when some public page has to be asked for again. Returns the way out. */
+export function onPublicPageChange(listener: () => void): () => void {
+	listeners.add(listener);
+
+	return () => {
+		listeners.delete(listener);
+	};
 }

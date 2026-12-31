@@ -12,6 +12,8 @@ export const StoryCard: React.FC<StoryCardProps> = props => (
 		>
 			onChangeTagColor
 		</button>
+		<button onClick={props.onResolveConflict}>onResolveConflict</button>
+		{props.onLoadPublicPage && <span>has onLoadPublicPage</span>}
 		<button onClick={props.onEdit}>onEdit</button>
 		<button onClick={() => props.onRemoveTag('mock-tag')}>onRemoveTag</button>
 	</div>

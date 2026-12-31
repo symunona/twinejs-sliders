@@ -1,6 +1,7 @@
 import {act, fireEvent, render, screen} from '@testing-library/react';
 import * as React from 'react';
 import {ServerClient} from '../../../../../store/persistence/server';
+import {onPublicPageChange} from '../../../../../store/persistence/server/public-cover';
 import {Story} from '../../../../../store/stories';
 import {usePublishing} from '../../../../../store/use-publishing';
 import {FakeStateProvider, fakeStory} from '../../../../../test-util';
@@ -16,7 +17,7 @@ describe('<CopyPublicUrlButton>', () => {
 
 	beforeEach(() => {
 		writeText.mockResolvedValue(undefined);
-		publishStory.mockResolvedValue('<html>played</html>');
+		publishStory.mockResolvedValue('<meta charset="utf-8"/>played');
 		putPlayer.mockResolvedValue(undefined);
 		Object.assign(navigator, {clipboard: {writeText}});
 		(usePublishing as jest.Mock).mockReturnValue({publishStory});
@@ -56,6 +57,8 @@ describe('<CopyPublicUrlButton>', () => {
 
 	it('publishes the playable page with public art urls and copies its link', async () => {
 		const story = fakeStory();
+		const changed = jest.fn();
+		const stop = onPublicPageChange(changed);
 
 		await renderComponent(story, 'https://store.test/api/v1/');
 		fireEvent.click(screen.getByTestId('story-copy-public-url'));
@@ -71,7 +74,14 @@ describe('<CopyPublicUrlButton>', () => {
 		expect(options.slidersUrls.remote('abc')).toBe(
 			'https://store.test/pub/blobs/abc'
 		);
-		expect(putPlayer).toHaveBeenCalledWith(story.id, '<html>played</html>');
+		expect(putPlayer).toHaveBeenCalledWith(
+			story.id,
+			expect.stringMatching(
+				/^<meta charset="utf-8"\/><meta name="sliders-published" content="\d{4}-.*Z">played$/
+			)
+		);
+		expect(changed).toHaveBeenCalledTimes(1);
+		stop();
 		expect(
 			screen.getByText('routes.storyList.server.copyPublicUrlCopied')
 		).toBeInTheDocument();

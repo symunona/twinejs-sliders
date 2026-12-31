@@ -1,3 +1,5 @@
+@import '../../styles/colors.css';
+@import '../../styles/depth.css';
 @import '../../styles/metrics.css';
 
 .story-card {
@@ -48,6 +50,21 @@
 
 .story-card .story-card-sync-badge {
 	margin-top: calc(var(--grid-size) / 2);
+}
+
+/* Red wins over the blue of a published story. */
+
+.story-card.conflict .card {
+	background: var(--light-red);
+}
+
+.story-card.conflict .selectable-card.selected .card {
+	background: var(--light-red);
+	box-shadow: var(--shadow-small), inset 0 0 0 3px var(--red);
+}
+
+.story-card.conflict .story-card-resolve {
+	align-self: flex-start;
 }
 
 /* While the art is downloading the card is inert, and the summary is dimmed so it reads as

@@ -32,13 +32,6 @@
 	min-width: 0;
 }
 
-/* Only there to be seen coming into view. */
-
-.ghost-story-card .ghost-story-card-no-cover {
-	height: 1px;
-	width: 0;
-}
-
 .ghost-story-card .ghost-story-card-checkout {
 	color: var(--dark-blue);
 	font-variant-numeric: tabular-nums;

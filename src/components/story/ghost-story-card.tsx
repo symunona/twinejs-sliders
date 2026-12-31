@@ -5,6 +5,7 @@ import {useTranslation} from 'react-i18next';
 import type {CheckoutProgress} from '../../store/persistence/server/checkout-story';
 import type {StoryIndexEntry} from '../../store/persistence/server/server.types';
 import type {StoryCreated} from '../../store/persistence/server/story-created';
+import {formatRelativeTime} from '../../util/relative-time';
 import {PROBLEMS_TAG} from '../../util/story-problems';
 import {ButtonBar} from '../container/button-bar';
 import {Card, CardContent} from '../container/card';
@@ -14,8 +15,10 @@ import './ghost-story-card.css';
 import {GhostStoryCardCover} from './ghost-story-card-cover';
 import {StoryCardAuthors} from './story-card-authors';
 import {StoryCardMenu} from './story-card-menu';
+import {StoryCardPublished} from './story-card-published';
 import {StoryCardTitle} from './story-card-title';
 import {StoryProblems} from './story-problems';
+import {LoadPublicPage, usePublicPage} from './use-public-page';
 
 export interface GhostStoryCardProps {
 	/** For the title's tooltip. See `StoryCardTitle`. */
@@ -28,10 +31,10 @@ export interface GhostStoryCardProps {
 	 * this: nothing local is left behind to republish from. Omitted, no button.
 	 */
 	onDelete?: () => Promise<unknown> | unknown;
-	/** The url of the story's cover on the server. Omitted, no picture. */
-	onLoadCover?: () => Promise<string | undefined>;
 	/** The story's `problems`, off the server. The list only says there are some. */
 	onLoadProblems?: () => Promise<unknown>;
+	/** The story's public page: its cover, and that it is published. */
+	onLoadPublicPage?: LoadPublicPage;
 	/** Asks for `created`. */
 	onPeekCreated?: () => void;
 	/** Asks to erase the story. Omitted, no menu. */
@@ -53,34 +56,6 @@ export function formatBytes(bytes: number): string {
 	}
 
 	return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
-const relativeFormatter = new Intl.RelativeTimeFormat([], {numeric: 'auto'});
-
-const relativeUnits: [Intl.RelativeTimeFormatUnit, number][] = [
-	['year', 365 * 24 * 60 * 60 * 1000],
-	['month', 30 * 24 * 60 * 60 * 1000],
-	['day', 24 * 60 * 60 * 1000],
-	['hour', 60 * 60 * 1000],
-	['minute', 60 * 1000]
-];
-
-export function formatRelativeTime(iso: string, now = Date.now()): string {
-	const at = Date.parse(iso);
-
-	if (Number.isNaN(at)) {
-		return iso;
-	}
-
-	const delta = at - now;
-
-	for (const [unit, size] of relativeUnits) {
-		if (Math.abs(delta) >= size) {
-			return relativeFormatter.format(Math.round(delta / size), unit);
-		}
-	}
-
-	return relativeFormatter.format(0, 'minute');
 }
 
 const CheckoutBar: React.FC<{progress?: CheckoutProgress}> = ({progress}) => {
@@ -132,12 +107,14 @@ export const GhostStoryCard: React.FC<GhostStoryCardProps> = props => {
 		entry,
 		onCheckOut,
 		onDelete,
-		onLoadCover,
 		onLoadProblems,
+		onLoadPublicPage,
 		onPeekCreated,
 		onPurge,
 		progress
 	} = props;
+	const ref = React.useRef<HTMLDivElement>(null);
+	const publicPage = usePublicPage(ref, onLoadPublicPage, entry.rev);
 	const buttonRef = React.useRef<HTMLSpanElement>(null);
 	const deleteRef = React.useRef<HTMLSpanElement>(null);
 	const [asked, setAsked] = React.useState(false);
@@ -210,17 +187,17 @@ export const GhostStoryCard: React.FC<GhostStoryCardProps> = props => {
 			aria-busy={busy}
 			className={classNames('ghost-story-card', {
 				active: busy || !!checkOutError || !!deleteError,
+				published: !!publicPage,
 				'with-menu': !!onPurge
 			})}
 			data-story-name={entry.name}
 			data-testid="ghost-story-card"
+			ref={ref}
 		>
 			<Card>
 				<CardContent>
 					<div className="ghost-story-card-summary">
-						{onLoadCover && (
-							<GhostStoryCardCover onLoad={onLoadCover} rev={entry.rev} />
-						)}
+						<GhostStoryCardCover url={publicPage?.cover} />
 						<div className="ghost-story-card-summary-text">
 							<StoryCardTitle
 								created={created}
@@ -249,6 +226,7 @@ export const GhostStoryCard: React.FC<GhostStoryCardProps> = props => {
 									lastEditedBy={entry.lastClient}
 								/>
 							</div>
+							{publicPage && <StoryCardPublished page={publicPage} />}
 						</div>
 					</div>
 					{onLoadProblems && entry.tags?.includes(PROBLEMS_TAG) && (

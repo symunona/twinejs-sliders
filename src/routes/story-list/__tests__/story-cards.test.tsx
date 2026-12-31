@@ -18,6 +18,16 @@ import {
 } from '../../../test-util';
 import {StoryCards, StoryCardsProps} from '../story-cards';
 
+jest.mock('../../../dialogs/server-conflict/server-conflict', () => {
+	const react = jest.requireActual('react');
+
+	return {
+		ServerConflictDialog: (props: {storyId: string}) =>
+			react.createElement('div', {
+				'data-testid': `mock-server-conflict-dialog-${props.storyId}`
+			})
+	};
+});
 jest.mock('../../../components/story/ghost-story-card');
 jest.mock('../../../components/story/story-card');
 jest.mock('../../../store/use-story-launch');
@@ -272,6 +282,44 @@ describe('<StoryCards>', () => {
 		).toBeInTheDocument();
 		expect(listRevisions).toHaveBeenCalledTimes(1);
 		expect(listRevisions).toHaveBeenCalledWith(ghost.id);
+	});
+
+	it('opens the conflict dialog for the story of the card', async () => {
+		const story = fakeStory();
+
+		await renderComponent({stories: [story]});
+		fireEvent.click(screen.getByText('onResolveConflict'));
+		expect(
+			await screen.findByTestId(`mock-server-conflict-dialog-${story.id}`)
+		).toBeInTheDocument();
+	});
+
+	it('looks for a public page only of stories the server has', async () => {
+		const [there, here] = [fakeStory(), fakeStory()];
+
+		render(
+			<Router history={createMemoryHistory()}>
+				<FakeStateProvider>
+					<ServerSyncContext.Provider
+						value={testSyncContext({
+							client: {url: 'https://x'} as unknown as ServerClient
+						})}
+					>
+						<StoryCards
+							index={[fakeGhost({id: there.id})]}
+							onSelectStory={jest.fn()}
+							stories={[there, here]}
+						/>
+					</ServerSyncContext.Provider>
+				</FakeStateProvider>
+			</Router>
+		);
+		expect(
+			screen.getByTestId(`mock-story-card-${there.id}`)
+		).toHaveTextContent('has onLoadPublicPage');
+		expect(
+			screen.getByTestId(`mock-story-card-${here.id}`)
+		).not.toHaveTextContent('has onLoadPublicPage');
 	});
 
 	it('renders no ghost group when there are no ghosts', async () => {

@@ -1,3 +1,4 @@
+import {IconAlertTriangle} from '@tabler/icons';
 import classNames from 'classnames';
 import * as React from 'react';
 import {useTranslation} from 'react-i18next';
@@ -10,14 +11,17 @@ import {PROBLEMS_TAG, storyProblems} from '../../util/story-problems';
 import {useStoryProblems} from './use-story-problems';
 import {CardContent, CardProps} from '../container/card';
 import {SelectableCard} from '../container/card/selectable-card';
+import {IconButton} from '../control/icon-button';
 import './story-card.css';
 import {StoryCardAuthors} from './story-card-authors';
 import {StoryCardMenu} from './story-card-menu';
 import {StoryCardTitle} from './story-card-title';
 import {StoryCardPicture} from './story-card-picture';
+import {StoryCardPublished} from './story-card-published';
 import {StoryCardPresence, StoryCardSyncBadge} from './story-card-sync-badge';
 import {StoryCardTags} from './story-card-tags';
 import {StoryProblems} from './story-problems';
+import {LoadPublicPage, usePublicPage} from './use-public-page';
 
 const dateFormatter = new Intl.DateTimeFormat([]);
 
@@ -43,13 +47,19 @@ export interface StoryCardProps extends CardProps {
 	onChangeTagColor: (name: string, color: Color) => void;
 	onRemoveTag: (name: string) => void;
 	onEdit: () => void;
+	/** The story's public page. Omitted for stories the server does not have. */
+	onLoadPublicPage?: LoadPublicPage;
 	/** Asks for `created`. Omitted for stories the server does not have. */
 	onPeekCreated?: () => void;
 	/** Asks to erase the story. Omitted, no menu. */
 	onPurge?: () => void;
+	/** Opens the dialog that settles a sync conflict. Picks no side by itself. */
+	onResolveConflict?: () => void;
 	onSelect: () => void;
 	/** Other people currently in this story, if presence is available. */
 	presence?: StoryCardPresence[];
+	/** The story's revision on the server: another one, the public page is asked again. */
+	serverRev?: number;
 	story: Story;
 	storyTagColors: Record<string, Color>;
 	/** The story's server sync bookkeeping, if it has any. */
@@ -65,17 +75,23 @@ export const StoryCard: React.FC<StoryCardProps> = props => {
 		loading,
 		onChangeTagColor,
 		onEdit,
+		onLoadPublicPage,
 		onPeekCreated,
 		onPurge,
 		onRemoveTag,
+		onResolveConflict,
 		onSelect,
 		presence,
+		serverRev,
 		story,
 		storyTagColors,
 		syncRecord,
 		...otherProps
 	} = props;
 	const {t} = useTranslation();
+	const ref = React.useRef<HTMLDivElement>(null);
+	const publicPage = usePublicPage(ref, onLoadPublicPage, serverRev);
+	const conflict = syncRecord?.state === 'conflict';
 	const problems = useStoryProblems(story);
 	// The tag is the exporter's, the list is what is still true of it.
 	const listed = storyProblems(story.problems).length > 0;
@@ -83,9 +99,12 @@ export const StoryCard: React.FC<StoryCardProps> = props => {
 	return (
 		<div
 			className={classNames('story-card', {
+				conflict,
 				loading: !!loading,
+				published: !!publicPage,
 				'with-menu': !!onPurge
 			})}
+			ref={ref}
 		>
 			<SelectableCard
 				{...otherProps}
@@ -120,6 +139,7 @@ export const StoryCard: React.FC<StoryCardProps> = props => {
 									lastEditedBy={lastEditedBy}
 								/>
 							</div>
+							{publicPage && <StoryCardPublished page={publicPage} />}
 							<StoryCardSyncBadge
 								presence={presence}
 								record={syncRecord}
@@ -167,6 +187,24 @@ export const StoryCard: React.FC<StoryCardProps> = props => {
 										? downloading.done / downloading.total
 										: undefined
 								}
+							/>
+						</div>
+					)}
+					{conflict && onResolveConflict && (
+						// Not a press on the card behind it, by mouse or by key.
+						<div
+							className="story-card-resolve"
+							data-testid="story-card-resolve"
+							onClick={event => event.stopPropagation()}
+							onDoubleClick={event => event.stopPropagation()}
+							onKeyDown={event => event.stopPropagation()}
+						>
+							<IconButton
+								disabled={!!loading}
+								icon={<IconAlertTriangle />}
+								label={t('routes.storyList.server.resolve')}
+								onClick={onResolveConflict}
+								variant="danger"
 							/>
 						</div>
 					)}

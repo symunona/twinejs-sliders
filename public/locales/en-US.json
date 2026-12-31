@@ -159,6 +159,8 @@
 			"moreTags": "+{{count}} tags",
 			"passageCount": "1 passage",
 			"passageCount_plural": "{{count}} passages",
+			"published": "published",
+			"publishedAt": "published {{time}}",
 			"sync": {
 				"conflict": "Changed on the server",
 				"dirty": "Waiting to send",

@@ -1,8 +1,10 @@
-import {fireEvent, render, screen, within} from '@testing-library/react';
+import {act, fireEvent, render, screen, within} from '@testing-library/react';
 import {axe} from 'jest-axe';
 import * as React from 'react';
 import {fakeStory} from '../../../test-util';
+import {Story} from '../../../store/stories';
 import {useStoryCover} from '../../../store/asset-library/use-story-cover';
+import {publicPageChanged} from '../../../store/persistence/server/public-cover';
 import {StoryCard, StoryCardProps} from '../story-card';
 
 jest.mock('../../../store/asset-library/use-story-cover');
@@ -195,6 +197,89 @@ describe('<StoryCard>', () => {
 		expect(screen.getByTestId('story-card-sync-badge').dataset.syncState).toBe(
 			'conflict'
 		);
+	});
+
+	describe('when published or in conflict', () => {
+		const conflicted = (story: Story) => ({
+			story,
+			syncRecord: {
+				pushedHash: 'mock-hash',
+				rev: 3,
+				state: 'conflict' as const,
+				storyId: story.id
+			}
+		});
+		const card = () => document.querySelector('.story-card');
+
+		it('says it is published without a time when the page has none', async () => {
+			renderComponent({onLoadPublicPage: jest.fn().mockResolvedValue({})});
+			expect(
+				await screen.findByText('components.storyCard.published')
+			).toBeInTheDocument();
+			expect(card()).toHaveClass('published');
+		});
+
+		it('is plain when there is no public page and no conflict', async () => {
+			renderComponent({
+				onLoadPublicPage: jest.fn().mockResolvedValue(null),
+				onResolveConflict: jest.fn()
+			});
+			await act(() => Promise.resolve());
+			expect(card()).not.toHaveClass('published');
+			expect(card()).not.toHaveClass('conflict');
+			expect(screen.queryByTestId('story-card-published')).toBeNull();
+			expect(screen.queryByTestId('story-card-resolve')).toBeNull();
+		});
+
+		it('turns published when published here, and stays so when a read fails', async () => {
+			const onLoadPublicPage = jest.fn().mockResolvedValue(null);
+
+			renderComponent({onLoadPublicPage});
+			await act(() => Promise.resolve());
+			expect(card()).not.toHaveClass('published');
+			onLoadPublicPage.mockResolvedValue({});
+			await act(async () => publicPageChanged('https://x', 'y'));
+			expect(card()).toHaveClass('published');
+			onLoadPublicPage.mockResolvedValue(undefined);
+			await act(async () => publicPageChanged('https://x', 'y'));
+			expect(card()).toHaveClass('published');
+		});
+
+		it('offers to resolve a conflict without selecting or opening the story', () => {
+			const onEdit = jest.fn();
+			const onResolveConflict = jest.fn();
+			const onSelect = jest.fn();
+
+			renderComponent({
+				...conflicted(fakeStory()),
+				onEdit,
+				onResolveConflict,
+				onSelect
+			});
+			expect(card()).toHaveClass('conflict');
+
+			const button = screen.getByText('routes.storyList.server.resolve');
+
+			fireEvent.click(button);
+			fireEvent.doubleClick(button);
+			fireEvent.keyDown(button, {key: 'Enter'});
+			expect(onResolveConflict).toHaveBeenCalledTimes(1);
+			expect(onSelect).not.toHaveBeenCalled();
+			expect(onEdit).not.toHaveBeenCalled();
+		});
+
+		it('says both when published and in conflict', async () => {
+			renderComponent({
+				...conflicted(fakeStory()),
+				onLoadPublicPage: jest.fn().mockResolvedValue({}),
+				onResolveConflict: jest.fn()
+			});
+			expect(
+				await screen.findByTestId('story-card-published')
+			).toBeInTheDocument();
+			expect(card()).toHaveClass('conflict', 'published');
+			expect(screen.getByTestId('story-card-resolve')).toBeInTheDocument();
+		});
 	});
 
 	it("renders other editors' initials in the badge", () => {

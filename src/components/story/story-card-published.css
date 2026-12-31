@@ -1,0 +1,21 @@
+@import '../../styles/colors.css';
+@import '../../styles/depth.css';
+
+/* The story has a public page. */
+
+.story-card.published:not(.conflict) .card,
+.ghost-story-card.published .card {
+	background: var(--light-blue);
+}
+
+/* Selected is this blue too: here the ring has to tell. */
+
+.story-card.published:not(.conflict) .selectable-card.selected .card {
+	box-shadow: var(--shadow-small), inset 0 0 0 3px var(--blue);
+}
+
+.story-card-published {
+	color: var(--dark-blue);
+	font-weight: bold;
+	line-height: 1.4;
+}

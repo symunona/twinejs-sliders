@@ -1,6 +1,13 @@
 import {TextDecoder} from 'util';
 import {insertCover} from '../../../../util/story-cover';
-import {coverShaIn, publicCoverUrl} from '../public-cover';
+import {
+	coverShaIn,
+	onPublicPageChange,
+	publicPage,
+	publicPageChanged,
+	publishedAtIn,
+	stampPublished
+} from '../public-cover';
 
 const sha = 'ab'.repeat(32);
 const server = 'https://store.example/api/v1';
@@ -11,7 +18,7 @@ const page = (url?: string) =>
 		url
 	);
 
-describe('public cover', () => {
+describe('public page', () => {
 	const realFetch = globalThis.fetch;
 	const realDecoder = globalThis.TextDecoder;
 	let fetchMock: jest.Mock;
@@ -47,16 +54,53 @@ describe('public cover', () => {
 			answer(206, page(`https://elsewhere.example/pub/blobs/${sha}`))
 		);
 
-		const url = await publicCoverUrl(server, 'once', 1);
+		const url = (await publicPage(server, 'once', 1))?.cover;
 
 		// The hash is taken from the page, the host is not.
 		expect(url).toBe(`https://store.example/pub/blobs/${sha}`);
-		await publicCoverUrl(server, 'once', 1);
+		await publicPage(server, 'once', 1);
 		expect(fetchMock.mock.calls).toEqual([
 			['https://store.example/pub/once', {headers: {Range: 'bytes=0-8191'}}]
 		]);
-		await publicCoverUrl(server, 'once', 2);
+		await publicPage(server, 'once', 2);
 		expect(fetchMock).toHaveBeenCalledTimes(2);
+	});
+
+	it('reads back the time the page was stamped with, next to the cover', async () => {
+		const at = new Date('2026-12-28T10:00:00.000Z');
+		const stamped = stampPublished(
+			page(`https://store.example/pub/blobs/${sha}`),
+			at
+		);
+
+		fetchMock.mockResolvedValue(answer(206, stamped));
+		expect(await publicPage(server, 'stamped', 1)).toEqual({
+			cover: `https://store.example/pub/blobs/${sha}`,
+			publishedAt: at.toISOString()
+		});
+	});
+
+	it('has no time for a page without a stamp, or with a bad one', () => {
+		expect(publishedAtIn(page())).toBeUndefined();
+		expect(
+			publishedAtIn('<meta name="sliders-published" content="soon">')
+		).toBeUndefined();
+	});
+
+	it('asks again for the same revision after a publish, and says so', async () => {
+		const listener = jest.fn();
+		const stop = onPublicPageChange(listener);
+
+		fetchMock
+			.mockResolvedValueOnce(answer(404))
+			.mockResolvedValueOnce(answer(206, page()));
+		expect(await publicPage(server, 'fresh', 1)).toBeNull();
+		publicPageChanged('https://store.example/', 'fresh');
+		expect(listener).toHaveBeenCalledTimes(1);
+		expect(await publicPage(server, 'fresh', 1)).toEqual({});
+		stop();
+		publicPageChanged(server, 'fresh');
+		expect(listener).toHaveBeenCalledTimes(1);
 	});
 
 	it('stops reading when the whole page is sent', async () => {
@@ -69,15 +113,15 @@ describe('public cover', () => {
 			ok: true,
 			status: 200
 		});
-		expect(await publicCoverUrl(server, 'whole', 1)).toBeUndefined();
+		expect(await publicPage(server, 'whole', 1)).toEqual({});
 		expect(read).toHaveBeenCalledTimes(2);
 		expect(cancel).toHaveBeenCalled();
 	});
 
 	it('has none for a story never published, and does not ask again', async () => {
 		fetchMock.mockResolvedValue(answer(404));
-		expect(await publicCoverUrl(server, 'unpublished', 1)).toBeUndefined();
-		await publicCoverUrl(server, 'unpublished', 1);
+		expect(await publicPage(server, 'unpublished', 1)).toBeNull();
+		await publicPage(server, 'unpublished', 1);
 		expect(fetchMock).toHaveBeenCalledTimes(1);
 	});
 
@@ -86,8 +130,8 @@ describe('public cover', () => {
 			.mockRejectedValueOnce(new Error('offline'))
 			.mockResolvedValueOnce(answer(500))
 			.mockResolvedValueOnce(answer(206, page(`https://x/pub/blobs/${sha}`)));
-		expect(await publicCoverUrl(server, 'flaky', 1)).toBeUndefined();
-		expect(await publicCoverUrl(server, 'flaky', 1)).toBeUndefined();
-		expect(await publicCoverUrl(server, 'flaky', 1)).toContain(sha);
+		expect(await publicPage(server, 'flaky', 1)).toBeUndefined();
+		expect(await publicPage(server, 'flaky', 1)).toBeUndefined();
+		expect((await publicPage(server, 'flaky', 1))?.cover).toContain(sha);
 	});
 });
