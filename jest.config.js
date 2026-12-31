@@ -26,7 +26,8 @@ module.exports = {
 		'<rootDir>/format/src/twine-extensions',
 		// The player. Mostly untested still, but the vars split shipped data loss to
 		// readers because nothing here could be run at all.
-		'<rootDir>/format/src/runtime'
+		'<rootDir>/format/src/runtime',
+		'<rootDir>/format/src/test-tools'
 	],
 	setupFilesAfterEnv: ['<rootDir>/src/setupTests.ts'],
 	// The format keeps its Playwright specs beside its unit tests.
