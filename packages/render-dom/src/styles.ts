@@ -1081,8 +1081,8 @@ export const DIALOGUE_CSS = `
 .sliders-bubble-page {
 	position: absolute;
 	z-index: 1;
-	right: 2.2em;
-	bottom: 0.7em;
+	right: 2.1em; /* clear of the cut corner */
+	bottom: 0.38em;
 	line-height: 1;
 }
 

@@ -700,7 +700,8 @@ export class DialogueLayer {
 			rec.tab.style.cssText =
 				`left:${plate.left}px;top:${plate.top}px;width:${plate.width}px;` +
 				`height:${plate.height}px;font-size:${plate.height * 0.6}px`;
-			rec.page.style.fontSize = `${plate.height * 0.7}px`;
+			// Fits the empty strip under the words (`padding.bottom`, 0.1 h): never on them.
+			rec.page.style.fontSize = `${h * 0.07}px`;
 		}
 
 		rec.padding = pad;

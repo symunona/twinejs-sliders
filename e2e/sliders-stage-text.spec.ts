@@ -54,3 +54,35 @@ test('new bubble keeps the speaker look, text lands on the stage', async ({page}
 	await expect.poll(text).toContain('say: "NO\\nENTRY"');
 	await expect(page.locator('.sliders-text-plate')).toContainText('ENTRY');
 });
+
+test('the counter of a full comms panel stays off the words', async ({page}) => {
+	test.setTimeout(120000);
+	await page.setViewportSize({width: 1500, height: 1000});
+	await createStory(page, 'Comms Counter ' + Date.now());
+	await setStoryFormat(page, 'Sliders');
+	await closeDialogs(page);
+	await openPassage(page, 'Untitled Passage');
+
+	// RR1-E26 slide 5: four full lines, the last one runs to the right edge.
+	const words =
+		'Despite all that, we need to carry at least 5 of these ENERGY CRYSTALS from the back of the TREESHIP to the charging station as carefully as possible without touching or looking at them directly! Sounds tricky, doesn’t it? Think you’ll manage to think of a solution for this problem?';
+	const line = `{say: "${words}", as: comms, bubble: {at: [0.526, 0.813], w: 0.685, enter: appear}}`;
+
+	await setPassageText(page, `[scene]\nbeats:\n  - dr-ana: ${line}\n  - dr-ana: {say: Good luck!, as: comms}\n`);
+	await showScenePreview(page);
+	await page.getByRole('button', {name: 'Next beat'}).click();
+
+	const counter = page.locator('.sliders-bubble-page').first();
+
+	await expect(counter).toHaveText(/^\d\/2$/);
+	await expect
+		.poll(() =>
+			counter.evaluate(el => {
+				const range = document.createRange();
+
+				range.selectNodeContents(el.parentElement!.querySelector('.sliders-bubble-body')!);
+				return el.getBoundingClientRect().top - range.getBoundingClientRect().bottom;
+			})
+		)
+		.toBeGreaterThanOrEqual(-1);
+});
